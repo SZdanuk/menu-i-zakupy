@@ -33,6 +33,19 @@ button:active{opacity:.7}
 header button{background:transparent;border-color:#ffffff90}
 header .ustaw{border:0;-webkit-touch-callout:none}
 .przebrany{margin-top:-5px}
+/* animacje.js */
+#scena{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+#scena>div{position:absolute;will-change:transform;line-height:1}
+#scena svg{display:block;overflow:visible}
+#scena .kulka::after{content:'';position:absolute;inset:0;background:url(papier/pognieciony-1.webp) 0 0/100% 100%;opacity:.55}
+#scena .kulka .notes{width:100%;height:100%;min-height:0;overflow:hidden}
+#scena .skrzydlo{transform-box:fill-box;transform-origin:50% 100%}
+.posilek button{position:relative}
+.automat{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.automat>span{display:block;height:100%}
+.automat>span>span{display:flex;align-items:center;height:100%;padding:0 12px;overflow:hidden}
+.automat>span>span::before{content:attr(data-t)}
+.kreska{font-style:normal;background:linear-gradient(currentColor,currentColor) 0 55%/100% 2px no-repeat}
 .anuluj{position:absolute;top:0;right:0}
 #gora h1:has(~.anuluj){padding-right:100px}
 #narzedzia .rzad{margin-top:10px}
@@ -264,7 +277,9 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 .stan{justify-content:space-between;margin-top:14px}
 /* ukryte zestawy */
 #aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}
-[data-zestaw=vice-city] header{background:linear-gradient(100deg,#55296f,#9c2c6c)}
+/* zachód słońca powoli schodzi; skokami po ułamku piksela, żeby nie męczyć baterii */
+[data-zestaw=vice-city] header{background:linear-gradient(172deg,#3a2468,#55296f 22%,#9c2c6c 48%,#ab3c4f 68%,#7a2b63 84%,#3a2468) 0 20%/100% 420%;animation:zachod 50s steps(150) infinite alternate}
+@keyframes zachod{from{background-position:0 20%}to{background-position:0 85%}}
 [data-zestaw=vice-city] h1{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:calc(28px*var(--t))}
 [data-zestaw=gryffindor] header{background:linear-gradient(#8a0a0a,#5e0001);border-bottom:3px solid #d3a625}
 [data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:calc(25px*var(--t));color:#f3c94b;letter-spacing:.01em}

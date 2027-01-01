@@ -4,6 +4,7 @@ import { ikona } from './ikony.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
+import * as A from './animacje.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
@@ -611,8 +612,8 @@ const KLIK = {
   ustawienia() { KLIK.zakladka('ustawienia'); },
   osoba: oknoOsoby,
   usunOsobe() { S.osoby = S.osoby.filter(o => o.id !== osoba); $('okno').close(); zmien(); },
-  kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); if (Object.hasOwn(K.UKRYTE, kolor)) zagraj(kolor); },
-  tydzien(v) { widok.tydzien = L.przesun(widok.tydzien, +v); zmien(); },
+  kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); if (Object.hasOwn(K.UKRYTE, kolor)) zagraj(kolor); papugi(); },
+  tydzien(v) { widok.tydzien = L.przesun(widok.tydzien, +v); zmien(); A.przewroc($('srodek'), +v > 0); },
   ostatnie() {
     const { zmiany } = D.podglad(inne, telefon.zmiany, Date.now());
     okno(`<h2>Ostatnie zmiany</h2>${zmiany.map(z => `<p class="wpis">${esc(z.o)}<br><span class="szary">${esc(z.nazwa)}, ${D.kiedyBylo(z.t, Date.now())}</span></p>`).join('') || '<p class="szary">Nic nowego.</p>'}`);
@@ -664,7 +665,7 @@ const KLIK = {
     if (l) { if (k) l.kolor = k; else delete l.kolor; }
     $('okno').close(); zmien();
   },
-  doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { widok.lista = ''; zCofaniem('Lista jest w archiwum.', () => { L.doArchiwum(S, l, dzis()); zmien(); }); zagraj('archiwum', true); } },
+  doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { if (widok.lista) { widok.lista = ''; rysuj(); } const wrzuc = A.zgniec(document.querySelector(`.notes[data-otworz-liste="${v}"]`)); zCofaniem('Lista jest w archiwum.', () => { L.doArchiwum(S, l, dzis()); zmien(); }); wrzuc($('archiwum')); zagraj('archiwum', true); } },
   skasujListe(v) { zmienianaLista = v; KLIK.usunListe(); },
   archiwum() { widok.przesuwana = ''; widok.archiwum = true; rysuj(); naGore(); },
   wstecz() { if (widok.lista) widok.lista = ''; else widok.archiwum = false; widok.edycjaListy = false; rysuj(); naGore(); },
@@ -726,6 +727,7 @@ const KLIK = {
   usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); zCofaniem('Usunięte z listy.', () => { t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('edytuj'); }); },
   usunZListy(v) { const t = listaDoZmiany(); if (t) zCofaniem('Usunięte z listy.', () => { t.usuniete.push(v); zmien(); }); },
   cofnij() {
+    A.posprzataj();
     if (!cofniecie) return;
     const { przed, tygodnie, listy } = cofniecie;
     for (const k of tygodnie) if (przed.tygodnie[k]) S.tygodnie[k] = przed.tygodnie[k]; else delete S.tygodnie[k];
@@ -762,7 +764,8 @@ function zapamietajNowe(n) { noweListy = n.filter(id => S.listy.some(l => l.id =
 function pokazNowa(id) { // po utworzeniu listy zostajemy przy kafelkach
   zapamietajNowe([...noweListy, id]);
   widok.lista = ''; widok.archiwum = false; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = 'zakupy'; $('okno').close(); zmien(); naGore();
-  document.querySelector('.notes.nowa')?.scrollIntoView({ block: 'nearest' });
+  const kafelek = document.querySelector(`.notes[data-otworz-liste="${id}"]`);
+  kafelek?.scrollIntoView({ block: 'nearest' }); A.przypnij(kafelek);
 }
 function pokazListe(id) {
   if (noweListy.includes(id)) zapamietajNowe(noweListy.filter(x => x !== id));
@@ -847,9 +850,17 @@ const AKCJE = {
 function uruchom(k, v, pytaj) {
   const a = AKCJE[k];
   if (a.sprawdz && !a.sprawdz()) return;
-  const zrob = () => { zCofaniem(a.gotowe(), () => a.zrob(v)); zagraj(a.przycisk !== 'Losuj' ? 'kosz' : k === 'losuj' ? 'losujDanie' : 'losuj'); };
+  const zrob = () => { const przed = nazwyDan(); zCofaniem(a.gotowe(), () => a.zrob(v)); if (a.przycisk === 'Losuj') pokazLosowanie(przed); zagraj(a.przycisk !== 'Losuj' ? 'kosz' : k === 'losuj' ? 'losujDanie' : 'losuj'); };
   if (pytaj) potwierdz(a.pytanie(v), a.przycisk, zrob); else zrob();
 }
+const przyciskiDan = () => [...document.querySelectorAll('#srodek [data-wybierz]')], nazwyDan = () => new Map(przyciskiDan().map(b => [b.id, b.firstChild.textContent]));
+function pokazLosowanie(przed) {
+  A.automat(przyciskiDan().filter(b => b.firstChild.textContent !== przed.get(b.id)), L.widoczne(S).filter(p => !p.posilki.includes('i')).map(p => p.nazwa));
+  if (kolor === 'gryffindor') A.rozdzka();
+}
+// W Papugach falistych co jakiś czas przelatuje papużka
+const papugi = () => { if (kolor === 'papugi-faliste') A.papuzka(); };
+setTimeout(papugi, 2500); setInterval(papugi, 45e3);
 for (const k in AKCJE) KLIK[k] = (v, e) => {
   const tryb = tryby[AKCJE[k].przycisk === 'Losuj' ? 'losowanie' : 'czyszczenie'];
   // palcem działa tylko przytrzymanie; klawiatura i czytnik ekranu pytają
@@ -992,14 +1003,19 @@ document.addEventListener('input', e => {
   zapisz();
 });
 const zostaloNaLiscie = () => L.postep(S, otwartaLista(), dzis()).zostalo;
-const dzwiekOdhaczenia = (tak, przed) => zagraj(!tak ? 'cofnij' : przed && !zostaloNaLiscie() ? 'komplet' : 'odhacz', true);
+function poOdhaczeniu(pole, tak, przed) { // dźwięk i animacja; pole po narysowaniu ekranu jest już nowe
+  const koniec = tak && przed && !zostaloNaLiscie();
+  zagraj(!tak ? 'cofnij' : koniec ? 'komplet' : 'odhacz', true);
+  if (tak) A.przekresl($(pole.id)?.closest('label').querySelector('span'));
+  if (koniec) A.komplet();
+}
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.kupione) {
     const w = listaDoZmiany(), przed = zostaloNaLiscie();
     if (t.checked) w.kupione[d.kupione] = policzListe().find(p => p.id === d.kupione).ilosc ?? 0; else delete w.kupione[d.kupione];
-    zmien(); dzwiekOdhaczenia(t.checked, przed);
-  } else if (d.dopisane) { const przed = zostaloNaLiscie(); listaDoZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); dzwiekOdhaczenia(t.checked, przed); }
+    zmien(); poOdhaczeniu(t, t.checked, przed);
+  } else if (d.dopisane) { const przed = zostaloNaLiscie(); listaDoZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); poOdhaczeniu(t, t.checked, przed); }
   else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
   else if (d.blokada) { const x = doZmiany().dni[d.blokada[0]][d.blokada[1]]; if (x?.przepis) { x.reczny = t.checked; zmien(); } } // okno zostaje otwarte
   else if (d.typ) { const x = doZmiany().dni[d.typ]; x.pusty = t.value === 'Pusty'; if (!x.pusty) x.praca = t.value === 'Praca'; zmien(); }

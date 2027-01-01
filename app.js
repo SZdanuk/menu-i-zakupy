@@ -262,11 +262,7 @@ function skladnikiZmienione() {
 const rozwiniete = new Set();
 const zwijka = (id, tytul, tresc, opis = '') => `<div class="karta zwijana"><button id="r-${id}" class="zwijka" data-rozwin="${id}" aria-expanded="${rozwiniete.has(id)}"><span>${tytul}</span>${opis ? `<span class="szary">${opis}</span>` : ''}${znak('dalej')}</button><div class="tresc" ${rozwiniete.has(id) ? '' : 'hidden'}>${tresc}</div></div>`;
 
-const pokrywa = (od, doDnia) => L.listyNaDni(S, od, doDnia, dzis()).find(l => l.od <= od && l.doDnia >= doDnia);
-function listaTygodnia() {
-  const doDnia = L.przesun(widok.tydzien, 6), jest = pokrywa(doDnia < dzis() ? widok.tydzien : odDzis(widok.tydzien), doDnia);
-  return jest || doDnia >= dzis() ? `<div class="rzad"><button id="lista-tygodnia" data-lista-tygodnia>${znak('koszyk')}${jest ? 'Otwórz listę zakupów' : 'Zrób listę zakupów'}</button></div>` : '';
-}
+const listaTygodnia = () => L.przesun(widok.tydzien, 6) >= dzis() ? `<div class="rzad"><button id="lista-tygodnia" data-lista-tygodnia>${znak('koszyk')}Utwórz listę zakupów</button></div>` : '';
 const podpis = l => l.autor ? `<br>${esc(l.autor)}` : ''; // na kafelku autor jest w osobnym wierszu
 const opisListy = l => rodzajListy(l) + (l.autor ? ` · ${l.autor}` : '');
 function rodzajListy(l) {
@@ -292,7 +288,7 @@ function kafelki() {
   if (!p) widok.przesuwana = '';
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + (p ? `<div class="rzad stan"><b>Przeciągnij „${esc(L.nazwaListy(p))}” w nowe miejsce albo dotknij kafelka, na którego miejsce ma trafić.</b><button class="glowny" id="koniec-przesuwania" data-koniec-przesuwania>Gotowe</button></div>` : '<div class="rzad"><button class="glowny szeroki" id="nowa-lista" data-nowa-lista>Nowa lista</button></div>'),
   (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(rodzajListy(l)) + podpis(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
-    : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu zrób w zakładce Tydzień.</p>')
+    : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu utwórz w zakładce Tydzień.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
 function archiwum() { // miniatury pogrupowane miesiącami, od najnowszych
@@ -478,7 +474,7 @@ function oknoPrzepisu(p, dzien, gdzie = '') {
   okno(`${gdzie ? `<p class="szary">${DNI[gdzie[0]]}, ${L.POSILKI[gdzie[1]].toLowerCase()}</p>` : ''}<h2 tabindex="-1" autofocus>${esc(p.nazwa)}</h2>${gdzie ? `<div class="rzad"><button class="glowny" data-zmien-danie="${gdzie}">Zmień danie</button><button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button></div><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="blokada" data-blokada="${gdzie}" ${dzien[gdzie[1]].reczny ? 'checked' : ''}>Nie zmieniaj przy losowaniu</label></div>` : ''}<p class="szary" style="margin-top:10px">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
     <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka)) + (L.drugaMiara(s.ilosc / p.porcje * porcje, pr) && ` <span class="szary">(${L.drugaMiara(s.ilosc / p.porcje * porcje, pr)})</span>`)}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
-    `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">${gdzie ? 'Edytuj przepis' : 'Zmień'}</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
+    `<button class="glowny" data-do-zakupow="${porcje} ${esc(p.id)}">Dodaj do listy zakupów</button><button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">${gdzie ? 'Edytuj przepis' : 'Zmień'}</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
 }
 function oknoUkrytych() {
   okno(`<h2>Ukryte przepisy</h2>${poNazwie(L.ukryte(S)).map(p => `<div class="zakup"><button class="pozycja" data-przepis="${esc(p.id)}"><span>${esc(p.nazwa)}</span></button><button class="przywroc" data-odkryj="${esc(p.id)}" data-z-listy aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}`);
@@ -601,11 +597,10 @@ const KLIK = {
   zakres() {
     const d = dzis(), od = d > widok.tydzien && d <= L.przesun(widok.tydzien, 6) ? d : widok.tydzien;
     okno(`<h2>Wybrane dni</h2><p class="szary">Losowanie nie zmienia dań z kłódką, pustych dni ani dni, które już minęły.</p><form id="daty" novalidate>
-      ${polaDat(od, L.przesun(widok.tydzien, 6))}</form>`, `<button class="glowny" type="button" data-losuj-dni data-tryb="losowanie">Losuj dania${podpowiedz('losowanie')}</button><button form="daty">Zrób listę zakupów</button><button data-zamknij>Anuluj</button>`);
+      ${polaDat(od, L.przesun(widok.tydzien, 6))}</form>`, `<button class="glowny" type="button" data-losuj-dni data-tryb="losowanie">Losuj dania${podpowiedz('losowanie')}</button><button form="daty">Utwórz listę zakupów</button><button data-zamknij>Anuluj</button>`);
   },
   listaTygodnia() {
-    const doDnia = L.przesun(widok.tydzien, 6), od = doDnia < dzis() ? widok.tydzien : odDzis(widok.tydzien), jest = pokrywa(od, doDnia);
-    if (jest) pokazListe(jest.id); else zrobListe({ rodzaj: 'menu', od, doDnia });
+    zrobListe({ rodzaj: 'menu', od: odDzis(widok.tydzien), doDnia: L.przesun(widok.tydzien, 6) });
   },
   nowaLista() { oknoListy({ rodzaj: 'dodatkowa', nazwa: '' }); }, // lista z menu powstaje tylko w Tygodniu
   zmienListe() { const l = otwartaLista(); if (l) oknoListy(l, l.id); },
@@ -687,23 +682,23 @@ const KLIK = {
     const wyjdz = () => { szkic = null; widok.zakladka = 'przepisy'; };
     if (JSON.stringify(szkic) === szkicNaStart) { wyjdz(); zmien(); naGore(); } else potwierdz('Porzucić zmiany w przepisie?', 'Porzuć zmiany', wyjdz);
   },
-  doZakupow(v) { // na którą listę; gdy nie ma żadnej, powstaje dodatkowa z nazwą przepisu
-    const p = L.znajdz(S, v), listy = czynneListy();
+  doZakupow(v) { // v: porcje i id przepisu; pyta, na którą listę, a gdy nie ma żadnej, czy utworzyć nową
+    const [porcje, id] = v.split(' '), p = L.znajdz(S, id), listy = czynneListy();
     if (!p) return;
-    if (!listy.length) return KLIK.dopiszDo('+' + v);
-    okno(`<h2>Na którą listę?</h2>${listy.map(l => `<button class="pozycja" data-dopisz-do="${l.id} ${esc(v)}"><span>${esc(L.nazwaListy(l))}</span><span class="szary">${esc(opisListy(l))}</span></button>`).join('')}`, `<button data-dopisz-do="+${esc(v)}">Nowa lista dodatkowa</button><button data-zamknij>Anuluj</button>`);
+    const ile = `<p class="szary">${esc(p.nazwa)}. Porcje: ${L.liczba(+porcje)}</p>`, nowa = (nazwa, klasa = '') => `<button class="${klasa}" data-dopisz-do="+ ${esc(v)}">${nazwa}</button>`;
+    if (!listy.length) return okno(`<h2 tabindex="-1" autofocus>Utworzyć listę zakupów?</h2>${ile}<p style="margin-top:12px">Nie ma jeszcze żadnej listy. Nowa dostanie nazwę przepisu i jego składniki.</p>`, nowa('Utwórz listę', 'glowny') + '<button data-zamknij>Anuluj</button>');
+    const juz = l => L.daniaListy(S, l, dzis()).includes(p.id) ? '<br><b>To danie już tu jest z menu</b>' : '';
+    okno(`<h2 tabindex="-1" autofocus>Na którą listę?</h2>${ile}${listy.map(l => `<button class="pozycja" data-dopisz-do="${l.id} ${esc(v)}"><span>${esc(L.nazwaListy(l))}<br><span class="szary">${esc(opisListy(l))}</span>${juz(l)}</span></button>`).join('')}`, nowa('Nowa lista') + '<button data-zamknij>Anuluj</button>');
   },
   dopiszDo(v) {
-    const nowa = v[0] === '+', [idListy, idPrzepisu] = nowa ? ['', v.slice(1)] : [v.slice(0, v.indexOf(' ')), v.slice(v.indexOf(' ') + 1)], p = L.znajdz(S, idPrzepisu), id = Date.now().toString(36);
+    const [idListy, porcje, idPrzepisu] = v.split(' '), nowa = idListy === '+', p = L.znajdz(S, idPrzepisu);
     const l = nowa ? nowaLista({ rodzaj: 'dodatkowa', nazwa: p?.nazwa ?? '' }) : S.listy.find(x => x.id === idListy);
     if (!p || !l) return $('okno').close();
-    if (nowa) S.listy.push(l);
-    l.zmiana = dzis();
-    p.skladniki.forEach((s, i) => {
-      const pr = L.produkt(S, s.produkt);
-      if (s.ilosc !== null || !pr.wDomu) l.dopisane.push({ id: id + '-' + String(i).padStart(2, '0'), nazwa: [pr.nazwa, L.zapisIlosci(s.ilosc, pr.jednostka)].filter(Boolean).join(', '), odhaczona: false });
+    zCofaniem(nowa ? 'Lista utworzona.' : 'Składniki dodane do listy.', () => {
+      if (nowa) S.listy.push(l);
+      l.zmiana = dzis(); l.dopisane.push(...L.skladnikiNaListe(S, p, +porcje, Date.now().toString(36)));
+      if (nowa) pokazNowa(l.id); else pokazListe(l.id);
     });
-    if (nowa) pokazNowa(l.id); else pokazListe(l.id);
   },
   usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); zCofaniem('Usunięte z listy.', () => { t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('edytuj'); }); },
   usunZListy(v) { const t = listaDoZmiany(); if (t) zCofaniem('Usunięte z listy.', () => { t.usuniete.push(v); zmien(); }); },
@@ -774,7 +769,7 @@ function oknoListy(l, id = '') {
   zmienianaLista = id; wzorListy = '';
   okno(`<h2${id ? ' tabindex="-1" autofocus' : ''}>${id ? 'Zmień listę' : 'Nowa lista'}</h2><form id="lista" novalidate>
     ${l.rodzaj === 'menu' ? polaDat(l.od, l.doDnia) : ''}
-    <label class="pole"><span>Nazwa</span><input id="l-nazwa" maxlength="40" autocomplete="off" value="${esc(l.nazwa)}"></label><p class="blad" style="margin-top:8px" id="l-blad" role="alert"></p>${id ? '' : '<p class="szary" style="margin-top:12px">Listę ze składnikami dań zrobisz w zakładce Tydzień.</p>'}</form><div class="rzad"><button class="glowny" form="lista">${id ? 'Zapisz' : 'Utwórz listę'}</button><button data-zamknij>Anuluj</button></div>${id ? `<h3>Więcej</h3>${opcjeListy(l)}` : ''}`,
+    <label class="pole"><span>Nazwa</span><input id="l-nazwa" maxlength="40" autocomplete="off" value="${esc(l.nazwa)}"></label><p class="blad" style="margin-top:8px" id="l-blad" role="alert"></p>${id ? '' : '<p class="szary" style="margin-top:12px">Listę ze składnikami dań utworzysz w zakładce Tydzień.</p>'}</form><div class="rzad"><button class="glowny" form="lista">${id ? 'Zapisz' : 'Utwórz listę'}</button><button data-zamknij>Anuluj</button></div>${id ? `<h3>Więcej</h3>${opcjeListy(l)}` : ''}`,
     '');
   podpowiedzNazwe();
 }

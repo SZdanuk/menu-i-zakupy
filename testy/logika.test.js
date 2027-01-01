@@ -100,6 +100,17 @@ test('losowanie tygodnia dobiera dania o wspólnych składnikach', () => {
   assert.ok(krotsze < zwykle * 0.8, `${krotsze} z ${zwykle}`);
 });
 
+test('składniki przepisu na listę: porcje, zaokrąglenie i dania z menu', () => {
+  const s = L.nowyStan(), T = '2027-01-04';
+  s.produkty = { ser: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false }, jajko: { nazwa: 'Jajko', jednostka: 'szt.', dzial: 'Nabiał', wDomu: false }, sol: { nazwa: 'Sól', jednostka: 'g', dzial: 'Przyprawy', wDomu: true } };
+  s.przepisy = [przepis('a', ['o'], 1, [{ produkt: 'ser', ilosc: 100 }, { produkt: 'sol', ilosc: null }, { produkt: 'jajko', ilosc: 1 }])];
+  s.przepisy[0].porcje = 2;
+  assert.deepEqual(L.skladnikiNaListe(s, s.przepisy[0], 3, 'x'), [{ id: 'x-000', nazwa: 'Ser, 150 g', odhaczona: false }, { id: 'x-001', nazwa: 'Jajko, 2 szt.', odhaczona: false }]);
+  s.tygodnie[T] = L.nowyTydzien(); s.tygodnie[T].dni[1].o = reczny('a');
+  const l = L.nowaLista({ rodzaj: 'menu', od: T, doDnia: '2027-01-10' }, T);
+  assert.deepEqual(L.daniaListy(s, l, T), ['a']); assert.deepEqual(L.daniaListy(s, l, '2027-01-06'), []);
+});
+
 test('numer tygodnia: także na przełomie roku', () => {
   for (const [t, rok, numer] of [['2027-02-22', '2027', 8], ['2026-12-28', '2026/2027', 53], ['2027-01-04', '2027', 1], ['2027-03-29', '2027', 13], ['2024-12-30', '2024/2025', 1]])
     assert.deepEqual(L.numerTygodnia(t), { rok, numer });

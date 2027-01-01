@@ -326,6 +326,18 @@ export const kopiaPozycji = (stan, l, dzis, id) => [
   ...l.dopisane.map(d => d.nazwa),
   ...naLiscie(l, produktyListy(stan, l, dzis)).filter(p => p.ilosc !== null || !p.wDomu).map(p => [p.nazwa, zapisIlosci(p.ilosc, p.jednostka)].filter(Boolean).join(', ')),
 ].map((nazwa, i) => ({ id: `${id}-${String(i).padStart(3, '0')}`, nazwa, odhaczona: false }));
+// Składniki jednego przepisu jako dopiski, na podaną liczbę porcji
+export const skladnikiNaListe = (stan, p, porcje, id) => p.skladniki.map(s => ({ s, pr: produkt(stan, s.produkt) })).filter(({ s, pr }) => s.ilosc !== null || !pr.wDomu)
+  .map(({ s, pr }, i) => ({ id: `${id}-${String(i).padStart(3, '0')}`, nazwa: [pr.nazwa, s.ilosc === null ? '' : zapisIlosci(wGore(s.ilosc / p.porcje * porcje, pr.jednostka), pr.jednostka)].filter(Boolean).join(', '), odhaczona: false }));
+// Id dań, z których liczy się lista z menu (te same dni co produktyListy)
+export function daniaListy(stan, l, dzis) {
+  const ids = [];
+  if (l.rodzaj === 'menu') for (let d = l.od < dzis && l.doDnia >= dzis ? dzis : l.od; d <= l.doDnia; d = przesun(d, 1)) {
+    const t = poniedzialek(d), dzien = stan.tygodnie[t]?.dni[(naDate(d).getDay() + 6) % 7];
+    if (dzien && !dzien.pusty) for (const m in POSILKI) if (dzien[m]?.przepis) ids.push(dzien[m].przepis);
+  }
+  return ids;
+}
 export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsce; l.przywrocona = dzis; zamrozListy(stan, dzis); };
 // Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
 export function tekstListy(stan, l, dzis, { opis = '', ikona = null } = {}) {

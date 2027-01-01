@@ -9,7 +9,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - W `dane/przepisy.json` jest 6 prawdziwych przepisów ze zdjęć książki i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
-- Ustawienia, w tej kolejności: osoby i cele kcal, wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
+- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisku „Losuj tydzień” (od razu / pyta / przytrzymanie 2 s; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włącza użytkownik). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -47,7 +47,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu.
 - Przepis: id, nazwa, posiłki (jeden lub więcej), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek).
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
-- Dzień planu: data, praca/wolne, a dla każdego posiłku: przepis i czy wybrany ręcznie.
+- Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
 - Kupiony produkt: zapisana jest ilość z chwili odhaczenia. Gdy potrzeba więcej, produkt wraca na listę.
 
@@ -57,6 +57,8 @@ Losowanie jednego posiłku:
 1. Weź przepisy pasujące do posiłku. W dzień pracy tylko poziom 1.
 2. Pomiń danie, które jest tam teraz, o ile zostaje inne.
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
+
+Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne i puste dni zostają.
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 

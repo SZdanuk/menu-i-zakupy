@@ -12,7 +12,7 @@ const zSlotu = s => typeof s === 'string' ? { przepis: s.slice(2) || null, reczn
 
 const tydzienNaDok = t => ({
   porcje: t.porcje,
-  dni: naMape(t.dni, (d, i) => [i, { praca: d.praca, ...naMape(Object.keys(POSILKI), m => [m, slot(d[m])]) }]),
+  dni: naMape(t.dni, (d, i) => [i, { praca: d.praca, pusty: !!d.pusty, ...naMape(Object.keys(POSILKI), m => [m, slot(d[m])]) }]),
   kupione: { ...t.kupione },
   dopisane: naMape(t.dopisane, d => [d.id, { nazwa: d.nazwa, odhaczona: !!d.odhaczona }]),
   usuniete: naMape(t.usuniete, id => [id, true]),
@@ -23,6 +23,7 @@ function dokNaTydzien(dok) {
   t.dni.forEach((d, i) => {
     const z = dok.dni?.[i] ?? {};
     if (typeof z.praca === 'boolean') d.praca = z.praca;
+    d.pusty = z.pusty === true;
     for (const m in POSILKI) d[m] = zSlotu(z[m]);
   });
   t.kupione = { ...dok.kupione };

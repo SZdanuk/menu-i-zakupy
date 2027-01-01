@@ -3,7 +3,7 @@ import * as K from './kolory.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,6 +24,11 @@ function pokoloruj(id) {
   document.querySelector('meta[name=theme-color]').content = K.ZESTAWY[kolor][1];
 }
 pokoloruj(kolor);
+
+// ---- Przycisk „Losuj tydzień” ----
+const LOSOWANIE = { od_razu: 'Losuje od razu', pytaj: 'Najpierw pyta', przytrzymaj: 'Przytrzymaj 2 sekundy' };
+let losowanie = 'od_razu';
+try { const l = localStorage.getItem(KLUCZ_LOSOWANIA); if (Object.hasOwn(LOSOWANIE, l)) losowanie = l; } catch { }
 
 // ---- Zapis w telefonie ----
 function zapisz() {
@@ -114,7 +119,7 @@ const doZmiany = () => S.tygodnie[widok.tydzien] ??= L.nowyTydzien();
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
@@ -140,17 +145,17 @@ const WIDOKI = {
   tydzien() {
     const t = tydzien();
     return [`<h1 tabindex="-1">Menu na tydzień</h1>${zmianaTygodnia()}
-      <div class="rzad"><button class="glowny" id="losuj" data-losuj-tydzien>Losuj tydzień</button>
+      <div class="rzad"><button class="glowny" id="losuj" data-losuj-tydzien>Losuj tydzień${losowanie === 'przytrzymaj' ? '<small>przytrzymaj 2 s</small>' : ''}</button><button class="kw" id="zakres" data-zakres aria-label="Losuj wybrane dni z kalendarza">${znak('kalendarz')}</button>
       ${S.osoby.length ? `<div class="licznik"><b>${ilePorcji(t)}</b></div>` : `<div class="licznik"><button class="kw" id="mniej" data-porcje="-1" aria-label="Mniej porcji">−</button><b>${ilePorcji(t)}</b><button class="kw" id="wiecej" data-porcje="1" aria-label="Więcej porcji">+</button></div>`}</div>`,
     t.dni.map((d, i) => {
       const dzien = L.przesun(widok.tydzien, i);
       return `<section class="dzien"><div><h2>${DNI[i]} <small>${data(dzien)}${dzien === dzis() ? ', dziś' : ''}</small></h2>
-        <button id="praca${i}" data-praca="${i}" class="${d.praca ? '' : 'wolne'}" aria-label="${DNI[i]}: ${d.praca ? 'praca' : 'wolne'}, zmień">${d.praca ? 'Praca' : 'Wolne'}</button></div>
-        ${Object.entries(L.POSILKI).map(([m, n]) => {
+        <select id="typ${i}" data-typ="${i}" class="${d.pusty || d.praca ? '' : 'wolne'}" aria-label="${DNI[i]}: rodzaj dnia">${['Praca', 'Wolne', 'Pusty'].map((n, k) => `<option ${k === (d.pusty ? 2 : d.praca ? 0 : 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${d.pusty ? '<p class="szary">Nic nie planujemy na ten dzień.</p>' : Object.entries(L.POSILKI).map(([m, n]) => {
           const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny;
           return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}</button>
             <button class="kw" id="l${i}${m}" data-losuj="${i}${m}" aria-label="Losuj: ${DNI[i]}, ${n}">${znak('losuj')}</button></div>`;
-        }).join('')}${kalorieDnia(d)}</section>`;
+        }).join('') + kalorieDnia(d)}</section>`;
     }).join('')];
   },
 
@@ -180,6 +185,7 @@ const WIDOKI = {
     `<h2>Osoby i kalorie</h2><p class="szary">${S.osoby.length ? 'Porcje na każdy dzień przeliczają się do celu osoby. Działa to w dni, w które wszystkie 3 posiłki mają podane kalorie.' : 'Dodaj osoby i ich dzienny cel kalorii, a aplikacja przeliczy gramy i listę zakupów. Bez osób działa zwykła liczba porcji.'}</p>
       ${S.osoby.map(o => `<button class="pozycja" data-osoba="${esc(o.id)}"><span>${esc(o.nazwa)}</span><span class="szary">${o.kcal ? o.kcal + ' kcal dziennie' : 'zwykła porcja'}</span></button>`).join('')}
       <div class="rzad" style="margin-top:10px"><button class="glowny" data-osoba="">Dodaj osobę</button></div>
+      <h2>Przycisk „Losuj tydzień”</h2><div class="wybory" style="margin-top:10px">${Object.entries(LOSOWANIE).map(([k, n]) => `<label><input type="radio" name="losowanie" value="${k}" ${k === losowanie ? 'checked' : ''}>${n}</label>`).join('')}</div>
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
       <div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
@@ -314,9 +320,19 @@ const KLIK = {
   usunOsobe() { S.osoby = S.osoby.filter(o => o.id !== osoba); $('okno').close(); zmien(); },
   kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); },
   tydzien(v) { widok.tydzien = L.przesun(widok.tydzien, +v); zmien(); },
-  losujTydzien() { L.losujTydzien(S.przepisy, doZmiany()); zmien(); },
+  losujTydzien(_, e) {
+    if (losowanie === 'przytrzymaj' && e.detail) return; // palcem działa tylko przytrzymanie; klawiatura i czytnik ekranu pytają
+    if (losowanie === 'od_razu') losujTeraz();
+    else potwierdz('Wylosować dania na cały tydzień? Wybrane ręcznie i puste dni zostaną bez zmian.', 'Losuj', () => L.losujTydzien(S.przepisy, doZmiany()));
+  },
+  zakres() {
+    const d = dzis(), od = d > widok.tydzien && d <= L.przesun(widok.tydzien, 6) ? d : widok.tydzien;
+    okno(`<h2>Losuj wybrane dni</h2><p class="szary">Wybrane ręcznie dania i puste dni zostaną bez zmian.</p><form id="daty" novalidate>
+      <label class="pole"><span>Od</span><input id="z-od" type="date" value="${od}"></label>
+      <label class="pole"><span>Do</span><input id="z-do" type="date" value="${L.przesun(widok.tydzien, 6)}"></label>
+      <p class="blad pole" id="z-blad" role="alert"></p></form>`, '<button class="glowny" form="daty">Losuj</button><button data-zamknij>Anuluj</button>');
+  },
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
-  praca(v) { const d = doZmiany().dni[v]; d.praca = !d.praca; zmien(); },
   losuj(v) { L.losujPosilek(S.przepisy, doZmiany(), +v[0], v[1]); zmien(); },
   wybierz: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
@@ -355,8 +371,20 @@ const KLIK = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (b) for (const k in b.dataset) if (Object.hasOwn(KLIK, k)) return KLIK[k](b.dataset[k]);
+  if (b) for (const k in b.dataset) if (Object.hasOwn(KLIK, k)) return KLIK[k](b.dataset[k], e);
 });
+function losujTeraz() { L.losujTydzien(S.przepisy, doZmiany()); zmien(); }
+let trzymanie = null;
+function pusc() { clearTimeout(trzymanie); trzymanie = null; $('losuj')?.classList.remove('trzymany'); }
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('#losuj');
+  if (!b || losowanie !== 'przytrzymaj' || !e.isPrimary || e.button) return;
+  b.classList.add('trzymany');
+  trzymanie = setTimeout(() => { pusc(); losujTeraz(); }, 2000);
+});
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, pusc);
+document.addEventListener('visibilitychange', pusc);
+document.addEventListener('contextmenu', e => { if (e.target.closest('#losuj') && losowanie === 'przytrzymaj') e.preventDefault(); });
 document.addEventListener('input', e => {
   const t = e.target;
   if ('szukaj' in t.dataset) { if (t.id === 'szukaj') widok.fraza = t.value; return szukaj(t); }
@@ -376,6 +404,8 @@ document.addEventListener('change', e => {
     zmien();
   } else if (d.dopisane) { doZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); }
   else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
+  else if (d.typ) { const x = doZmiany().dni[d.typ]; x.pusty = t.value === 'Pusty'; if (!x.pusty) x.praca = t.value === 'Praca'; zmien(); }
+  else if (t.name === 'losowanie') { losowanie = t.value; try { localStorage.setItem(KLUCZ_LOSOWANIA, losowanie); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
   else if (d.sp) {
     if (t.value === '+') { rysuj(); oknoProduktu('', +d.sp); }
@@ -400,6 +430,11 @@ document.addEventListener('submit', e => {
     const i = S.przepisy.findIndex(p => p.id === przepis.id);
     if (i < 0) S.przepisy.push({ ...przepis, id: noweId(przepis.nazwa) }); else S.przepisy[i] = przepis;
     szkic = null; widok.zakladka = 'przepisy'; zmien(); naGore();
+  } else if (e.target.id === 'daty') {
+    const od = $('z-od').value, doDnia = $('z-do').value, blad = L.sprawdzZakres(od, doDnia);
+    if (blad) { $('z-blad').textContent = blad; return; }
+    L.losujZakres(S, od, doDnia); widok.tydzien = L.poniedzialek(od);
+    $('okno').close(); zmien(); naGore();
   } else if (e.target.id === 'osoba') {
     const { blad, osoba: nowa } = L.sprawdzOsobe($('o-nazwa').value, $('o-kcal').value);
     if (blad) { $('o-blad').textContent = blad; return; }

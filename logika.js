@@ -19,7 +19,7 @@ export const poniedzialek = data => przesun(data, -((naDate(data).getDay() + 6) 
 export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], osoby: [] });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
-  dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, s: null, o: null, k: null })),
+  dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, pusty: false, s: null, o: null, k: null })),
   kupione: {},
   dopisane: [],
   usuniete: [], // produkty z przepisów, których w tym tygodniu nie kupujemy
@@ -59,6 +59,7 @@ export const ileRazyWPlanie = (stan, id) =>
 export const gdzieUzyty = (stan, produkt) => stan.przepisy.filter(p => p.skladniki.some(s => s.produkt === produkt));
 
 // ---- Losowanie ----
+// Pusty dzień: nic nie gotujemy. Dania zostają zapamiętane, ale nie liczą się nigdzie, dopóki dzień jest pusty.
 export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
   const dzien = tydzien.dni[nr], teraz = dzien[m]?.przepis;
   let pula = przepisy.filter(p => p.posilki.includes(m) && (!dzien.praca || p.poziom === 1));
@@ -66,15 +67,30 @@ export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
   const wDniu = id => Object.keys(POSILKI).some(x => x !== m && dzien[x]?.przepis === id);
   const bezPowtorki = pula.filter(p => !wDniu(p.id));
   if (bezPowtorki.length) pula = bezPowtorki;
-  const uzycia = id => tydzien.dni.reduce((n, d, i) => n + Object.keys(POSILKI).filter(x => !(i === nr && x === m) && d[x]?.przepis === id).length, 0);
+  const uzycia = id => tydzien.dni.reduce((n, d, i) => n + Object.keys(POSILKI).filter(x => !d.pusty && !(i === nr && x === m) && d[x]?.przepis === id).length, 0);
   const min = Math.min(...pula.map(p => uzycia(p.id)));
   pula = pula.filter(p => uzycia(p.id) === min);
   const wybor = pula[Math.floor(los() * pula.length)];
   dzien[m] = wybor ? { przepis: wybor.id, reczny: false } : null;
 }
-export function losujTydzien(przepisy, tydzien, los = Math.random) {
-  for (const d of tydzien.dni) for (const m in POSILKI) if (!d[m]?.reczny) d[m] = null;
-  tydzien.dni.forEach((d, i) => { for (const m in POSILKI) if (!d[m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los); });
+export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = [0, 1, 2, 3, 4, 5, 6]) {
+  const numery = ktore.filter(i => !tydzien.dni[i].pusty);
+  for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) tydzien.dni[i][m] = null;
+  for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los);
+}
+export const MAX_ZAKRES = 62;
+export function sprawdzZakres(od, doDnia) {
+  if (![od, doDnia].every(d => /^\d{4}-\d\d-\d\d$/.test(d))) return 'Wybierz obie daty.';
+  if (od > doDnia) return 'Data końca jest wcześniejsza niż data początku.';
+  if (przesun(od, MAX_ZAKRES - 1) < doDnia) return `Wybierz najwyżej ${MAX_ZAKRES} dni.`;
+  return '';
+}
+// Dowolny zakres dat, także przez kilka tygodni
+export function losujZakres(stan, od, doDnia, los = Math.random) {
+  for (let t = poniedzialek(od); t <= doDnia; t = przesun(t, 7)) {
+    const ktore = [0, 1, 2, 3, 4, 5, 6].filter(i => { const d = przesun(t, i); return d >= od && d <= doDnia; });
+    losujTydzien(stan.przepisy, stan.tygodnie[t] ??= nowyTydzien(), los, ktore);
+  }
 }
 
 // ---- Kalorie ----
@@ -109,7 +125,7 @@ const wGore = (v, j) => (j === 'g' || j === 'ml') ? Math.ceil(v / 10 - 1e-9) * 1
 // Zwraca [{id, nazwa, jednostka, dzial, wDomu, ilosc}]. ilosc = null: "do smaku", bez liczby.
 export function listaZakupow(stan, tydzien) {
   const suma = new Map();
-  for (const d of tydzien.dni) for (const m in POSILKI) {
+  for (const d of tydzien.dni) if (!d.pusty) for (const m in POSILKI) {
     const porcje = porcjeDnia(stan, tydzien, d);
     const p = d[m]?.przepis && znajdz(stan, d[m].przepis);
     if (p) for (const s of p.skladniki) {
@@ -206,6 +222,7 @@ export function sprawdzStan(s) {
     ok(t.kupione && typeof t.kupione === 'object' && Array.isArray(t.dopisane) && t.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string'));
     t.usuniete ??= []; // dane sprzed wprowadzenia usuwania
     ok(Array.isArray(t.usuniete) && t.usuniete.every(id => typeof id === 'string'));
+    for (const d of t.dni) if (d) d.pusty ??= false;
     for (const d of t.dni) for (const m in POSILKI) ok(d && (d[m] === null || (d[m] && (d[m].przepis === null || typeof d[m].przepis === 'string'))));
   }
   return s;

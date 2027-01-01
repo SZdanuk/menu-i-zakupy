@@ -123,6 +123,20 @@ test('osoby: kontrola danych', () => {
   const s = stan(); delete s.osoby; assert.deepEqual(L.sprawdzStan(s).osoby, []);
 });
 
+test('zakres dat przez dwa tygodnie i puste dni', () => {
+  const s = stan(), a = '2026-12-28', b = '2027-01-04', t = s.tygodnie[b] = L.nowyTydzien();
+  t.dni[0].pusty = true; t.dni[0].o = { przepis: 'schabowy', reczny: false };
+  L.losujZakres(s, '2027-01-02', '2027-01-06');
+  assert.deepEqual(s.tygodnie[a].dni.map(d => !!d.o), [false, false, false, false, false, true, true]);
+  assert.deepEqual(t.dni.map(d => !!d.s), [false, true, true, false, false, false, false]);
+  assert.equal(t.dni[0].o.przepis, 'schabowy'); // wróci, gdy dzień przestanie być pusty
+  const x = L.nowyTydzien(); x.dni[0] = { ...t.dni[0] }; assert.deepEqual(L.listaZakupow(s, x), []);
+  x.dni[0].pusty = false; assert.ok(L.listaZakupow(s, x).length);
+  assert.equal(L.sprawdzZakres('2027-01-02', '2027-01-02'), '');
+  for (const [o, d] of [['', '2027-01-02'], ['2027-01-03', '2027-01-02'], ['2027-01-01', '2028-01-01']]) assert.ok(L.sprawdzZakres(o, d));
+  delete t.dni[1].pusty; L.sprawdzStan(s); assert.equal(t.dni[1].pusty, false);
+});
+
 test('ilości', () => {
   assert.equal(L.doGotowania(1.29, 'szt.'), 1.5); assert.equal(L.doGotowania(0.25, 'szt.'), 0.25); assert.equal(L.doGotowania(192.86, 'g'), 193);
   assert.equal(L.czytajIlosc('1,5'), 1.5); assert.equal(L.czytajIlosc(' '), null);

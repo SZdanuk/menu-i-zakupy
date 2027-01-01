@@ -18,7 +18,7 @@ const zmiana = (s, f) => { const k = structuredClone(s); f(k.tygodnie[T] ??= L.n
 
 test('stan przechodzi przez dokumenty bez zmian', () => {
   const s = stan(), t = s.tygodnie[T] = L.nowyTydzien(); L.losujTydzien(s.przepisy, t);
-  t.dni[0].s = { przepis: null, reczny: true }; t.kupione.ser = 100; t.usuniete = ['ryz']; t.dopisane = [{ id: 'a', nazwa: 'kawa', odhaczona: true }];
+  t.dni[0].s = { przepis: null, reczny: true }; t.dni[3].pusty = true; t.kupione.ser = 100; t.usuniete = ['ryz']; t.dopisane = [{ id: 'a', nazwa: 'kawa', odhaczona: true }];
   assert.deepEqual(L.sprawdzStan(zDokumentow(naDokumenty(s))), s);
   s.osoby = [{ id: 'a', nazwa: 'Ala', kcal: 1800 }, { id: 'b', nazwa: 'Olek', kcal: null }];
   assert.deepEqual(zDokumentow(naDokumenty(s)).osoby, s.osoby);

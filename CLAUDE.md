@@ -15,6 +15,23 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
+## Następny krok
+
+Nic nie jest w połowie. Użytkownik jeszcze nie wybrał, od którego usprawnienia zacząć (zapytany 1 stycznia 2027). Proponowana kolejność:
+
+1. Sumowanie powtórzonych produktów na liście: składniki dodane z przepisu (`skladnikiNaListe`) to dopiski, więc nie sumują się z produktami z menu i ten sam produkt bywa na liście dwa razy.
+2. Okno zmiany dania: nad listą dań są trzy rzędy przycisków i szukanie, na małym ekranie widać tylko cztery dania.
+3. Okno przepisu: ma siedem przycisków i opcji; „Edytuj”, „Ukryj” i „Usuń” schować pod jednym „Więcej”.
+4. Wartości odżywcze 129 starszych przepisów (bez nich pomija je filtr „Wysokobiałkowe”): tylko za zgodą użytkownika, wcześniej było „nie teraz”.
+
+Do zaplanowania (życzenie użytkownika): **osobne miejsce we wspólnej bazie dla drugiego domu**, z własnym menu, listami i kontami, bez wglądu w dane pierwszego. Dziś jest jedna kolekcja `dom` i jedna lista UID w regułach, więc nowe konto miałoby dostęp do wszystkiego: nie dodawać go przed przebudową. Propozycja: ten sam projekt Firebase, osobne miejsce dla każdego domu (np. `domy/<id>/…`) z własną listą kont w regułach, a aplikacja rozpoznaje dom po zalogowanym koncie. Do zmiany: `chmura.js`, `firestore.rules`, testy na emulatorze i przeniesienie obecnych danych; konta i reguły wpisuje użytkownik w konsoli. Limit odczytów jest wspólny dla wszystkich domów. Najpierw zapytaj: ile osób i telefonów, czy menu i listy całkiem osobne (założenie: tak), czy przepisy dodane w aplikacji mają być wspólne. Bez logowania aplikacji może używać każdy, dane zostają wtedy tylko w jego telefonie.
+
+Nowe funkcje są wstrzymane do czasu usprawnień. Z porównania z ośmioma podobnymi aplikacjami polecone zostały: tryb gotowania z minutnikami, własna kolejność działów i nazwa dania przy produkcie, gotowanie na dwa dni, ulubione dania.
+
+Znane drobiazgi: długie słowo w nazwie listy łamie się na miniaturze w archiwum bez łącznika; świeczki, baterie, pieluchy i worki na śmieci mają ogólną ikonkę 🛒.
+
+Do decyzji użytkownika: usunięcie pięciu starych gałęzi `claude/…` (wszystko z nich jest w `main`), krótkie README z adresem aplikacji i opis repozytorium.
+
 ## Pliki i polecenia
 
 - `logika.js`: zasady bez interfejsu (losowanie, lista, daty, kontrola danych). `app.js`: widoki, zdarzenia, zapis w localStorage.
@@ -168,7 +185,9 @@ Użytkownik uznał obecne, syntezowane dźwięki za kiepskie (wcześniej: „za 
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
 
-Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artefakt `0ef19016-a072-4d61-81ed-d3772f2b76c8`. Jak działa aplikacja i jak dodać własny przepis.
+Prezentacja z obsługi aplikacji (prywatna, 22 slajdy ze zrzutami, stan na 1 stycznia 2027, celowo bez niespodzianek): artefakt `cb380fd2-97e9-474b-bd07-b5d27f2e564b`. Po większej zmianie wyglądu jej zrzuty będą nieaktualne. Starsza, 14 slajdów (`0ef19016-a072-4d61-81ed-d3772f2b76c8`), jest już nieaktualna.
+
+Podsumowanie 1 stycznia 2027 (prywatny dokument: przebieg dnia, decyzje, błędy, pytania do użytkownika, tekst do nowego czatu): `6bb99d13-d127-4877-a762-c7b1eb1dc368`.
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 

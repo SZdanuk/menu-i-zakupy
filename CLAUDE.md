@@ -22,7 +22,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
-- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu).
+- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu; wyjątek: `zrodlo`, o ile nie zmieniono go w telefonie).
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
 - `testy/przegladarka/uruchom.sh`: testy w przeglądarce, w tym dwa telefony na emulatorze Firebase (opis w pliku). Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
 - `npm test`: testy logiki. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
@@ -48,7 +48,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Model danych
 
 - Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu.
-- Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek).
+- Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek), źródło (`zrodlo`: nazwa, opcjonalnie miejsce i link https; `wlasne: true` = zmienione w telefonie). Każdy nowy prawdziwy przepis w pliku musi mieć źródło (pilnuje tego test).
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
@@ -95,6 +95,7 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 
 ## Czeka na użytkownika
 
+- **Tytuł książki:** 12 przepisów ma źródło „Książka”, tytułu i autora nie znamy. Po dopisaniu w pliku trafi na telefony.
 - **Tag `v1.0`** (pierwsza wersja działająca na serwerze, commit `47f871e`): sesja w chmurze nie może wysyłać tagów, zakłada go użytkownik na GitHubie.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
 - **Smoothie ze szpinakiem (4 wersje):** dodane jako śniadania, 1 porcja i kalorie to założenie.

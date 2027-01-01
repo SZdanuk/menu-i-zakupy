@@ -187,7 +187,8 @@ function kalorieDnia(d) {
   const osoby = cele && k.pelny ? L.porcjeOsob(S, d).filter(o => o.osoba.kcal).map(o => `<br><b>${esc(o.osoba.nazwa)}</b>: ${L.liczba(o.porcja)} porcji, ${Math.round(k.suma * o.porcja)} z ${o.osoba.kcal} kcal${Math.abs(o.roznica) > 20 ? ` <span class="blad">(${o.roznica > 0 ? 'brakuje' : 'za dużo o'} ${Math.abs(o.roznica)})</span>` : ''}`).join('') : '';
   return `<p class="szary kalorie">${esc(t.trim())}${osoby}</p>`;
 }
-const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(p.nazwa.toLowerCase())}"><span>${esc(p.nazwa)}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
+const zrodlo = p => p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa ?? '';
+const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(`${p.nazwa} ${zrodlo(p)}`.toLowerCase())}"><span>${esc(p.nazwa)}${zrodlo(p) ? `<small class="zrodlo">${esc(zrodlo(p))}</small>` : ''}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
 const poNazwie = l => [...l].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
 const szukajka = (id, v = '') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="Szukaj przepisu" placeholder="Szukaj przepisu" autocomplete="off" value="${esc(v)}">`;
 
@@ -259,6 +260,7 @@ const WIDOKI = {
       ${szkic.skladniki.map((s, i) => `<div class="skladnik"><select id="sp${i}" data-sp="${i}" aria-label="Produkt ${i + 1}">${opcje(s.produkt)}</select><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}"><span class="szary">${esc(S.produkty[s.produkt]?.jednostka ?? '')}</span><button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
       <button type="button" id="e-dodaj" data-dodaj-skladnik>Dodaj składnik</button></fieldset>
       <label class="pole"><span>Przygotowanie</span><textarea id="e-opis" rows="6">${esc(szkic.opis)}</textarea></label>
+      <label class="pole"><span>Skąd jest przepis</span><input id="e-zrodlo" maxlength="80" autocomplete="off" placeholder="Np. zeszyt, książka, strona" value="${esc(szkic.zrodlo?.nazwa ?? '')}"></label>
       <p class="blad pole" id="bledy" role="alert"></p>
       <div class="rzad pole"><button class="glowny">Zapisz przepis</button><button type="button" data-anuluj>Anuluj</button></div></form>`];
   },
@@ -305,7 +307,7 @@ function oknoPrzepisu(p, dzien) {
   const osoby = dzien ? L.porcjeOsob(S, dzien) : [];
   okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : ''}</p>
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
-    <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}`,
+    <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
     `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button><button data-usun-przepis="${esc(p.id)}">Usuń</button>`);
 }
 function oknoWyboru(gdzie) {
@@ -497,6 +499,7 @@ document.addEventListener('input', e => {
   if (t.id === 'e-nazwa') szkic.nazwa = t.value;
   else if (t.id === 'e-kcal') { szkic.kcal = t.value; szkic.kcalSzacunek = false; }
   else if (t.id === 'e-opis') szkic.opis = t.value;
+  else if (t.id === 'e-zrodlo') szkic.zrodlo = { nazwa: t.value, wlasne: true };
   else if (t.dataset.si) szkic.skladniki[t.dataset.si].ilosc = t.value;
   else return;
   zapisz();

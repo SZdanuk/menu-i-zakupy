@@ -41,6 +41,8 @@ export function dolacz(stan, plik) {
   for (const p of plik.przepisy) {
     const moj = znajdz(stan, p.id);
     if (moj && moj.kcal === undefined && p.kcal) { moj.kcal = p.kcal; if (p.kcalSzacunek) moj.kcalSzacunek = true; }
+    // źródło z pliku, także poprawione; zmienione w telefonie (wlasne) zostaje
+    if (moj && p.zrodlo && !moj.zrodlo?.wlasne) moj.zrodlo = { ...p.zrodlo };
   }
   stan.przepisy.push(...structuredClone(nowe));
   for (const p of plik.przepisy) znane.add(p.id);
@@ -202,6 +204,7 @@ export function sprawdzPrzepis(szkic) {
     id: szkic.id, nazwa: szkic.nazwa.trim(), posilki: Object.keys(KATEGORIE).filter(m => szkic.posilki.includes(m)),
     poziom: szkic.poziom, porcje: szkic.porcje, opis: szkic.opis.trim(),
     kcal: kcal === null ? null : Math.max(1, Math.round(kcal)), ...(kcal !== null && szkic.kcalSzacunek ? { kcalSzacunek: true } : {}),
+    ...(szkic.zrodlo ? { zrodlo: { ...szkic.zrodlo, nazwa: szkic.zrodlo.nazwa.trim() } } : {}),
     skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: czytajIlosc(s.ilosc) })),
   } };
 }
@@ -221,6 +224,8 @@ export function sprawdzBaze(b, wszystkieProdukty = true) {
     ok(Array.isArray(p.posilki) && p.posilki.length && p.posilki.every(m => Object.hasOwn(KATEGORIE, m)), `Błędne posiłki: ${p.nazwa}`);
     ok(calk(p.poziom, 1, 3) && calk(p.porcje, 1, 50) && typeof p.opis === 'string', `Błędny poziom, porcje lub opis: ${p.nazwa}`);
     ok(p.kcal === undefined || p.kcal === null || (Number.isFinite(p.kcal) && p.kcal > 0), `Błędne kalorie: ${p.nazwa}`);
+    const z = p.zrodlo;
+    ok(z === undefined || (z && typeof z.nazwa === 'string' && (z.miejsce === undefined || typeof z.miejsce === 'string') && (z.link === undefined || /^https:\/\//.test(z.link))), `Błędne źródło: ${p.nazwa}`);
     ok(Array.isArray(p.skladniki) && p.skladniki.length, `Brak składników: ${p.nazwa}`);
     for (const s of p.skladniki)
       ok(tekst(s?.produkt) && (!wszystkieProdukty || Object.hasOwn(b.produkty, s.produkt)) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);

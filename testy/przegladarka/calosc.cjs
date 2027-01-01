@@ -35,5 +35,8 @@ await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]')
 await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),61);
 await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),73);
 await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:360,height:700});await p.click('[data-zakladka=tydzien]');await szer('360');await p.screenshot({path:D+'8.png'});
-await p.click('[data-zakladka=przepisy]');await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});console.log('OK, błędy:',err);await b.close();
+await p.click('[data-zakladka=przepisy]');await p.fill('#szukaj','okiem diet');assert.equal(await p.locator('.pozycja:visible').count(),31);await szer('zrodla');await p.screenshot({path:D+'13.png'});
+await p.click('[data-przepis=dorsz-z-cukinia]');assert.match(await p.textContent('#zrodlo'),/Okiem Dietetyka.*czwartek, obiad/);assert.match(await p.getAttribute('#zrodlo a','href'),/^https:\/\/okiemdietetyka/);await p.locator('#zrodlo').scrollIntoViewIfNeeded();await p.screenshot({path:D+'14.png'});
+await p.click('[data-zmien-przepis]');await p.fill('#e-zrodlo','Od babci');await p.click('#formularz .glowny');await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.match(await p.textContent('[data-przepis=dorsz-z-cukinia]'),/Od babci/);
+await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});console.log('OK, błędy:',err);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

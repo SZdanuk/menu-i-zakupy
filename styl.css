@@ -63,6 +63,8 @@ main h2{margin:22px 0 4px}
 .kalorie{margin-top:10px}
 .pozycja{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--linia);border-radius:0;padding:12px 0;min-height:52px}
 .pozycja .szary{flex:none}
+.pozycja .zrodlo{display:block;color:var(--szary);font-size:13px}
+#zrodlo a{color:inherit}
 label.pozycja{cursor:pointer;justify-content:flex-start}
 label.pozycja b{margin-left:auto;white-space:nowrap}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}

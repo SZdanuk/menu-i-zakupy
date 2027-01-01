@@ -254,6 +254,11 @@ export function zamrozListy(stan, dzis) {
 // ids: kafelki w nowej kolejności
 export function ustawKolejnosc(stan, ids) { ids.forEach((id, i) => { const l = stan.listy.find(x => x.id === id); if (l) l.miejsce = i; }); }
 export const doArchiwum = (stan, l, dzis) => { l.archiwum = dzis; delete l.miejsce; zamrozListy(stan, dzis); };
+// Świeża kopia listy z archiwum: wszystko do kupienia od nowa, jako dopiski, więc nie zależy od menu. id: początek nowych id.
+export const kopiaPozycji = (stan, l, dzis, id) => [
+  ...l.dopisane.map(d => d.nazwa),
+  ...naLiscie(l, produktyListy(stan, l, dzis)).filter(p => p.ilosc !== null || !p.wDomu).map(p => [p.nazwa, zapisIlosci(p.ilosc, p.jednostka)].filter(Boolean).join(', ')),
+].map((nazwa, i) => ({ id: `${id}-${String(i).padStart(3, '0')}`, nazwa, odhaczona: false }));
 export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsce; l.przywrocona = dzis; zamrozListy(stan, dzis); };
 // Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
 export function tekstListy(stan, l, dzis, { opis = '', ikona = null } = {}) {

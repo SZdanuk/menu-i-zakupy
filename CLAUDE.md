@@ -8,9 +8,9 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 15 prawdziwych przepisów (12 z książki, 3 z domowego zeszytu) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
-- Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
+- Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Logowania na prawdziwych telefonach jeszcze nie sprawdzono.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisku „Losuj tydzień” (od razu / pyta / przytrzymanie 2 s; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
-- Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włącza użytkownik). Repozytorium jest publiczne.
+- Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
 ## Pliki i polecenia
@@ -92,8 +92,7 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 
 ## Czeka na użytkownika
 
-- **Firebase:** fragment `firebaseConfig` z konsoli. Po otrzymaniu: wklej do `firebase-config.js`, `npm run wersja`, testy, wysyłka. Użytkownik sam zakłada dwa konta, bazę Firestore (`europe-central2`) i wkleja reguły z UID.
-- **GitHub Pages:** nie wiadomo, czy włączone (Settings > Pages > `main`, `/ (root)`).
+- **Firebase:** zalogować się w Ustawieniach na obu telefonach i sprawdzić, czy lista się synchronizuje.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
 - **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.
 - **Więcej szybkich obiadów:** z prawdziwych przepisów szybkie jest tylko spaghetti z tuńczykiem. Przykładowe użytkownik usunie sam, przyciskiem w Przepisach.

@@ -5,7 +5,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -34,6 +34,8 @@ const tryby = { losowanie: 'przytrzymaj', czyszczenie: 'przytrzymaj' };
 try { for (const k in tryby) { const t = localStorage.getItem(KLUCZE_TRYBU[k]); if (Object.hasOwn(TRYBY, t)) tryby[k] = t; } } catch { }
 let dodawanie = false; // przycisk „Dodaj przepis” jest ukryty, dopóki ktoś nie włączy go w Ustawieniach
 try { dodawanie = localStorage.getItem(KLUCZ_DODAWANIA) === 'tak'; } catch { }
+let ikonki = true; // emoji na liście zakupów, osobno na każdym telefonie
+try { ikonki = localStorage.getItem(KLUCZ_IKONEK) !== 'nie'; } catch { }
 const podpowiedz = k => tryby[k] === 'przytrzymaj' ? '<small>przytrzymaj 1 s</small>' : '';
 
 // ---- Zapis w telefonie ----
@@ -249,7 +251,7 @@ const WIDOKI = {
 
   zakupy() {
     const z = zakres(), t = z ?? tydzien(), lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}><i class="ikona" aria-hidden="true">${ikona(nazwa, dzial)}</i><span>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${ikona(nazwa, dzial)}</i>` : ''}<span>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
     const kalendarz = `<button id="zakres" ${z ? 'class="kw"' : ''} data-zakres aria-label="Wybierz dni z kalendarza">${z ? znak('kalendarz') : 'Wybierz dni'}</button>`;
     return [`<h1 tabindex="-1">Lista zakupów</h1>${z ? `<div class="rzad daty"><b style="text-align:left">${data(odDzis(z.od))} – ${data(z.doDnia)}<small>Wybrane dni${z.od < dzis() ? ', od dziś' : ''}</small></b><div class="rzad" style="margin:0"><button id="caly" data-caly-tydzien>Cały tydzień</button>${kalendarz}</div></div>` : zmianaTygodnia(true) + `<div class="rzad" style="justify-content:space-between"><span>${ilePorcji(t)}</span>${kalendarz}</div>`}${konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : ''}`,
     `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
@@ -268,6 +270,7 @@ const WIDOKI = {
       ${[['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przyciski kasowania dań', '✕ przy daniu, „Usuń danie” i „Skasuj dania z tygodnia”.']].map(([t, n, o]) => `<h2>${n}</h2><p class="szary">${o}</p><div class="wybory" style="margin-top:10px">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('')}
       <h2>Produkty</h2><p class="szary">Lista wszystkich produktów: nazwa, dział sklepu, waga sztuki i kalorie.</p><div class="rzad" style="margin-top:10px"><button id="u-produkty" data-produkty>Lista produktów</button></div>
       <h2>Dodawanie przepisów</h2><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Pokaż przycisk „Dodaj przepis”</label></div>
+      <h2>Lista zakupów</h2><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="ikonki" ${ikonki ? 'checked' : ''}>Pokaż ikonki przy produktach</label></div>
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
@@ -621,6 +624,7 @@ document.addEventListener('change', e => {
   else if (d.typ) { const x = doZmiany().dni[d.typ]; x.pusty = t.value === 'Pusty'; if (!x.pusty) x.praca = t.value === 'Praca'; zmien(); }
   else if (Object.hasOwn(tryby, t.name)) { tryby[t.name] = t.value; try { localStorage.setItem(KLUCZE_TRYBU[t.name], t.value); } catch { } }
   else if (t.id === 'imie') nadaj(true);
+  else if (t.id === 'ikonki') { ikonki = t.checked; try { localStorage.setItem(KLUCZ_IKONEK, ikonki ? 'tak' : 'nie'); } catch { } }
   else if (t.id === 'dodawanie') { dodawanie = t.checked; try { localStorage.setItem(KLUCZ_DODAWANIA, dodawanie ? 'tak' : 'nie'); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
   else if (d.sj) { szkic.skladniki[d.sj].jm = t.value; skladnikiZmienione(); zmien(); }

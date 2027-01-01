@@ -8,7 +8,8 @@ const INNE = '🛒';
 const PRZYPRAWY = [['chili|papryka', '🌶️'], ['czosnek', '🧄'], ['cukier', '🍬'], ['kostka', '🍲'], ['oregano|cząber|kolendra|majeranek|liść|tymianek|zioła|bazylia|rozmaryn', '🌿']];
 const REGULY = [
   // nazwy złożone
-  ['papier|ręcznik|chustecz', '🧻'], ['mydł|płyn|proszek do prania|tabletk|kapsułki|zmywak|gąbk', '🧼'], ['szampon|żel ', '🧴'], ['pasta do zęb|szczotecz', '🪥'], ['karma|żwirek', '🐾'], ['kwiat', '💐'],
+  ['proszek do piecz', '🧁'],
+  ['papier|ręcznik|chustecz', '🧻'], ['mydł|płyn|proszek|tabletk|kapsułki|zmywak|gąbk', '🧼'], ['szampon|żel ', '🧴'], ['pasta do zęb|szczotecz', '🪥'], ['karma|żwirek', '🐾'], ['kwiat', '💐'],
   ['masło orzech|masło migdał|krem pistac|orzech|migdał|pistacj|bakalie|nerkow', '🥜'], ['olej kokos|wiórki kokos|mleczko kokos|kokos', '🥥'],
   ['krewetk|owoców morza', '🦐'], ['łosoś|pstrąg|dorsz|tuńczyk|anchois|śledź|ryba |ryby ', '🐟'], ['kiełki|trawa', '🌿'], ['serek śmiet|kremowy twar', '🧀'], ['olej sez', '🌻'], ['ocet', '🥣'],
   ['mleko|maślank|kefir|napój rośl|śmietan|kremów', '🥛'], ['jogurt|skyr|pudding|budyń|serek homo', '🍮'],
@@ -17,7 +18,7 @@ const REGULY = [
   ['ryż|komosa|kasza', '🍚'], ['mąka|mak |płatki|sezam|siemię|czarnuszka|nasiona|pestki|otręb', '🌾'],
   ['ketchup|passata|koncentrat|suszone pomid|pomid|pesto|ajwar', '🍅'],
   ['galaretk|żelatyn|erytrol|cukier', '🍬'], ['ciastk|herbatnik|biszkopt', '🍪'], ['czekolad|kakao|kajmak', '🍫'], ['lody ', '🍦'], ['dżem|marmolad|konfitur', '🍓'], ['miód|syrop', '🍯'],
-  ['chrupk|chips|popcorn', '🍿'], ['proszek|soda|drożdże|skrobia', '🧁'],
+  ['chrupk|chips|popcorn', '🍿'], ['soda|drożdże|skrobia', '🧁'],
   ['pasta curry|garam|curry', '🍛'], ['harissa|sriracha|sos chili|chili|papryczk', '🌶️'], ['tahini|hummus|sos|musztard|majonez|bulion|zakwas|tamaryn|pasta z', '🥣'],
   ['fasolka|groszek|szparag', '🌱'], ['fasol|ciecierzyc|soczewic|gotowy miks', '🥫'],
   ['sól |pieprz ', '🧂'],

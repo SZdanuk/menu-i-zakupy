@@ -227,7 +227,7 @@ const WIDOKI = {
         ${d.pusty ? '<p class="szary">Nic nie planujemy na ten dzień.</p>' : Object.entries(L.POSILKI).map(([m, n]) => {
           const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny;
           return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}${p || r ? '' : ' puste'}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}<small class="kto" data-kto="${i}${m}"></small></button>
-            ${p || r ? `<button class="kw" id="x${i}${m}" data-oproznij="${i}${m}" aria-label="Usuń danie: ${DNI[i]}, ${n}">${znak('usun')}</button>` : ''}
+            ${p || r ? `<button class="kw" id="x${i}${m}" data-oproznij="${i}${m}" data-tryb="czyszczenie" aria-label="Usuń danie: ${DNI[i]}, ${n}">${znak('usun')}</button>` : ''}
             <button class="kw" id="l${i}${m}" data-losuj="${i}${m}" data-tryb="losowanie" aria-label="Losuj: ${DNI[i]}, ${n}">${znak('losuj')}</button></div>`;
         }).join('') + kalorieDnia(d)}</section>`;
     }).join('') + (t.dni.some(d => Object.keys(L.POSILKI).some(m => d[m])) ? `<div class="rzad" style="margin-top:20px"><button id="wyczysc-tydzien" data-wyczysc-tydzien data-tryb="czyszczenie">Skasuj dania z tygodnia${podpowiedz('czyszczenie')}</button></div>` : '')];
@@ -264,7 +264,7 @@ const WIDOKI = {
     `<h2>Osoby i kalorie</h2><p class="szary">${S.osoby.length ? 'Porcje na każdy dzień przeliczają się do celu osoby. Działa to w dni, w które wszystkie 3 posiłki mają podane kalorie.' : 'Dodaj osoby i ich dzienny cel kalorii, a aplikacja przeliczy gramy i listę zakupów. Bez osób działa zwykła liczba porcji.'}</p>
       ${S.osoby.length ? '<div class="karta">' : ''}${S.osoby.map(o => `<button class="pozycja" data-osoba="${esc(o.id)}"><span>${esc(o.nazwa)}</span><span class="szary">${o.kcal ? o.kcal + ' kcal dziennie' : 'zwykła porcja'}</span></button>`).join('')}${S.osoby.length ? '</div>' : ''}
       <div class="rzad" style="margin-top:10px"><button class="glowny" data-osoba="">Dodaj osobę</button></div>
-      ${[['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przycisk „Skasuj dania z tygodnia”', 'Jest na dole zakładki Tydzień.']].map(([t, n, o]) => `<h2>${n}</h2><p class="szary">${o}</p><div class="wybory" style="margin-top:10px">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('')}
+      ${[['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przyciski kasowania dań', '✕ przy daniu, „Usuń danie” i „Skasuj dania z tygodnia”.']].map(([t, n, o]) => `<h2>${n}</h2><p class="szary">${o}</p><div class="wybory" style="margin-top:10px">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('')}
       <h2>Produkty</h2><p class="szary">Lista wszystkich produktów: nazwa, dział sklepu, waga sztuki i kalorie.</p><div class="rzad" style="margin-top:10px"><button id="u-produkty" data-produkty>Lista produktów</button></div>
       <h2>Dodawanie przepisów</h2><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Pokaż przycisk „Dodaj przepis”</label></div>
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
@@ -365,7 +365,7 @@ function oknoWyboru(gdzie) {
   okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
     ${p ? `<div class="rzad"><button data-pokaz="${gdzie}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
     ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
-    `${t.dni[i][m] ? `<button data-oproznij="${gdzie}">Usuń danie</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
+    `${t.dni[i][m] ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {
@@ -475,7 +475,6 @@ const KLIK = {
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
   wybierz: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
-  oproznij(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); }, // wolna pozycja: losowanie może ją wypełnić
   pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d); },
   filtr(v) { widok.filtr = v; rysuj(); },
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
@@ -552,6 +551,8 @@ const AKCJE = {
   },
   losuj: { przycisk: 'Losuj', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1]); zmien(); } },
   losujDni: { przycisk: 'Losuj', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Wybrane ręcznie i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); pokazDni('tydzien'); } },
+  // wolna pozycja: losowanie może ją wypełnić
+  oproznij: { przycisk: 'Usuń danie', pytanie: v => `Usunąć danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); } },
   wyczyscTydzien: { przycisk: 'Skasuj dania', pytanie: () => `Skasować wszystkie dania z tygodnia ${D.opisTygodnia(widok.tydzien)}, także wybrane ręcznie?${konto ? ' Znikną na obu telefonach.' : ''}`, zrob() { L.wyczyscTydzien(doZmiany()); zmien(); naGore(); dymek('Dania skasowane.'); } },
 };
 function uruchom(k, v, pytaj) {

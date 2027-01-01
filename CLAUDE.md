@@ -84,6 +84,8 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 
 Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
 
+Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, na końcu „Dodaj nowy” z wpisaną nazwą, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
+
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 
 ## Etapy

@@ -293,3 +293,13 @@ test('szukanie „wysokobiałkowe”: co najmniej 20 g białka i 20% energii', (
   assert.ok(L.pasuje(L.tekstPrzepisu(s, p), 'wysokobiałkowe'));
   assert.ok(!L.wysokobialkowy({ ...p, kcal: 520 })); assert.ok(!L.wysokobialkowy({ ...p, kcal: 300, makro: { ...p.makro, bialko: 19 } })); assert.ok(!L.wysokobialkowy({ kcal: 300 }));
 });
+
+test('szukanie produktu: bez polskich znaków, najpierw nazwy zaczynające się od frazy', () => {
+  const p = nazwa => ({ nazwa, jednostka: 'g', dzial: 'Inne', wDomu: false });
+  const stan = { produkty: { a: p('Biała kapusta'), b: p('Kapusta kiszona'), c: p('Śmietana 18%'), d: p('Kapusta') } };
+  const szukaj = f => L.szukajProduktow(stan, f).map(x => x.id).join('');
+  assert.equal(szukaj('kapus'), 'dba');
+  assert.equal(szukaj('SMIET'), 'c');
+  assert.equal(szukaj(' '), 'adbc');
+  assert.equal(szukaj('xyz'), '');
+});

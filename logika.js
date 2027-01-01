@@ -113,6 +113,12 @@ export function pasuje(tekst, fraza) {
   const t = ' ' + tekst;
   return bezOgonkow(fraza).split(/[^a-z0-9]+/).filter(Boolean).every(s => t.includes(' ' + s) || (s.length > 4 && t.includes(' ' + s.slice(0, -1))) || (s.length > 6 && t.includes(' ' + s.slice(0, -2))));
 }
+// Produkty pasujące do frazy, alfabetycznie. Najpierw te, których nazwa zaczyna się od frazy.
+export function szukajProduktow(stan, fraza) {
+  const czysty = t => bezOgonkow(t).replace(/[^a-z0-9]+/g, ' ').trim(), f = czysty(fraza), dalej = p => !czysty(p.nazwa).startsWith(f);
+  return Object.entries(stan.produkty).map(([id, p]) => ({ id, ...p })).filter(p => pasuje(czysty(p.nazwa), fraza))
+    .sort((a, b) => dalej(a) - dalej(b) || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
 // Alergeny ze składników: {lista, nieznane: nazwy produktów, o których nic nie wiemy}
 export function alergeny(stan, p) {
   const lista = new Set(), nieznane = [];

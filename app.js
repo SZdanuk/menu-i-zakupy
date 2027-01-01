@@ -194,7 +194,7 @@ function kalorieDnia(d) {
 const zrodlo = p => p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa ?? '', BEZ_ZRODLA = 'Bez podanego źródła';
 const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(L.tekstPrzepisu(S, p))}"><span>${esc(p.nazwa)}${zrodlo(p) ? `<small class="zrodlo">${esc(zrodlo(p))}</small>` : ''}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
 const poNazwie = l => [...l].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
-const szukajka = (id, v = '') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="Szukaj przepisu po nazwie lub składniku" placeholder="Szukaj: nazwa lub składnik" autocomplete="off" value="${esc(v)}">`;
+const szukajka = (id, v = '', opis = 'Szukaj przepisu po nazwie lub składniku', krotko = 'Szukaj: nazwa lub składnik') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="${opis}" placeholder="${krotko}" autocomplete="off" value="${esc(v)}">`;
 
 const WIDOKI = {
   tydzien() {
@@ -256,8 +256,6 @@ const WIDOKI = {
   },
 
   edycja() {
-    const dzialy = L.pogrupuj(poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p, wDomu: false }))));
-    const opcje = w => `<option value="">Produkt…</option><option value="+">+ Nowy produkt</option>` + dzialy.map(g => `<optgroup label="${esc(g.nazwa)}">${g.pozycje.map(p => `<option value="${esc(p.id)}" ${p.id === w ? 'selected' : ''}>${esc(p.nazwa)}</option>`).join('')}</optgroup>`).join('');
     return [`<h1 tabindex="-1">${szkic.id ? 'Zmień przepis' : 'Nowy przepis'}</h1>`,
     `<form id="formularz" novalidate>
       <label class="pole"><span>Nazwa</span><input id="e-nazwa" maxlength="80" autocomplete="off" value="${esc(szkic.nazwa)}"></label>
@@ -266,7 +264,7 @@ const WIDOKI = {
       <div class="pole"><span>Ilości podane na tyle porcji</span><div class="licznik"><button type="button" class="kw" id="e-mniej" data-e-porcje="-1" aria-label="Mniej porcji">−</button><b>${szkic.porcje}</b><button type="button" class="kw" id="e-wiecej" data-e-porcje="1" aria-label="Więcej porcji">+</button></div></div>
       <label class="pole"><span>Kalorie na jedną porcję (kcal)</span><input id="e-kcal" inputmode="numeric" autocomplete="off" placeholder="Możesz zostawić puste" value="${esc(szkic.kcal ?? '')}"></label>
       <fieldset class="pole"><legend>Składniki</legend><p class="szary" style="margin-bottom:10px">Puste pole ilości oznacza „do smaku”.</p>
-      ${szkic.skladniki.map((s, i) => `<div class="skladnik"><select id="sp${i}" data-sp="${i}" aria-label="Produkt ${i + 1}">${opcje(s.produkt)}</select><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}"><span class="szary">${esc(S.produkty[s.produkt]?.jednostka ?? '')}</span><button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
+      ${szkic.skladniki.map((s, i) => `<div class="skladnik"><button type="button" id="sp${i}" class="produkt" data-skladnik="${i}">${s.produkt ? esc(L.produkt(S, s.produkt).nazwa) : '<span class="szary">Wybierz produkt</span>'}</button><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}"><span class="szary">${esc(S.produkty[s.produkt]?.jednostka ?? '')}</span><button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
       <button type="button" id="e-dodaj" data-dodaj-skladnik>Dodaj składnik</button></fieldset>
       <label class="pole"><span>Przygotowanie</span><textarea id="e-opis" rows="6">${esc(szkic.opis)}</textarea></label>
       <label class="pole"><span>Skąd jest przepis</span><input id="e-zrodlo" maxlength="80" autocomplete="off" placeholder="Np. zeszyt, książka, strona" value="${esc(szkic.zrodlo?.nazwa ?? '')}"></label>
@@ -345,13 +343,28 @@ function oknoWyboru(gdzie) {
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {
-  okno(`<h2>Produkty</h2>${poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p }))).map(p => `<button class="pozycja" data-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')}`,
+  okno(`<h2 tabindex="-1" autofocus>Produkty</h2>${szukajka('szukaj-produkt', '', 'Szukaj produktu', 'Szukaj produktu')}${poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p }))).map(p => `<button class="pozycja" data-produkt="${esc(p.id)}" data-nazwa="${esc(L.bezOgonkow(p.nazwa).replace(/[^a-z0-9]+/g, ' '))}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')}`,
     '<button class="glowny" data-produkt="">Dodaj produkt</button><button data-zamknij>Zamknij</button>');
 }
+// Wybór składnika do przepisu. Numer równy długości listy oznacza nowy wiersz.
+function oknoSkladnika(i) {
+  okno(`<h2>Wybierz produkt</h2><input class="szukaj" id="szukaj-skladnik" type="search" enterkeyhint="done" autofocus aria-label="Szukaj produktu" placeholder="Wpisz nazwę produktu" autocomplete="off" autocorrect="off"><div id="znalezione" data-wiersz="${i}"></div>`, '<button data-zamknij>Anuluj</button>');
+  znajdzSkladnik('');
+}
+function znajdzSkladnik(fraza) {
+  const lista = L.szukajProduktow(S, fraza), nazwa = fraza.trim(), jest = lista.some(p => p.nazwa.toLowerCase() === nazwa.toLowerCase());
+  $('znalezione').innerHTML = lista.map(p => `<button class="pozycja" data-wez-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')
+    + (jest ? '' : `${lista.length ? '' : '<p class="szary" style="margin-top:16px">Nie ma takiego produktu.</p>'}<div class="rzad"><button data-nowy-produkt="${esc(nazwa)}">${nazwa ? `Dodaj nowy: ${esc(nazwa)}` : 'Dodaj nowy produkt'}</button></div>`);
+  $('okno').scrollTop = 0;
+}
+function wstawSkladnik(i, produkt) {
+  szkic.skladniki[i] = { ilosc: '', ...szkic.skladniki[i], produkt };
+  $('okno').close(); zmien('si' + i); $('si' + i)?.scrollIntoView({ block: 'center' });
+}
 let edytowany = { id: '', skladnik: null }; // produkt w oknie i wiersz przepisu, do którego trafi
-function oknoProduktu(id, skladnik = null) {
+function oknoProduktu(id, skladnik = null, nazwa = '') {
   edytowany = { id, skladnik };
-  const p = S.produkty[id] ?? { nazwa: '', jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0;
+  const p = S.produkty[id] ?? { nazwa, jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0;
   const dzialy = L.DZIALY.includes(p.dzial) ? L.DZIALY : [...L.DZIALY, p.dzial], op = (l, w) => l.map(x => `<option ${x === w ? 'selected' : ''}>${esc(x)}</option>`).join('');
   okno(`<h2>${id ? 'Zmień produkt' : 'Nowy produkt'}</h2><form id="produkt" novalidate>
     <label class="pole"><span>Nazwa</span><input id="p-nazwa" maxlength="60" autocomplete="off" value="${esc(p.nazwa)}"></label>
@@ -438,7 +451,10 @@ const KLIK = {
   produkt(v) { oknoProduktu(v); },
   usunProdukt() { delete S.produkty[edytowany.id]; zmien(); oknoProduktow(); },
   ePorcje(v) { szkic.porcje = Math.min(50, Math.max(1, szkic.porcje + +v)); zmien(); },
-  dodajSkladnik() { szkic.skladniki.push({ produkt: '', ilosc: '' }); zmien('sp' + (szkic.skladniki.length - 1)); },
+  skladnik(v) { oknoSkladnika(+v); },
+  dodajSkladnik() { const i = szkic.skladniki.findIndex(s => !s.produkt && !s.ilosc.trim()); oknoSkladnika(i < 0 ? szkic.skladniki.length : i); },
+  wezProdukt(v) { wstawSkladnik(+$('znalezione').dataset.wiersz, v); },
+  nowyProdukt(v) { oknoProduktu('', +$('znalezione').dataset.wiersz, v); },
   usunSkladnik(v) { szkic.skladniki.splice(v, 1); zmien('e-dodaj'); },
   anuluj() { potwierdz('Porzucić zmiany w przepisie?', 'Porzuć zmiany', () => { szkic = null; widok.zakladka = 'przepisy'; }); },
   doZakupow(v) {
@@ -526,6 +542,7 @@ $('okno').addEventListener('close', () => nadaj());
 document.addEventListener('input', e => {
   const t = e.target;
   if ('szukaj' in t.dataset) { if (t.id === 'szukaj') widok.fraza = t.value; return szukaj(t); }
+  if (t.id === 'szukaj-skladnik') return znajdzSkladnik(t.value);
   if (t.id === 'imie') { telefon.nazwa = t.value.trim(); return zapiszTelefon(); }
   if (!szkic || $('okno').open) return;
   if (t.id === 'e-nazwa') szkic.nazwa = t.value;
@@ -549,10 +566,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'imie') nadaj(true);
   else if (t.id === 'dodawanie') { dodawanie = t.checked; try { localStorage.setItem(KLUCZ_DODAWANIA, dodawanie ? 'tak' : 'nie'); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
-  else if (d.sp) {
-    if (t.value === '+') { rysuj(); oknoProduktu('', +d.sp); }
-    else { szkic.skladniki[d.sp].produkt = t.value; zmien(); }
-  } else if (t.id === 'zrodla') { widok.zrodlo = t.value; rysuj(); }
+  else if (t.id === 'zrodla') { widok.zrodlo = t.value; rysuj(); }
   else if (t.id === 'plik' && t.files[0]) { wczytajKopie(t.files[0]); t.value = ''; }
 });
 async function zaloguj() {
@@ -560,6 +574,16 @@ async function zaloguj() {
   try { await chmura.zaloguj($('g-email').value.trim(), $('g-haslo').value); $('okno').close(); }
   catch (e) { const { opisBledu } = await import('./chmura.js'); if ($('g-blad')) { $('g-blad').textContent = opisBledu(e); $('g-zaloguj').disabled = false; } }
 }
+// Enter w szukaniu składnika: jedyny wynik od razu trafia do przepisu, przy kilku tylko chowa się klawiatura.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.target.id !== 'szukaj-skladnik') return;
+  e.preventDefault();
+  const w = document.querySelectorAll('[data-wez-produkt]');
+  if (w.length === 1) w[0].click(); else e.target.blur();
+});
+// Klawiatura iPhone'a zasłania dół ekranu, a nie zmienia dvh, więc okna z szukaniem mierzą widoczną część same.
+const zmierz = () => document.documentElement.style.setProperty('--widac', visualViewport.height + 'px');
+if (window.visualViewport) { zmierz(); visualViewport.addEventListener('resize', zmierz); }
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'logowanie') return zaloguj();
@@ -587,7 +611,7 @@ document.addEventListener('submit', e => {
     if (!nazwa || taki) { $('p-blad').textContent = taki ? 'Taki produkt już jest na liście.' : 'Wpisz nazwę produktu.'; $('p-nazwa').focus(); return; }
     const nowe = id || noweId(nazwa), stary = S.produkty[nowe];
     S.produkty[nowe] = { nazwa, jednostka: $('p-jednostka').value, dzial: $('p-dzial').value, wDomu: $('p-dom').checked, ...(stary?.alergeny && stary.nazwa === nazwa ? { alergeny: stary.alergeny } : {}) };
-    if (skladnik !== null) { szkic.skladniki[skladnik].produkt = nowe; $('okno').close(); zmien('si' + skladnik); }
+    if (skladnik !== null) wstawSkladnik(skladnik, nowe);
     else { zmien(); oknoProduktow(); }
   }
 });

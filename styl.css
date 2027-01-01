@@ -93,6 +93,7 @@ label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)
 .wybory label:has(:checked){background:var(--jasny);border-color:var(--czerwony)}
 .skladnik{display:grid;grid-template-columns:minmax(0,1fr) 70px 48px 44px;gap:6px;align-items:center;margin-bottom:8px}
 .skladnik input{text-align:right}
+.skladnik .produkt{text-align:left;overflow-wrap:anywhere}
 
 .kolory{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
 .kolory button{display:flex;align-items:center;gap:10px;text-align:left}
@@ -104,6 +105,8 @@ nav{position:fixed;inset:auto 0 0;background:var(--tlo);border-top:1px solid var
 nav button{border:0}
 nav [aria-current=page]{background:var(--czerwony);color:#fff}
 dialog{width:min(520px,calc(100% - 24px));max-height:80vh;max-height:80dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;background:var(--tlo);color:var(--tekst);padding:20px}
+dialog:has(.szukaj){margin-top:12px;max-height:min(80dvh,calc(var(--widac,100dvh) - 24px))}
+dialog .szukaj{position:sticky;margin-top:20px;top:0;z-index:1;box-shadow:0 0 0 20px var(--tlo);clip-path:inset(-20px -20px -6px)}
 dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
 dialog .rzad{margin-top:16px}

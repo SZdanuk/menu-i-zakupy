@@ -10,9 +10,11 @@ await p.click('#losuj');assert.match(await p.textContent('#w0o'),/Schabowy/);awa
 await p.click('[data-zakladka=przepisy]');await p.screenshot({path:D+'3.png'});assert.equal(await p.locator('[data-nowy]').count(),0);await p.click('#ustawienia');await p.check('#dodawanie');await p.reload();await p.waitForSelector('#dodawanie:checked').catch(()=>{});await p.click('[data-zakladka=przepisy]');await p.click('[data-nowy]');
 await p.click('#formularz .glowny');assert.match(await p.textContent('#bledy'),/nazwę/);
 await p.fill('#e-nazwa','Zupa <b>koperkowa</b>');await p.check('[name=posilek][value=o]');
-await p.selectOption('#sp0','+');await p.fill('#p-nazwa','Koperek');await p.selectOption('#p-jednostka','szt.');await p.screenshot({path:D+'4.png'});await p.click('[form=produkt]');
-assert.match(await p.$eval('#sp0',s=>s.selectedOptions[0].text),/Koperek/);await p.fill('#si0','1,5');
-await p.selectOption('#sp1','ziemniaki');await p.fill('#si1','500');await p.fill('#e-opis','Ugotuj.\nPodaj.');await szer('edycja');
+await p.click('#sp0');assert.equal(await p.evaluate(()=>document.activeElement.id),'szukaj-skladnik');const wyniki=()=>p.locator('[data-wez-produkt]');
+assert(await wyniki().count()>100);await p.fill('#szukaj-skladnik','ziemn');assert.match(await wyniki().first().textContent(),/^Ziemniaki/);await p.screenshot({path:D+'4a.png'});await p.fill('#szukaj-skladnik','');await p.evaluate(()=>document.getElementById('okno').scrollTop=400);await p.screenshot({path:D+'4b.png'});
+await p.fill('#szukaj-skladnik','Koperek <i>');assert.equal(await wyniki().count(),0);await p.click('[data-nowy-produkt]');assert.equal(await p.inputValue('#p-nazwa'),'Koperek <i>');await p.fill('#p-nazwa','Koperek');await p.selectOption('#p-jednostka','szt.');await p.screenshot({path:D+'4.png'});await p.click('[form=produkt]');
+assert.match(await p.textContent('#sp0'),/Koperek/);assert.equal(await p.evaluate(()=>document.activeElement.id),'si0');await p.fill('#si0','1,5');
+await p.click('#e-dodaj');await p.fill('#szukaj-skladnik','ziemniaki');await p.click('[data-wez-produkt=ziemniaki]');assert.match(await p.textContent('#sp1'),/Ziemniaki/);await p.fill('#si1','500');await p.fill('#e-opis','Ugotuj.\nPodaj.');await szer('edycja');
 await p.reload();await p.waitForSelector('#formularz');assert.equal(await p.inputValue('#si0'),'1,5');await p.screenshot({path:D+'5.png',fullPage:true});
 await p.click('#formularz .glowny');await p.fill('#szukaj','Koperkowa');assert.equal(await p.locator('.pozycja:visible').count(),1);
 await p.click('.pozycja:visible');assert.match(await p.textContent('#okno'),/Koperek: 1,5 szt/);await p.screenshot({path:D+'6.png'});

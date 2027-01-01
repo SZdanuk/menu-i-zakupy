@@ -8,7 +8,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -57,6 +57,11 @@ const DZWIEKI = { nie: 'Wyłączone', zakupy: 'Tylko zakupy', wszystkie: 'Wszyst
 let dzwieki = 'nie'; // osobno na każdym telefonie
 try { const d = localStorage.getItem(KLUCZ_DZWIEKOW); if (Object.hasOwn(DZWIEKI, d)) dzwieki = d; } catch { }
 const zagraj = (nazwa, zakupy = false) => { if (dzwieki === 'wszystkie' || (zakupy && dzwieki === 'zakupy')) G.graj(nazwa); };
+const WIELKOSCI = { zwykly: ['Zwykły', 1], wiekszy: ['Większy', 1.15], najwiekszy: ['Największy', 1.3] };
+let wielkosc = 'zwykly'; // tekst w całej aplikacji, osobno na każdym telefonie
+try { const w = localStorage.getItem(KLUCZ_TEKSTU); if (Object.hasOwn(WIELKOSCI, w)) wielkosc = w; } catch { }
+const ustawTekst = () => document.documentElement.style.setProperty('--t', WIELKOSCI[wielkosc][1]);
+ustawTekst();
 const podpowiedz = k => tryby[k] === 'przytrzymaj' ? '<small>przytrzymaj 1 s</small>' : '';
 
 // ---- Zapis w telefonie ----
@@ -272,6 +277,11 @@ function opisZdjecia() {
   if (!z) return '<p class="szary">W zestawach z wysokim kontrastem tło zostaje gładkie.</p>';
   return zdjecie ? `<p class="szary" id="autor-zdjecia">Zdjęcie: <a href="${esc(z.strona)}" target="_blank" rel="noopener">${esc(z.tytul)}</a>, ${esc(z.autor)}, ${z.licencjaUrl ? `<a href="${esc(z.licencjaUrl)}" target="_blank" rel="noopener">${esc(z.licencja)}</a>` : esc(z.licencja)}, przycięte.</p>` : '';
 }
+// W bieżącym tygodniu dzisiejszy dzień jest pierwszy, a minione są zwinięte na dole
+function zDzisiajNaGorze(dni) {
+  const ile = widok.tydzien === L.poniedzialek(dzis()) ? dni.length - zostaloDni().length : 0;
+  return dni.slice(ile).join('') + (ile ? `<div class="minione">${zwijka('minione', 'Minione dni', dni.slice(0, ile).join(''), String(ile))}</div>` : '');
+}
 function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length, p = listy.find(l => l.id === widok.przesuwana);
   if (!p) widok.przesuwana = '';
@@ -294,17 +304,16 @@ const WIDOKI = {
     return [`<h1 tabindex="-1">Menu na tydzień</h1>${zmianaTygodnia()}
       <div class="rzad"><button class="glowny" id="losuj" data-losuj-tydzien data-tryb="losowanie">Losuj tydzień${podpowiedz('losowanie')}</button><button class="kw" id="zakres" data-zakres aria-label="Wybierz dni z kalendarza">${znak('kalendarz')}</button>
       ${S.osoby.length ? `<div class="licznik"><b>${ilePorcji(t)}</b></div>` : `<div class="licznik"><button class="kw" id="mniej" data-porcje="-1" aria-label="Mniej porcji">−</button><b>${ilePorcji(t)}</b><button class="kw" id="wiecej" data-porcje="1" aria-label="Więcej porcji">+</button></div>`}</div>${listaTygodnia()}`,
-    t.dni.map((d, i) => {
+    zDzisiajNaGorze(t.dni.map((d, i) => {
       const dzien = L.przesun(widok.tydzien, i);
       return `<section class="dzien"><div><h2>${DNI[i]} <small>${data(dzien)}${dzien === dzis() ? ', dziś' : ''}</small></h2>
         <select id="typ${i}" data-typ="${i}" class="${d.pusty || d.praca ? '' : 'wolne'}" aria-label="${DNI[i]}: rodzaj dnia">${['Praca', 'Wolne', 'Pusty'].map((n, k) => `<option ${k === (d.pusty ? 2 : d.praca ? 0 : 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         ${d.pusty ? '<p class="szary">Nic nie planujemy na ten dzień.</p>' : Object.entries(L.POSILKI).map(([m, n]) => {
-          const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny;
+          const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny; // dotknięcie dania otwiera przepis, a tam można je zmienić albo usunąć
           return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}${p || r ? '' : ' puste'}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}<small class="kto" data-kto="${i}${m}"></small></button>
-            ${p || r ? `<button class="kw" id="x${i}${m}" data-oproznij="${i}${m}" data-tryb="czyszczenie" aria-label="Usuń danie: ${DNI[i]}, ${n}">${znak('usun')}</button>` : ''}
             <button class="kw" id="l${i}${m}" data-losuj="${i}${m}" data-tryb="losowanie" aria-label="Losuj: ${DNI[i]}, ${n}">${znak('losuj')}</button></div>`;
         }).join('') + kalorieDnia(d)}</section>`;
-    }).join('') + (t.dni.some(d => Object.keys(L.POSILKI).some(m => d[m])) ? `<div class="rzad" style="margin-top:20px"><button id="wyczysc-tydzien" data-wyczysc-tydzien data-tryb="czyszczenie">Skasuj dania z tygodnia${podpowiedz('czyszczenie')}</button></div>` : '')];
+    })) + (t.dni.some(d => Object.keys(L.POSILKI).some(m => d[m])) ? `<div class="rzad" style="margin-top:20px"><button id="wyczysc-tydzien" data-wyczysc-tydzien data-tryb="czyszczenie">Skasuj dania z tygodnia${podpowiedz('czyszczenie')}</button></div>` : '')];
   },
 
   przepisy() {
@@ -334,16 +343,16 @@ const WIDOKI = {
     const produkty = naDole => widoczne.filter(p => naMiejscu.ids.has(p.id) !== naDole), dopisane = naDole => t.dopisane.filter(d => naMiejscu.ids.has('d-' + d.id) !== naDole);
     const doKupienia = t.dopisane.filter(d => !d.odhaczona).length + widoczne.filter(p => !p.wDomu && !L.czyKupione(t, p)).length, ileKupionych = dopisane(true).length + produkty(true).length;
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
-    return [`<h1 tabindex="-1">${esc(L.nazwaListy(t))}</h1><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
-    `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
-      ${widoczne.length || t.dopisane.length ? `<div class="rzad stan"><b>${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</b><button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button></div>` : ''}
+    const sa = widoczne.length || t.dopisane.length;
+    return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}</div>${sa ? `<button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button>` : ''}</div>${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
+    `<div class="naliscie"><form id="dopisz" class="dolny"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
       ${dopisane(false).length ? `<h2>Dopisane</h2><div class="karta">${dopisane(false).map(pozD).join('')}</div>` : ''}
       ${L.pogrupuj(produkty(false)).map(g => `<h2>${esc(g.nazwa)}</h2><div class="karta">${g.pozycje.map(pozP).join('')}</div>`).join('')}
       ${lista.length || t.dopisane.length ? '' : `<p class="pusto szary">${menu ? 'W te dni nie ma jeszcze dań. Wybierz je w zakładce Tydzień, a produkty pojawią się tutaj.' : 'Lista jest pusta. Dopisz pierwszy produkt.'}</p>`}
       <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')) : ''}
       ${usuniete.length ? zwijka('usuniete', `Usunięte z listy (${usuniete.length})`, usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')) : ''}
-      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}</div>`,
-    { lewo: wsteczDoList('wstecz-lista'), prawo: `<button class="kw ustaw" id="zmien-liste" data-zmien-liste aria-label="Zmień nazwę lub dni listy">${znak('zmien')}</button>` }];
+      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}</div></div>`,
+    { lewo: wsteczDoList('wstecz-lista'), prawo: `<button class="kw ustaw" id="zmien-liste" data-zmien-liste aria-label="Opcje listy">${znak('zmien')}</button>` }];
   },
 
   ustawienia() {
@@ -354,6 +363,7 @@ const WIDOKI = {
       <div class="karta zwijana" style="margin-top:24px"><button id="u-produkty" class="zwijka" data-produkty><span>Lista produktów</span><span class="szary">${Object.keys(S.produkty).length}</span>${znak('dalej')}</button></div>
       ${zwijka('przyciski', 'Przyciski i ikonki', [['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przyciski kasowania dań', '✕ przy daniu, „Usuń danie” i „Skasuj dania z tygodnia”.']].map(([t, n, o]) => `<h3>${n}</h3><p class="szary">${o}</p><div class="wybory">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('') + `
         <h3>Co pokazywać</h3><div class="wybory"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Przycisk „Dodaj przepis”</label><label><input type="checkbox" id="ikonki" ${ikonki ? 'checked' : ''}>Ikonki na liście zakupów</label>${probna ? '' : `<label><input type="checkbox" id="wysylanie" ${wysylanie ? 'checked' : ''}>„Wyślij” w menu listy zakupów</label>`}</div>`)}
+      ${zwijka('tekst', 'Wielkość tekstu', `<p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="wybory">${Object.entries(WIELKOSCI).map(([k, [n]]) => `<label><input type="radio" name="wielkosc" id="tk-${k}" value="${k}" ${k === wielkosc ? 'checked' : ''}>${n}</label>`).join('')}</div>`, WIELKOSCI[wielkosc][0])}
       ${zwijka('dzwieki', 'Dźwięki', `<p class="szary">„Tylko zakupy” to odhaczanie, komplet, archiwum i usuwanie listy. „Wszystkie” to także losowanie, kasowanie dań i przytrzymanie przycisku. Wybór dotyczy tylko tego telefonu.</p><div class="wybory">${Object.entries(DZWIEKI).map(([k, n]) => `<label><input type="radio" name="dzwieki" id="dz-${k}" value="${k}" ${k === dzwieki ? 'checked' : ''}>${n}</label>`).join('')}</div>`, DZWIEKI[dzwieki])}
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
@@ -396,9 +406,10 @@ function rysuj(fokus) {
   if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 80; // wybrany filtr ma być widoczny
   if (dopisek && $('dopisek')) $('dopisek').value = dopisek;
   if (aktywny) $(aktywny)?.focus({ preventScroll: true });
+  if (!szkic) document.documentElement.style.setProperty('--nav', $('zakladki').offsetHeight + 'px');
   pokazObecnosc(); nadaj();
 }
-const zmien = fokus => { zapisz(); rysuj(fokus); };
+const zmien = fokus => { if (cofniecie && !cofniecie.swieze) dymek(''); zapisz(); rysuj(fokus); };
 function naGore() { scrollTo(0, 0); $('gora').querySelector('h1').focus({ preventScroll: true }); }
 function szukaj(pole) {
   const ekran = pole.closest('dialog, main'), wiersze = [...ekran.querySelectorAll('[data-nazwa]')];
@@ -445,13 +456,13 @@ function opisAlergenow(p) {
   return `<p class="szary" id="alergeny" style="margin-top:12px">Alergeny w składnikach: ${esc(lista.join(', ') || 'żaden z 14 głównych')}.${nieznane.length ? ` Brak danych: ${esc(nieznane.join(', '))}.` : ''} Przy gotowych produktach sprawdź etykietę.</p>`;
 }
 // dzien: przepis otwarty z planu, ilości przeliczone na domowników
-function oknoPrzepisu(p, dzien) {
+function oknoPrzepisu(p, dzien, gdzie = '') {
   const porcje = dzien ? L.porcjeDnia(S, tydzien(), dzien) : p.porcje, ile = (v, j) => L.zapisIlosci(dzien ? L.doGotowania(v, j) : v, j);
   const osoby = dzien ? L.porcjeOsob(S, dzien) : [];
-  okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
+  okno(`${gdzie ? `<p class="szary">${DNI[gdzie[0]]}, ${L.POSILKI[gdzie[1]].toLowerCase()}</p>` : ''}<h2 tabindex="-1" autofocus>${esc(p.nazwa)}</h2>${gdzie ? `<div class="rzad"><button class="glowny" data-zmien-danie="${gdzie}">Zmień danie</button><button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button></div>` : ''}<p class="szary" style="margin-top:10px">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
     <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka)) + (L.drugaMiara(s.ilosc / p.porcje * porcje, pr) && ` <span class="szary">(${L.drugaMiara(s.ilosc / p.porcje * porcje, pr)})</span>`)}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
-    `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
+    `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">${gdzie ? 'Edytuj przepis' : 'Zmień'}</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
 }
 function oknoUkrytych() {
   okno(`<h2>Ukryte przepisy</h2>${poNazwie(L.ukryte(S)).map(p => `<div class="zakup"><button class="pozycja" data-przepis="${esc(p.id)}"><span>${esc(p.nazwa)}</span></button><button class="przywroc" data-odkryj="${esc(p.id)}" data-z-listy aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}`);
@@ -582,7 +593,7 @@ const KLIK = {
   zmienListe() { const l = otwartaLista(); if (l) oknoListy(l, l.id); },
   usunListe() {
     const l = S.listy.find(x => x.id === zmienianaLista); if (!l) return $('okno').close();
-    potwierdz(L.wArchiwum(l, dzis()) ? `Usunąć całkowicie listę „${L.nazwaListy(l)}”?${konto ? ' Zniknie z archiwum na obu telefonach.' : ''} Nie da się tego cofnąć.` : `Usunąć listę „${L.nazwaListy(l)}”?${konto ? ' Zniknie na obu telefonach.' : ''}`, 'Usuń listę', () => { S.listy = S.listy.filter(x => x.id !== l.id); widok.lista = ''; zagraj('kosz', true); });
+    potwierdz(L.wArchiwum(l, dzis()) ? `Usunąć całkowicie listę „${L.nazwaListy(l)}”?${konto ? ' Zniknie z archiwum na obu telefonach.' : ''} Cofnąć to można tylko przez kilka sekund.` : `Usunąć listę „${L.nazwaListy(l)}”?${konto ? ' Zniknie na obu telefonach.' : ''}`, 'Usuń listę', () => { zCofaniem('Lista usunięta.', () => { S.listy = S.listy.filter(x => x.id !== l.id); }); widok.lista = ''; zagraj('kosz', true); });
   },
   otworzListe(v) { // w trakcie przesuwania dotknięcie wskazuje nowe miejsce
     if (!widok.przesuwana) return pokazListe(v);
@@ -596,7 +607,7 @@ const KLIK = {
     $('okno').querySelector('h2').textContent = 'Nowa lista z archiwum'; $('l-nazwa').placeholder = 'Np. święta';
     $('okno').querySelector('#lista .szary').textContent = `Dostanie produkty z listy „${L.nazwaListy(l)}”, nieodhaczone. Stara lista zostanie w archiwum.`;
   },
-  przesunListe(v) { $('okno').close(); widok.przesuwana = v; rysuj(); },
+  przesunListe(v) { $('okno').close(); widok.lista = ''; widok.archiwum = false; widok.przesuwana = v; rysuj(); },
   koniecPrzesuwania() { widok.przesuwana = ''; rysuj('nowa-lista'); },
   mimoTo() { utworzListe(nowaDoZrobienia); },
   przywrocListe(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) L.zArchiwum(S, l, dzis()); if (widok.lista) widok.archiwum = false; zmien(); dymek('Lista wróciła do Zakupów.'); },
@@ -617,14 +628,15 @@ const KLIK = {
     if (l) { if (k) l.kolor = k; else delete l.kolor; }
     $('okno').close(); zmien();
   },
-  doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { L.doArchiwum(S, l, dzis()); zmien(); zagraj('archiwum', true); dymek('Lista jest w archiwum.'); } },
+  doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { widok.lista = ''; zCofaniem('Lista jest w archiwum.', () => { L.doArchiwum(S, l, dzis()); zmien(); }); zagraj('archiwum', true); } },
   skasujListe(v) { zmienianaLista = v; KLIK.usunListe(); },
   archiwum() { widok.przesuwana = ''; widok.archiwum = true; rysuj(); naGore(); },
   wstecz() { if (widok.lista) widok.lista = ''; else widok.archiwum = false; widok.edycjaListy = false; rysuj(); naGore(); },
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
-  wybierz: oknoWyboru,
+  wybierz(v) { if (L.znajdz(S, tydzien().dni[v[0]][v[1]]?.przepis)) KLIK.pokaz(v); else oknoWyboru(v); },
+  zmienDanie: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
-  pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d); },
+  pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d, v); },
   filtr(v) { widok.filtr = v; rysuj(); },
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
   nowy() { edytuj(null); },
@@ -675,10 +687,17 @@ const KLIK = {
     });
     if (nowa) pokazNowa(l.id); else pokazListe(l.id);
   },
-  usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('dopisek'); },
-  usunZListy(v) { listaDoZmiany()?.usuniete.push(v); zmien(); },
+  usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); zCofaniem('Usunięte z listy.', () => { t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('edytuj'); }); },
+  usunZListy(v) { const t = listaDoZmiany(); if (t) zCofaniem('Usunięte z listy.', () => { t.usuniete.push(v); zmien(); }); },
+  cofnij() {
+    if (!cofniecie) return;
+    const { przed, tygodnie, listy } = cofniecie;
+    for (const k of tygodnie) if (przed.tygodnie[k]) S.tygodnie[k] = przed.tygodnie[k]; else delete S.tygodnie[k];
+    S.listy = [...S.listy.filter(l => !listy.includes(l.id)), ...przed.listy.filter(l => listy.includes(l.id))];
+    zmien(); dymek('Cofnięte.');
+  },
   przywroc(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
-  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć dopisane produkty?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) { t.kupione = {}; t.dopisane = []; } }); },
+  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć dopisane produkty?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; }); }); },
   logowanie() {
     okno(`<h2>Wspólna baza</h2><form id="logowanie" novalidate>
       <label class="pole"><span>E-mail</span><input id="g-email" type="email" autocomplete="username" autocapitalize="none"></label>
@@ -716,13 +735,17 @@ function pokazListe(id) {
 const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z-od" type="date" value="${od}"></label>
       <label class="pole"><span>Do</span><input id="z-do" type="date" value="${doDnia}"></label>
       <p class="blad pole" id="z-blad" role="alert"></p>`;
+// Opcje listy: te same pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście
+function opcjeListy(l) {
+  const w = L.wArchiwum(l, dzis()), poz = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${l.id}">${znak(ikonka)}<span>${nazwa}</span></button>`;
+  return `<div class="opcje">${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}</div>`;
+}
 // Menu przytrzymanej listy: małe okno przy kafelku
 function menuListy(id) {
   const l = S.listy.find(x => x.id === id), b = [...document.querySelectorAll('#srodek [data-otworz-liste]')].find(x => x.dataset.otworzListe === id);
   if (!l || !b) return;
-  const r = b.getBoundingClientRect(), w = L.wArchiwum(l, dzis());
-  const poz = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${id}">${znak(ikonka)}<span>${nazwa}</span></button>`;
-  okno(`<h2 tabindex="-1" autofocus>${esc(L.nazwaListy(l))}</h2>${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}`, '', 'przy-liscie');
+  const r = b.getBoundingClientRect();
+  okno(`<h2 tabindex="-1" autofocus>${esc(L.nazwaListy(l))}</h2>${opcjeListy(l)}`, '', 'przy-liscie');
   const o = $('okno'), wys = o.offsetHeight, miejsce = (x, ile, rozmiar) => Math.max(12, Math.min(x, ile - rozmiar - 12));
   o.style.setProperty('--x', miejsce(r.left, innerWidth, o.offsetWidth) + 'px');
   o.style.setProperty('--y', miejsce(r.bottom + 8 + wys + 12 <= innerHeight ? r.bottom + 8 : r.top - wys - 8, innerHeight, wys) + 'px');
@@ -731,10 +754,10 @@ let wzorListy = ''; // lista z archiwum, z której powstaje nowa
 let zmienianaLista = '', nowaDoZrobienia = null; // id listy w oknie (puste: nowa) i lista, która czeka na potwierdzenie powtórki
 function oknoListy(l, id = '') {
   zmienianaLista = id; wzorListy = '';
-  okno(`<h2>${id ? 'Zmień listę' : 'Nowa lista'}</h2><form id="lista" novalidate>
+  okno(`<h2${id ? ' tabindex="-1" autofocus' : ''}>${id ? 'Zmień listę' : 'Nowa lista'}</h2><form id="lista" novalidate>
     ${l.rodzaj === 'menu' ? polaDat(l.od, l.doDnia) : ''}
-    <label class="pole"><span>Nazwa</span><input id="l-nazwa" maxlength="40" autocomplete="off" value="${esc(l.nazwa)}"></label><p class="blad" style="margin-top:8px" id="l-blad" role="alert"></p>${id ? '' : '<p class="szary" style="margin-top:12px">Listę ze składnikami dań zrobisz w zakładce Tydzień.</p>'}</form>`,
-    `<button class="glowny" form="lista">${id ? 'Zapisz' : 'Utwórz listę'}</button>${id ? '<button data-usun-liste>Usuń listę</button>' : ''}<button data-zamknij>Anuluj</button>`);
+    <label class="pole"><span>Nazwa</span><input id="l-nazwa" maxlength="40" autocomplete="off" value="${esc(l.nazwa)}"></label><p class="blad" style="margin-top:8px" id="l-blad" role="alert"></p>${id ? '' : '<p class="szary" style="margin-top:12px">Listę ze składnikami dań zrobisz w zakładce Tydzień.</p>'}</form><div class="rzad"><button class="glowny" form="lista">${id ? 'Zapisz' : 'Utwórz listę'}</button><button data-zamknij>Anuluj</button></div>${id ? `<h3>Więcej</h3>${opcjeListy(l)}` : ''}`,
+    '');
   podpowiedzNazwe();
 }
 const rodzajWOknie = () => S.listy.find(l => l.id === zmienianaLista)?.rodzaj ?? 'dodatkowa';
@@ -772,18 +795,19 @@ const AKCJE = {
   losujTydzien: {
     przycisk: 'Losuj', sprawdz() { const sa = zostaloDni().length > 0; if (!sa) dymek('Ten tydzień już minął.'); return sa; },
     pytanie: () => `Wylosować dania ${zostaloDni().length < 7 ? 'od dziś do niedzieli' : 'na cały tydzień'}? Wybrane ręcznie i puste dni zostaną bez zmian.`,
-    zrob() { const dni = zostaloDni(); L.losujTydzien(L.widoczne(S), doZmiany(), Math.random, dni); zmien(); if (dni.length < 7) dymek('Wylosowane od dziś do niedzieli.'); },
+    zrob() { const dni = zostaloDni(); L.losujTydzien(L.widoczne(S), doZmiany(), Math.random, dni); zmien(); },
+    gotowe: () => zostaloDni().length < 7 ? 'Wylosowane od dziś do niedzieli.' : 'Dania wylosowane.',
   },
-  losuj: { przycisk: 'Losuj', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1]); zmien(); } },
-  losujDni: { przycisk: 'Losuj', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Wybrane ręcznie i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); widok.tydzien = L.poniedzialek(odDzis(daty.od)); $('okno').close(); zmien(); naGore(); } },
+  losuj: { przycisk: 'Losuj', gotowe: () => 'Danie wylosowane.', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1]); zmien(); } },
+  losujDni: { przycisk: 'Losuj', gotowe: () => 'Dania wylosowane.', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Wybrane ręcznie i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); widok.tydzien = L.poniedzialek(odDzis(daty.od)); $('okno').close(); zmien(); naGore(); } },
   // wolna pozycja: losowanie może ją wypełnić
-  oproznij: { przycisk: 'Usuń danie', pytanie: v => `Usunąć danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); } },
-  wyczyscTydzien: { przycisk: 'Skasuj dania', pytanie: () => `Skasować wszystkie dania z tygodnia ${D.opisTygodnia(widok.tydzien)}, także wybrane ręcznie?${konto ? ' Znikną na obu telefonach.' : ''}`, zrob() { L.wyczyscTydzien(doZmiany()); zmien(); naGore(); dymek('Dania skasowane.'); } },
+  oproznij: { przycisk: 'Usuń danie', gotowe: () => 'Danie usunięte.', pytanie: v => `Usunąć danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); } },
+  wyczyscTydzien: { przycisk: 'Skasuj dania', gotowe: () => 'Dania skasowane.', pytanie: () => `Skasować wszystkie dania z tygodnia ${D.opisTygodnia(widok.tydzien)}, także wybrane ręcznie?${konto ? ' Znikną na obu telefonach.' : ''}`, zrob() { L.wyczyscTydzien(doZmiany()); zmien(); naGore(); } },
 };
 function uruchom(k, v, pytaj) {
   const a = AKCJE[k];
   if (a.sprawdz && !a.sprawdz()) return;
-  const zrob = () => { a.zrob(v); zagraj(a.przycisk !== 'Losuj' ? 'kosz' : k === 'losuj' ? 'losujDanie' : 'losuj'); };
+  const zrob = () => { zCofaniem(a.gotowe(), () => a.zrob(v)); zagraj(a.przycisk !== 'Losuj' ? 'kosz' : k === 'losuj' ? 'losujDanie' : 'losuj'); };
   if (pytaj) potwierdz(a.pytanie(v), a.przycisk, zrob); else zrob();
 }
 for (const k in AKCJE) KLIK[k] = (v, e) => {
@@ -792,7 +816,21 @@ for (const k in AKCJE) KLIK[k] = (v, e) => {
   if (tryb === 'przytrzymaj' && e.detail) dymek('Przytrzymaj przycisk przez 1 sekundę.'); else uruchom(k, v, tryb !== 'od_razu');
 };
 let chowanie;
-function dymek(tekst) { clearTimeout(chowanie); $('dymek').textContent = tekst; chowanie = setTimeout(() => { $('dymek').textContent = ''; }, 2500); }
+// Cofanie: przez kilka sekund, tylko tych tygodni i list, które zmieniło to działanie. Każda następna zmiana kasuje tę możliwość.
+let cofniecie = null;
+const CZAS_COFANIA = 7000;
+function zCofaniem(tekst, zrob) {
+  const przed = structuredClone({ tygodnie: S.tygodnie, listy: S.listy });
+  zrob();
+  const tygodnie = [...new Set([...Object.keys(przed.tygodnie), ...Object.keys(S.tygodnie)])].filter(k => !D.rowne(przed.tygodnie[k], S.tygodnie[k]));
+  const z = l => JSON.stringify(l ?? null), listy = [...new Set([...przed.listy, ...S.listy].map(l => l.id))].filter(id => z(przed.listy.find(l => l.id === id)) !== z(S.listy.find(l => l.id === id)));
+  if (!tygodnie.length && !listy.length) return dymek(tekst);
+  clearTimeout(chowanie);
+  cofniecie = { przed, tygodnie, listy, swieze: true }; queueMicrotask(() => { if (cofniecie) cofniecie.swieze = false; });
+  $('dymek').innerHTML = `<span>${esc(tekst)}</span><button data-cofnij>Cofnij</button>`;
+  chowanie = setTimeout(() => dymek(''), CZAS_COFANIA);
+}
+function dymek(tekst) { cofniecie = null; clearTimeout(chowanie); $('dymek').textContent = tekst; chowanie = setTimeout(() => { $('dymek').textContent = ''; }, 2500); }
 
 // Każde 7 dotknięć daty aktualizacji odkrywa dwa ukryte zestawy kolorów, a gdy są już wszystkie, chowa je
 document.addEventListener('click', e => {
@@ -916,6 +954,7 @@ document.addEventListener('change', e => {
   else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
   else if (d.typ) { const x = doZmiany().dni[d.typ]; x.pusty = t.value === 'Pusty'; if (!x.pusty) x.praca = t.value === 'Praca'; zmien(); }
   else if (Object.hasOwn(tryby, t.name)) { tryby[t.name] = t.value; try { localStorage.setItem(KLUCZE_TRYBU[t.name], t.value); } catch { } }
+  else if (t.name === 'wielkosc') { wielkosc = t.value; try { localStorage.setItem(KLUCZ_TEKSTU, wielkosc); } catch { } ustawTekst(); rysuj(t.id); }
   else if (t.name === 'dzwieki') { // od razu próbka
     dzwieki = t.value; try { localStorage.setItem(KLUCZ_DZWIEKOW, dzwieki); } catch { }
     rysuj(t.id); zagraj(dzwieki === 'zakupy' ? 'odhacz' : 'komplet', true);

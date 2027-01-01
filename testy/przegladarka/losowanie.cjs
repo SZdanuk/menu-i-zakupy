@@ -11,7 +11,7 @@ await p.reload();await p.waitForSelector('.dzien');await p.mouse.down();await p.
 const trzymaj=async s=>{const e=p.locator(s);await e.scrollIntoViewIfNeeded();const r=await e.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(1200);await p.mouse.up()};
 const d0=await p.textContent('#w0o');await p.click('#l0o');assert.equal(await p.textContent('#w0o'),d0);await trzymaj('#l0o');assert.notEqual(await p.textContent('#w0o'),d0);
 // kasowanie tygodnia: przytrzymanie, pytanie, od razu
-await p.click('#w0s');await p.click('[data-ustaw^="0s"]:not([data-ustaw="0s"])');await p.click('#wyczysc-tydzien');assert.equal(await puste(),0);await p.screenshot({path:D+'l5.png'});
+await p.click('#w0s');await p.click('[data-zmien-danie]');await p.click('[data-ustaw^="0s"]:not([data-ustaw="0s"])');await p.click('#wyczysc-tydzien');assert.equal(await puste(),0);await p.screenshot({path:D+'l5.png'});
 await trzymaj('#wyczysc-tydzien');assert.equal(await puste(),18);assert.equal(await p.locator('#wyczysc-tydzien').count(),0);
 await p.evaluate(()=>scrollTo(0,0));await trzymaj('#losuj');await tryb('pytaj','czyszczenie');await p.click('#wyczysc-tydzien');await p.click('#okno [data-zamknij]');assert.equal(await puste(),0);await p.click('#wyczysc-tydzien');await p.click('[data-tak]');assert.equal(await puste(),18);
 await trzymaj('#losuj');await tryb('od_razu','czyszczenie');await p.click('#wyczysc-tydzien');assert.equal(await puste(),18);

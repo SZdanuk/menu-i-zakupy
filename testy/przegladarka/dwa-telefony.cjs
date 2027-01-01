@@ -36,7 +36,7 @@ for(const p of [A2,B])await p.waitForFunction(()=>{const t=document.getElementBy
 console.log('4 zmiany offline z obu połączone');
 // lista dodatkowa od jednej osoby jest od razu na drugim telefonie, a usunięta znika z ekranu
 await tab(B,'zakupy');await A2.waitForSelector('#wstecz-lista');await A2.click('#wstecz-lista');assert.equal(await A2.locator('.notes').count(),1,'jedna wspólna lista');await B.click('#nowa-lista');await B.fill('#l-nazwa','Drogeria');await B.click('[form=lista]');await B.click('.notes.nowa');await A2.locator('.notes.stary').click();await A2.fill('#dopisek','mydło');await A2.press('#dopisek','Enter');await B.waitForSelector('text=mydło');assert.match(await A2.textContent('#narzedzia'),/Lista dodatkowa · \S/,'autor na drugim telefonie');
-await B.click('#zmien-liste');await B.click('[data-usun-liste]');await B.click('[data-tak]');await A2.waitForFunction(()=>document.querySelectorAll('.notes').length===1);console.log('4b listy na obu telefonach');
+await B.click('#zmien-liste');await B.click('#okno [data-skasuj-liste]');await B.click('[data-tak]');await A2.waitForFunction(()=>document.querySelectorAll('.notes').length===1);console.log('4b listy na obu telefonach');
 // usunięcie przepisu
 await tab(B,'przepisy');await B.click('[data-przepis=omlet]');await B.click('[data-usun-przepis]');await B.click('[data-tak]');await tab(A2,'przepisy');await A2.waitForFunction(()=>!document.querySelector('[data-przepis=omlet]'));
 await stan(B,'aktualna').catch(()=>{});await A2.reload();await A2.waitForSelector('.dzien');await A2.waitForTimeout(1500);await tab(A2,'przepisy');assert.equal(await A2.locator('[data-przepis=omlet]').count(),0);console.log('5 usunięty przepis nie wraca');

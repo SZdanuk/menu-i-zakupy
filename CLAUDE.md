@@ -11,7 +11,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Prawo autorskie przy przepisach z blogów (wymaganie użytkownika): bierz tylko fakty, czyli nazwę potrawy, składniki, gramatury i proporcje. Nie kopiuj opisów, tekstów artykułów, zdjęć, grafik ani komentarzy i historii autora. Przygotowanie opisz samodzielnie od zera, a nie przeróbką cudzego tekstu. Źródło inspiracji zapisz w `zrodlo` (link w `zrodlo.link`; to rola `source_url`). Podanie autora i linku nie daje prawa do kopiowania. Gdy nie ma pewności, czy wolno użyć materiału, pomiń go i poszukaj innego źródła.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia, w tej kolejności: osoby i cele kcal, lista produktów, zwinięte „Przyciski i ikonki” (działanie przycisków losowania i osobno kasowania dań: od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; pokazanie przycisku „Dodaj przepis”, domyślnie ukryty; ikonki na liście zakupów i „Wyślij” w menu listy, oba domyślnie włączone; wszystko osobno na telefonie), zwinięte „Dźwięki” (wyłączone / tylko zakupy / wszystkie, domyślnie wyłączone, osobno na telefonie), wspólna baza, zwinięta kopia zapasowa, a zwinięte kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
+- Ustawienia, w tej kolejności: osoby i cele kcal, lista produktów, zwinięte „Przyciski i ikonki” (działanie przycisków losowania i osobno kasowania dań: od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; pokazanie przycisku „Dodaj przepis”, domyślnie ukryty; ikonki na liście zakupów i „Wyślij” w menu listy, oba domyślnie włączone; wszystko osobno na telefonie), zwinięta „Wielkość tekstu” (zwykły / większy / największy, osobno na telefonie), zwinięte „Dźwięki” (wyłączone / tylko zakupy / wszystkie, domyślnie wyłączone, osobno na telefonie), wspólna baza, zwinięta kopia zapasowa, a zwinięte kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -75,7 +75,7 @@ Losowanie jednego posiłku:
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
 „Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i listy zakupów zostają.
 
-✕ przy daniu i „Usuń danie” w oknie posiłku opróżniają jedną pozycję i działają zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. Przyciski okna posiłku są nad listą dań i pod nią.
+Dotknięcie dania w Tygodniu otwiera przepis, a w nim są „Zmień danie” (okno posiłku) i „Usuń danie”; puste miejsce otwiera od razu okno posiłku. „Usuń danie” opróżnia jedną pozycję i działa zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. Przyciski okna posiłku są nad listą dań i pod nią.
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 
@@ -102,13 +102,19 @@ Produkty na liście:
 3. Pomiń produkty usunięte ręcznie z tej listy (można je przywrócić).
 4. Pogrupuj według działów.
 
-Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
+Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” jest w nagłówku, a dopisywanie na stałym pasku na dole (`.dolny`, nad klawiaturą dzięki `--klawiatura`). Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
 
 Kalendarz w Tygodniu służy do losowania na wybrane dni i do zrobienia z nich listy; dni nie są zapamiętywane.
 
 Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle pod przyciskiem „Filtry”, działa razem z filtrem posiłku.
 
 Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, „Dodaj nowy” (z wpisaną nazwą) i „Anuluj” są nad listą i pod nią, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
+
+Zasady ergonomii (wprowadzone po analizie z 1 stycznia 2027 na prośbę użytkownika; wersja sprzed nich to commit `1d9077a`, gdyby chciał je cofnąć). Pilnuje ich `testy/przegladarka/ergonomia.cjs`:
+- Po losowaniu, kasowaniu, archiwizowaniu i usuwaniu pasek na dole ma przez 7 s „Cofnij”. Takie działanie opakuj w `zCofaniem(tekst, zrob)`; cofa tylko zmienione tygodnie i listy, a następna zmiana kasuje tę możliwość.
+- W bieżącym tygodniu dzisiejszy dzień jest pierwszy, a minione są zwinięte na dole.
+- Opcje listy (`opcjeListy`) są pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście.
+- Przyciski mają co najmniej 44 × 44, a litery co najmniej 14. Rozmiary liter w `styl.css` zapisuj jako `calc(Npx*var(--t))`, inaczej nie powiększą się z ustawieniem.
 
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 
@@ -163,9 +169,9 @@ Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z 
 6. Losowanie pilnuje kalorii: przy celach 2000 i 1600 kcal nie pasowało ok. 60% dni, mogłoby ok. 3%. Zdarza się, że całym obiadem jest barszcz (80 kcal).
 7. Mniej powtórek z poprzedniego tygodnia (wracało ok. 7 z 21 dań).
 8. Przekąska lub deser jako czwarty posiłek.
-9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis.
+9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis: zrobione.
 10. Zakupy: informacja, do którego dania jest produkt (kupione na dole i licznik są zrobione).
-11. Cofanie losowania i kasowania.
+11. Cofanie losowania i kasowania: zrobione.
 12. Zdjęcie w tle do każdego zestawu kolorów: zrobione.
 
 ## Praca z użytkownikiem

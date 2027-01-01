@@ -98,7 +98,7 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - **Zeszyt, braki:** brak czasu i temperatury pieczenia przy pierniczkach z dżemem i babeczkach kokosowych. Babka i szarpaniec mają zostać bez uzupełnień (decyzja użytkownika).
 - **Tag `v1.0`** (pierwsza wersja działająca na serwerze, commit `47f871e`): sesja w chmurze nie może wysyłać tagów, zakłada go użytkownik na GitHubie.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
-- **Zeszyt, ostatnie 14 przepisów:** do potwierdzenia trudne do odczytania liczby: crème brûlée (5 lasek wanilii, 1 godz. 30 min), gulasz (300 g groszku), sos bolognese (100 g wieprzowiny). Liczby porcji i część gramów to założenia, opisane w przepisach. Braki: czas duszenia bigosu, temperatura pieczenia buraków, kiedy dodać groszek.
+- **Zeszyt, ostatnie 14 przepisów:** odczytane liczby potwierdzone przez użytkownika. Liczby porcji i część gramów to założenia, opisane w przepisach. Braki: czas duszenia bigosu, temperatura pieczenia buraków, kiedy dodać groszek.
 - **Spaghetti ze szpinakiem i indykiem (zeszyt):** niedodane, bo to samo danie jest już z Okiem Dietetyka (`spaghetti-awokado-indyk`).
 - **Smoothie ze szpinakiem (4 wersje):** dodane jako śniadania, 1 porcja i kalorie to założenie.
 - **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.

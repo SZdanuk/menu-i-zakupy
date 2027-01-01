@@ -1,17 +1,18 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
 import { ikona } from './ikony.js';
-import { notatnik } from './notatniki.js';
+import { notatnik, OKLADKI } from './notatniki.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const dzis = () => L.dataIso(new Date());
-const noweId = nazwa => nazwa.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 7);
+const skrot = nazwa => nazwa.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+const noweId = nazwa => skrot(nazwa) + '-' + Math.random().toString(36).slice(2, 7);
 const probna = !!window.claude; // podgląd na claude.ai: bez pobierania plików i działania offline
 
 let S = L.nowyStan();
@@ -40,6 +41,8 @@ let dodawanie = false; // przycisk „Dodaj przepis” jest ukryty, dopóki kto�
 try { dodawanie = localStorage.getItem(KLUCZ_DODAWANIA) === 'tak'; } catch { }
 let ikonki = true; // emoji na liście zakupów, osobno na każdym telefonie
 try { ikonki = localStorage.getItem(KLUCZ_IKONEK) !== 'nie'; } catch { }
+let wysylanie = true; // „Wyślij” w menu przytrzymanej listy, osobno na każdym telefonie
+try { wysylanie = localStorage.getItem(KLUCZ_WYSYLANIA) !== 'nie'; } catch { }
 const podpowiedz = k => tryby[k] === 'przytrzymaj' ? '<small>przytrzymaj 1 s</small>' : '';
 
 // ---- Zapis w telefonie ----
@@ -185,7 +188,7 @@ let trzymanie = null, odlozone = false; // przytrzymany przycisk i rysowanie, kt
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
@@ -246,13 +249,13 @@ const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz ari
 function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length;
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + '<div class="rzad"><button class="glowny szeroki" id="nowa-lista" data-nowa-lista>Nowa lista</button></div>',
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opisListy(l)), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opisListy(l)), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
 function archiwum() {
   const listy = S.listy.filter(l => L.wArchiwum(l, dzis())).sort((a, b) => (b.doDnia ?? b.zmiana).localeCompare(a.doDnia ?? a.zmiana));
-  return ['<h1 tabindex="-1">Archiwum</h1>', `<p class="szary" style="margin-top:12px">Lista trafia tu sama miesiąc po ostatnim dniu zakupów, a dodatkowa miesiąc po ostatniej zmianie.</p>
+  return ['<h1 tabindex="-1">Archiwum</h1>', `<p class="szary" style="margin-top:12px">Lista trafia tu sama miesiąc po ostatnim dniu zakupów, a dodatkowa miesiąc po ostatniej zmianie. Możesz ją też przenieść od razu: przytrzymaj ją w Zakupach.</p>
     ${listy.length ? `<div class="karta">${listy.map(l => `<div class="zakup"><button class="pozycja" data-otworz-liste="${l.id}"><span>${esc(L.nazwaListy(l))}<small class="zrodlo">${esc(opisListy(l))}</small></span></button><button class="przywroc" data-przywroc-liste="${l.id}" aria-label="Przywróć: ${esc(L.nazwaListy(l))}">Przywróć</button></div>`).join('')}</div>` : '<p class="pusto szary">Archiwum jest puste.</p>'}`, { lewo: wsteczDoList('wstecz-archiwum') }];
 }
 
@@ -318,7 +321,7 @@ const WIDOKI = {
       <div class="rzad" style="margin-top:10px"><button class="glowny" data-osoba="">Dodaj osobę</button></div>
       <div class="karta zwijana" style="margin-top:24px"><button id="u-produkty" class="zwijka" data-produkty><span>Lista produktów</span><span class="szary">${Object.keys(S.produkty).length}</span>${znak('dalej')}</button></div>
       ${zwijka('przyciski', 'Przyciski i ikonki', [['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przyciski kasowania dań', '✕ przy daniu, „Usuń danie” i „Skasuj dania z tygodnia”.']].map(([t, n, o]) => `<h3>${n}</h3><p class="szary">${o}</p><div class="wybory">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('') + `
-        <h3>Co pokazywać</h3><div class="wybory"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Przycisk „Dodaj przepis”</label><label><input type="checkbox" id="ikonki" ${ikonki ? 'checked' : ''}>Ikonki na liście zakupów</label></div>`)}
+        <h3>Co pokazywać</h3><div class="wybory"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Przycisk „Dodaj przepis”</label><label><input type="checkbox" id="ikonki" ${ikonki ? 'checked' : ''}>Ikonki na liście zakupów</label>${probna ? '' : `<label><input type="checkbox" id="wysylanie" ${wysylanie ? 'checked' : ''}>„Wyślij” w menu listy zakupów</label>`}</div>`)}
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       <div style="margin-top:24px">${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : zwijka('kopia', 'Kopia zapasowa', `<p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
@@ -381,8 +384,8 @@ function snieg() {
   if (kolor === 'epoka-lodowcowa') s.showPopover();
 }
 let poPotwierdzeniu = null;
-function okno(html, przyciski = '<button data-zamknij>Zamknij</button>') {
-  wybor = '';
+function okno(html, przyciski = '<button data-zamknij>Zamknij</button>', klasa = '') {
+  wybor = ''; $('okno').className = klasa;
   $('okno').innerHTML = html + `<div class="rzad">${przyciski}</div>`;
   if (!$('okno').open) { $('okno').showModal(); snieg(); }
   $('okno').scrollTop = 0;
@@ -487,8 +490,9 @@ function oknoOsoby(id) {
 }
 
 // ---- Kopia zapasowa ----
-async function eksport() {
-  const nazwa = `menu-i-zakupy-${dzis()}.json`, plik = new File([JSON.stringify(S, null, 1)], nazwa, { type: 'application/json' });
+const eksport = () => wyslijPlik(`menu-i-zakupy-${dzis()}.json`, JSON.stringify(S, null, 1), 'application/json');
+async function wyslijPlik(nazwa, tekst, type) { // arkusz udostępniania, a gdy go nie ma, zwykłe pobranie
+  const plik = new File([tekst], nazwa, { type });
   if (navigator.canShare?.({ files: [plik] })) {
     try { await navigator.share({ files: [plik] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -553,7 +557,26 @@ const KLIK = {
   },
   otworzListe(v) { pokazListe(v); },
   mimoTo() { utworzListe(nowaDoZrobienia); },
-  przywrocListe(v) { const l = S.listy.find(x => x.id === v); if (l) l.przywrocona = dzis(); zmien(); dymek('Lista wróciła do Zakupów.'); },
+  przywrocListe(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) L.zArchiwum(l, dzis()); zmien(); dymek('Lista wróciła do Zakupów.'); },
+  wyslijListe(v) {
+    const l = S.listy.find(x => x.id === v); $('okno').close();
+    if (!l) return;
+    if (!L.naLiscie(l, L.produktyListy(S, l, dzis())).length && !l.dopisane.length) return dymek('Ta lista jest pusta.');
+    // znacznik na początku: bez niego podgląd pliku na iPhonie potrafi zepsuć polskie znaki
+    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null }), 'text/plain');
+  },
+  kolorListy(v) {
+    const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
+    const wybrany = Object.hasOwn(OKLADKI, l.kolor ?? '') ? l.kolor : '';
+    okno(`<h2 tabindex="-1" autofocus>Kolor listy</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p><div class="kolory">${[['', ['Zwykły', l.rodzaj === 'dodatkowa' ? '#8a6a3f' : 'var(--okladka)']], ...Object.entries(OKLADKI)].map(([k, [n, c]]) => `<button data-ustaw-kolor-listy="${l.id} ${k}" aria-pressed="${k === wybrany}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+  },
+  ustawKolorListy(v) {
+    const [id, k] = v.split(' '), l = S.listy.find(x => x.id === id);
+    if (l) { if (k) l.kolor = k; else delete l.kolor; }
+    $('okno').close(); zmien();
+  },
+  doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { L.doArchiwum(l, dzis()); zmien(); dymek('Lista jest w archiwum.'); } },
+  skasujListe(v) { zmienianaLista = v; KLIK.usunListe(); },
   archiwum() { widok.archiwum = true; rysuj(); naGore(); },
   wstecz() { if (widok.lista) widok.lista = ''; else widok.archiwum = false; widok.edycjaListy = false; rysuj(); naGore(); },
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
@@ -641,6 +664,17 @@ function pokazListe(id) {
 const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z-od" type="date" value="${od}"></label>
       <label class="pole"><span>Do</span><input id="z-do" type="date" value="${doDnia}"></label>
       <p class="blad pole" id="z-blad" role="alert"></p>`;
+// Menu przytrzymanej listy: małe okno przy kafelku
+function menuListy(id) {
+  const l = S.listy.find(x => x.id === id), b = [...document.querySelectorAll('#srodek [data-otworz-liste]')].find(x => x.dataset.otworzListe === id);
+  if (!l || !b) return;
+  const r = b.getBoundingClientRect(), w = L.wArchiwum(l, dzis());
+  const poz = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${id}">${znak(ikonka)}<span>${nazwa}</span></button>`;
+  okno(`<h2 tabindex="-1" autofocus>${esc(L.nazwaListy(l))}</h2>${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć z archiwum') : poz('kolor-listy', 'kolor', 'Zmień kolor') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', 'Usuń listę', 'blad')}`, '', 'przy-liscie');
+  const o = $('okno'), wys = o.offsetHeight, miejsce = (x, ile, rozmiar) => Math.max(12, Math.min(x, ile - rozmiar - 12));
+  o.style.setProperty('--x', miejsce(r.left, innerWidth, o.offsetWidth) + 'px');
+  o.style.setProperty('--y', miejsce(r.bottom + 8 + wys + 12 <= innerHeight ? r.bottom + 8 : r.top - wys - 8, innerHeight, wys) + 'px');
+}
 let zmienianaLista = '', nowaDoZrobienia = null; // id listy w oknie (puste: nowa) i lista, która czeka na potwierdzenie powtórki
 function oknoListy(l, id = '') {
   zmienianaLista = id;
@@ -715,11 +749,24 @@ document.addEventListener('click', e => {
   if (b) for (const k in b.dataset) if (Object.hasOwn(KLIK, k)) return KLIK[k](b.dataset[k], e);
 });
 function pusc() {
-  clearTimeout(trzymanie); trzymanie = null;
+  clearTimeout(trzymanie); trzymanie = null; start = null;
   document.querySelector('.trzymany')?.classList.remove('trzymany');
   if (odlozone) { odlozone = false; rysuj(); }
 }
 const doTrzymania = e => { const b = e.target.closest('[data-tryb]'); return b && tryby[b.dataset.tryb] === 'przytrzymaj' ? b : null; };
+// Przytrzymanie listy otwiera jej menu. Puszczenie palca nie może potem otworzyć samej listy.
+const CZAS_MENU = 500, trzymanaLista = e => e.target.closest('#srodek [data-otworz-liste]');
+let pominKlik = false, start = null;
+function otworzMenuListy(id) { pusc(); pominKlik = true; menuListy(id); }
+document.addEventListener('click', e => { if (pominKlik && e.detail) { e.preventDefault(); e.stopPropagation(); } pominKlik = false; }, true);
+document.addEventListener('pointerdown', e => {
+  pominKlik = false;
+  const l = trzymanaLista(e);
+  if (!l || trzymanie || !e.isPrimary || e.button) return;
+  l.classList.add('trzymany'); start = [e.clientX, e.clientY];
+  trzymanie = setTimeout(() => otworzMenuListy(l.dataset.otworzListe), CZAS_MENU);
+});
+document.addEventListener('pointermove', e => { if (start && e.isPrimary && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) pusc(); });
 document.addEventListener('pointerdown', e => {
   const b = doTrzymania(e);
   if (!b || trzymanie || !e.isPrimary || e.button) return;
@@ -729,7 +776,11 @@ document.addEventListener('pointerdown', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, pusc);
 document.addEventListener('visibilitychange', () => { pusc(); nadaj(); });
-document.addEventListener('contextmenu', e => { if (doTrzymania(e)) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { // prawy przycisk myszy, klawiatura, a na Androidzie długie dotknięcie
+  const l = trzymanaLista(e);
+  if (l || doTrzymania(e) || $('okno').matches('.przy-liscie[open]')) e.preventDefault();
+  if (l && !$('okno').open) otworzMenuListy(l.dataset.otworzListe);
+});
 $('okno').addEventListener('close', () => nadaj());
 // Dotknięcie obok okna działa jak „Anuluj”. Liczy się też miejsce naciśnięcia, żeby zaznaczanie tekstu nie zamykało okna.
 let nacisnietoObok = false;
@@ -763,6 +814,7 @@ document.addEventListener('change', e => {
   else if (Object.hasOwn(tryby, t.name)) { tryby[t.name] = t.value; try { localStorage.setItem(KLUCZE_TRYBU[t.name], t.value); } catch { } }
   else if (t.id === 'imie') nadaj(true);
   else if (t.id === 'ikonki') { ikonki = t.checked; try { localStorage.setItem(KLUCZ_IKONEK, ikonki ? 'tak' : 'nie'); } catch { } }
+  else if (t.id === 'wysylanie') { wysylanie = t.checked; try { localStorage.setItem(KLUCZ_WYSYLANIA, wysylanie ? 'tak' : 'nie'); } catch { } }
   else if (t.id === 'dodawanie') { dodawanie = t.checked; try { localStorage.setItem(KLUCZ_DODAWANIA, dodawanie ? 'tak' : 'nie'); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
   else if (d.sj) { szkic.skladniki[d.sj].jm = t.value; skladnikiZmienione(); zmien(); }

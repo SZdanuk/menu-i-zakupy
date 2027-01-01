@@ -10,7 +10,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, a na propozycję uzupełnienia odpowiedział 1 stycznia 2027 „nie teraz”.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia, w tej kolejności: osoby i cele kcal, lista produktów, zwinięte „Przyciski i ikonki” (działanie przycisków losowania i osobno kasowania dań: od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; pokazanie przycisku „Dodaj przepis”, domyślnie ukryty; ikonki na liście zakupów, domyślnie włączone; wszystko osobno na telefonie), wspólna baza, zwinięta kopia zapasowa, a zwinięte kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
+- Ustawienia, w tej kolejności: osoby i cele kcal, lista produktów, zwinięte „Przyciski i ikonki” (działanie przycisków losowania i osobno kasowania dań: od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; pokazanie przycisku „Dodaj przepis”, domyślnie ukryty; ikonki na liście zakupów i „Wyślij” w menu listy, oba domyślnie włączone; wszystko osobno na telefonie), wspólna baza, zwinięta kopia zapasowa, a zwinięte kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -57,7 +57,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Ukryte przepisy: `ukryte` (lista id, wspólna dla obu telefonów, dokument `ukryte`). Ukryty przepis nie jest na liście, w wyborze dania ani w losowaniu, ale zostaje w ułożonym już menu. Przepis z pliku można tylko ukryć, dodany w aplikacji ukryć albo usunąć; przykładowe da się usunąć.
-- Lista zakupów (`listy`, dokument `lista:<id>`): id, rodzaj (`menu` albo `dodatkowa`), nazwa (może być pusta), `od` i `doDnia` (tylko `menu`), `zmiana`, `przywrocona`, `kupione`, `dopisane`, `usuniete`.
+- Lista zakupów (`listy`, dokument `lista:<id>`): id, rodzaj (`menu` albo `dodatkowa`), nazwa (może być pusta), `od` i `doDnia` (tylko `menu`), `zmiana`, `przywrocona`, `archiwum` (dzień ręcznego odłożenia), `kolor` (okładka z `OKLADKI` w `notatniki.js`; brak = zwykła), `kupione`, `dopisane`, `usuniete`.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdej listy.
 - Kupiony produkt: zapisana jest ilość z chwili odhaczenia. Gdy potrzeba więcej, produkt wraca na listę.
 
@@ -88,7 +88,8 @@ Listy zakupów (osobne, nie dzielone tygodniami; wygląd według artefaktu `6937
 - Zakładka Zakupy pokazuje kafelki-notatniki (`notatniki.js`: gruba okładka, kartka w linie, dwa kółka, ołówek; ptaszek, gdy wszystko kupione), w Gryffindorze księgi czarów. Lista dodatkowa ma w każdym zestawie kolor starego, pożółkłego zeszytu.
 - „Lista z menu” ma daty i liczy się na bieżąco z menu, więc zmiana dania zmienia listę, a odhaczenia zostają. „Lista dodatkowa” nie ma dat, są na niej same dopiski. Bez własnej nazwy tytułem są daty albo „Lista dodatkowa”.
 - Listy nie powstają same: „Nowa lista” w Zakupach, „Zrób listę zakupów” w Tygodniu (gdy jest lista na te dni, otwiera ją) albo okno wybranych dni. Gdy dni są już na innej liście, aplikacja ostrzega. Daty i nazwę zmienia ołówek w nagłówku listy, tam też jest usuwanie.
-- Trwająca lista liczy się od dziś, miniona w całości. Archiwum: miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie (`zmiana`); „Przywróć” liczy miesiąc od nowa. Archiwum jest wyliczane, nic się nie przenosi.
+- Trwająca lista liczy się od dziś, miniona w całości. Archiwum: miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie (`zmiana`); „Przywróć” liczy miesiąc od nowa. Archiwum jest wyliczane, nic się nie przenosi; wyjątkiem jest lista odłożona ręcznie (pole `archiwum`).
+- Przytrzymanie listy (0,5 s, także prawy przycisk myszy) otwiera menu przy kafelku: „Wyślij”, „Zmień kolor”, „Przenieś do archiwum”, „Usuń listę” (pyta). W archiwum zamiast koloru i przenoszenia jest „Przywróć z archiwum”. „Wyślij” (`tekstListy` w `logika.js`) robi plik txt: do kupienia według działów, na dole kupione; ikonki zależą od ustawienia ikonek. Kolor jest wspólny dla obu telefonów i zmienia tylko okładkę.
 - `przeniesListy` przeniosło jednorazowo dawne odhaczenia z tygodni i „wybranych dni” (znacznik `m:listy` w `znane`, stałe id `t-<data>`). Pola `kupione`, `dopisane`, `usuniete` w tygodniu i `zakres` zostały tylko dla starych danych.
 
 Produkty na liście:

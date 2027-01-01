@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { OKLADKI } from '../notatniki.js';
 import { ZESTAWY, UKRYTE, naLiscie, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
 
 const ids = Object.keys(ZESTAWY), zwykle = ids.slice(0, -2), mocne = ids.slice(-2);
@@ -36,4 +37,8 @@ test('dawny wybór przechodzi na najbliższy zestaw, a domyślny w styl.css zgad
   assert.equal(ktory('burak'), 'fuksja'); assert.equal(ktory('morze'), 'morze'); assert.equal(ktory('xyz'), DOMYSLNY); assert.equal(ktory('toString'), DOMYSLNY);
   const css = fs.readFileSync(new URL('../styl.css', import.meta.url), 'utf8');
   for (const p of Object.values(paleta(DOMYSLNY))) assert.ok(css.includes(Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';')));
+});
+
+test('okładki list: jasny i złoty tekst z Gryffindoru jest na nich czytelny', () => {
+  for (const [id, [, k]] of Object.entries(OKLADKI)) { assert.ok(kontrast('#ffe9c9', k) >= 4.5, id); assert.ok(kontrast('#f3c94b', k) >= 3, id); }
 });

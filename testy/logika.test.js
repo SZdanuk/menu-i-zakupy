@@ -389,3 +389,17 @@ test('dawne odhaczenia i dopiski przechodzą na listy, tylko raz', () => {
   assert.ok(!('zakres' in s)); assert.ok(L.wArchiwum(s.listy.find(x => x.id === 't-2026-11-02'), '2027-01-01'));
   s.listy = []; assert.equal(L.przeniesListy(s, '2027-01-01'), false); assert.deepEqual(s.listy, []); // usunięta lista nie wraca
 });
+
+test('lista: ręczne archiwum, przywracanie i tekst do wysłania', () => {
+  const s = stan(), dzis = '2027-01-04', t = s.tygodnie[dzis] = L.nowyTydzien(), l = L.nowaLista({ rodzaj: 'menu', od: dzis, doDnia: '2027-01-10', kolor: 'zielony' }, dzis);
+  t.dni[0].o = { przepis: 'schabowy', reczny: true }; s.listy = [l]; l.dopisane.push({ id: 'a', nazwa: 'kawa', odhaczona: false }, { id: 'b', nazwa: 'mydło', odhaczona: true });
+  L.doArchiwum(l, dzis); L.sprawdzStan(s); assert.ok(L.wArchiwum(l, dzis)); assert.deepEqual(L.listyNaDni(s, dzis, dzis, dzis), []);
+  L.zArchiwum(l, dzis); L.sprawdzStan(s); assert.ok(!L.wArchiwum(l, dzis)); assert.ok(!('archiwum' in l));
+  const p = L.produktyListy(s, l, dzis), [kupiony, usuniety] = p.filter(x => !x.wDomu); l.kupione[kupiony.id] = kupiony.ilosc ?? 0;
+  const tekst = L.tekstListy(s, l, dzis, { opis: 'Z menu' }), [przed, po] = tekst.split('JUŻ KUPIONE');
+  assert.match(tekst, /^LISTA ZAKUPÓW\n4 – 10 sty\nZ menu\n━+\nDo kupienia: \d+\n\nDOPISANE\n☐ kawa\n/);
+  assert.ok(po.includes('☑ mydło') && po.includes('☑ ' + kupiony.nazwa) && !przed.includes(kupiony.nazwa)); assert.ok(!/undefined|null|NaN/.test(tekst));
+  if (usuniety) { assert.ok(przed.includes('☐ ' + usuniety.nazwa)); l.usuniete.push(usuniety.id); assert.ok(!L.tekstListy(s, l, dzis).includes(usuniety.nazwa)); }
+  assert.match(L.tekstListy(s, l, dzis, { ikona: () => '🍎' }), /☐ 🍎 kawa/);
+  s.listy[0].archiwum = 'x'; assert.throws(() => L.sprawdzStan(s));
+});

@@ -224,20 +224,35 @@ export function listaZakresu(stan, od, doDnia) {
 
 // ---- Listy zakupów ----
 // Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
-// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; kolor: okładka z notatniki.js.
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
 export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l.doDnia) : 'Lista dodatkowa');
 // Ten sam dzień następnego miesiąca, a gdy go nie ma, ostatni dzień tamtego miesiąca
 export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
-export function wArchiwum(l, dzis) { const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
+export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
 // Trwająca lista liczy się od dziś, a miniona w całości
 export const produktyListy = (stan, l, dzis) => l.rodzaj !== 'menu' ? [] : listaZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia);
 // Produkty „sprawdź, czy jest w domu” nie liczą się do postępu
 export function postep(stan, l, dzis) {
   const p = naLiscie(l, produktyListy(stan, l, dzis)).filter(x => !x.wDomu);
   return { razem: p.length + l.dopisane.length, zostalo: p.filter(x => !czyKupione(l, x)).length + l.dopisane.filter(d => !d.odhaczona).length };
+}
+export const doArchiwum = (l, dzis) => { l.archiwum = dzis; };
+export const zArchiwum = (l, dzis) => { delete l.archiwum; l.przywrocona = dzis; };
+// Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
+export function tekstListy(stan, l, dzis, { opis = '', ikona = null } = {}) {
+  const produkty = naLiscie(l, produktyListy(stan, l, dzis)), doKupienia = produkty.filter(p => !czyKupione(l, p)), kreska = '━'.repeat(22);
+  const wiersz = (znak, nazwa, ilosc = '', druga = '', dzial = '') => `${znak} ${ikona ? ikona(nazwa, dzial) + ' ' : ''}${nazwa}${ilosc ? ` – ${ilosc}` : ''}${druga ? ` (${druga})` : ''}`;
+  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa);
+  const dopisane = l.dopisane.filter(d => !d.odhaczona).map(zDopisku('☐'));
+  const kupione = [...l.dopisane.filter(d => d.odhaczona).map(zDopisku('☑')), ...produkty.filter(p => czyKupione(l, p)).map(zProduktu('☑'))];
+  const grupy = [...(dopisane.length ? [['Dopisane', dopisane]] : []), ...pogrupuj(doKupienia).map(g => [g.nazwa, g.pozycje.map(zProduktu('☐'))])];
+  const ile = postep(stan, l, dzis).zostalo;
+  return [`${ikona ? '🛒 ' : ''}LISTA ZAKUPÓW`, nazwaListy(l), ...(opis ? [opis] : []), kreska, ile ? `Do kupienia: ${ile}` : 'Wszystko kupione', '',
+    ...grupy.flatMap(([n, w]) => [n.toLocaleUpperCase('pl'), ...w, '']),
+    ...(kupione.length ? [kreska, 'JUŻ KUPIONE', ...kupione, ''] : []), kreska, `Udanych zakupów!${ikona ? ' 🙂' : ''}`, ''].join('\n');
 }
 export const listyNaDni = (stan, od, doDnia, dzis) => stan.listy.filter(l => l.rodzaj === 'menu' && l.od <= doDnia && l.doDnia >= od && !wArchiwum(l, dzis));
 // Kolejność kafelków: trwająca, przyszłe, dodatkowe, minione od najnowszej
@@ -413,7 +428,7 @@ export function sprawdzStan(s) {
   const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);
   ok(Array.isArray(s.listy));
   for (const l of s.listy) {
-    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)));
+    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string'));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
     okLista(l);
   }

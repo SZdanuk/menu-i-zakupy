@@ -43,6 +43,8 @@ export function dolacz(stan, plik) {
     if (moj && moj.kcal === undefined && p.kcal) { moj.kcal = p.kcal; if (p.kcalSzacunek) moj.kcalSzacunek = true; }
     // źródło z pliku, także poprawione; zmienione w telefonie (wlasne) zostaje
     if (moj && p.zrodlo && !moj.zrodlo?.wlasne) moj.zrodlo = { ...p.zrodlo };
+    // dopisek z czasów, gdy źródło było w opisie
+    if (moj?.zrodlo) moj.opis = moj.opis.replace(/\n\nŹródło: okiemdietetyka\.pl[^\n]*$/, '');
   }
   stan.przepisy.push(...structuredClone(nowe));
   for (const p of plik.przepisy) znane.add(p.id);

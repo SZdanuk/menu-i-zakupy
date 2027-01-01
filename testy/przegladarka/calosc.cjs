@@ -31,9 +31,9 @@ await p.click('[data-zakladka=tydzien]');for(let i=0;i<5;i++)await p.click('#wie
 await p.click('[data-wyczysc]');await p.click('[data-tak]');assert(!/kawa/.test(await p.textContent('#srodek')));
 await p.click('[data-zakladka=przepisy]');
 await p.evaluate(()=>{navigator.canShare=undefined});await p.click('#ustawienia');await p.click('[data-kolor=morze]');await szer('ustawienia');await p.screenshot({path:D+'10.png',fullPage:true});const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-eksport]')]);await d.saveAs(D+'kopia.json');
-await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),61);
-await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),61);
-await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),73);
+await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),72);
+await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),72);
+await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),84);
 await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:360,height:700});await p.click('[data-zakladka=tydzien]');await szer('360');await p.screenshot({path:D+'8.png'});
 await p.click('[data-zakladka=przepisy]');await p.fill('#szukaj','okiem diet');assert.equal(await p.locator('.pozycja:visible').count(),31);await szer('zrodla');await p.screenshot({path:D+'13.png'});
 await p.click('[data-przepis=dorsz-z-cukinia]');assert.match(await p.textContent('#zrodlo'),/Okiem Dietetyka.*czwartek, obiad/);assert.match(await p.getAttribute('#zrodlo a','href'),/^https:\/\/okiemdietetyka/);await p.locator('#zrodlo').scrollIntoViewIfNeeded();await p.screenshot({path:D+'14.png'});

@@ -6,7 +6,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- W `dane/przepisy.json` jest 60 prawdziwych przepisów (12 z książki, 17 z domowego zeszytu, 31 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- W `dane/przepisy.json` jest 71 prawdziwych przepisów (12 z książki, 28 z domowego zeszytu, 31 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
@@ -95,6 +95,8 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 
 ## Czeka na użytkownika
 
+- **Zeszyt, rozmazane zdjęcia:** gofry, tarta z żurawiną i czekoladą, babeczki kokosowe i ciasteczka przez maszynkę czekają na potwierdzenie liczb, nie są jeszcze dodane.
+- **Zeszyt, braki:** babka nie ma sposobu przygotowania, szarpaniec i pierniczki z dżemem nie mają czasu i temperatury pieczenia.
 - **Tytuł książki:** 12 przepisów ma źródło „Książka”, tytułu i autora nie znamy. Po dopisaniu w pliku trafi na telefony.
 - **Tag `v1.0`** (pierwsza wersja działająca na serwerze, commit `47f871e`): sesja w chmurze nie może wysyłać tagów, zakłada go użytkownik na GitHubie.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.

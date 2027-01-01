@@ -186,10 +186,10 @@ test('źródło: ma je każdy prawdziwy przepis, dociera do wczytanych, zmienion
   for (const p of plik().przepisy) assert.equal(!!p.zrodlo?.nazwa, !p.przyklad, p.nazwa);
   const s = stan(), [a, b, c] = s.przepisy.filter(p => p.zrodlo), wzor = id => plik().przepisy.find(p => p.id === id).zrodlo;
   delete a.zrodlo; b.zrodlo = { nazwa: 'Od babci', wlasne: true }; c.zrodlo = { nazwa: 'Stara nazwa' };
-  a.opis = 'Mój opis';
+  a.opis = 'Mój opis'; b.opis = 'Gotuj.\n\nŹródło: okiemdietetyka.pl, „Dieta 2000 kcal” (Viola Urban).';
   L.dolacz(s, plik());
   assert.deepEqual(a.zrodlo, wzor(a.id)); assert.equal(a.opis, 'Mój opis');
-  assert.equal(b.zrodlo.nazwa, 'Od babci'); assert.deepEqual(c.zrodlo, wzor(c.id));
+  assert.equal(b.zrodlo.nazwa, 'Od babci'); assert.equal(b.opis, 'Gotuj.'); assert.deepEqual(c.zrodlo, wzor(c.id));
   const { przepis } = L.sprawdzPrzepis({ ...b, kcal: '', skladniki: b.skladniki.map(x => ({ produkt: x.produkt, ilosc: '' })) });
   assert.deepEqual(przepis.zrodlo, b.zrodlo);
   b.zrodlo = { nazwa: 'x', link: 'javascript:alert(1)' };

@@ -26,6 +26,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - `ikony.js`: emoji na liście zakupów, dobierane po nazwie (także dopisków), a gdy się nie uda, po dziale. Kolejność reguł ma znaczenie.
 - `notatniki.js`: rysunki kafelków z listami; kolory i układ w `styl.css` (`.notes`).
 - `dzwieki.js`: dźwięki tworzone w telefonie (Web Audio), bez nagrań. Mają być ciepłe i kuchenne: papier, ołówek, młynek do kawy, drewno, szklanka; bez „kosmicznych” pisków (życzenie użytkownika). W `app.js` gra je `zagraj(nazwa, zakupy)`, tylko po działaniu na tym telefonie, nie po zmianach drugiej osoby. Ukryte zestawy kolorów mają własne motywy (klucz = id zestawu); bez melodii z gier i filmów. Nowy ukryty zestaw musi mieć motyw.
+- `zdjecia.js` i `tla/`: zdjęcie w tle do każdego zestawu poza wysokim kontrastem (22 pliki, wszystkie z Wikimedia Commons, z autorem i licencją; część na CC BY i CC BY-SA, więc podpis w Ustawieniach musi zostać). Domyślnie wyłączone (wymaganie użytkownika), włącza się je w Ustawieniach przy kolorach, osobno na telefonie. Plik pobiera się dopiero po włączeniu i `sw.js` trzyma go w osobnym schowku `zdjecia`, więc inne zdjęcie musi mieć inną nazwę pliku. Napisy poza kartami dostają pełne tło w `styl.css` (`[data-zdjecie]`); pilnuje tego `testy/przegladarka/zdjecia.cjs`.
 - `kolory.js`: 20 zestawów po trzy kolory (nagłówek, akcent, tło dań); dwa ostatnie to wysoki kontrast dla słabowidzących (jasny i ciemny, niezależnie od trybu telefonu, style pod `data-kontrast`). Test pilnuje kontrastu i zgodności domyślnego zestawu ze `styl.css`. Id usuniętego zestawu dopisz do `DAWNE`. `UKRYTE` to niespodzianki: 7 dotknięć daty aktualizacji w Ustawieniach pokazuje na końcu listy Vice City i Gryffindor, kolejne 7 Epokę lodowcową i Papugi faliste, następne 7 chowa wszystkie. W Epoce lodowcowej pada śnieg na każdym ekranie i nad oknami (`#snieg`; znika przy włączonym w telefonie ograniczeniu ruchu). Vice City ma być stonowane (uwaga użytkownika).
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie. Przepisów z pliku nie da się usunąć w aplikacji, tylko ukryć (`zBazy`); usunięte przed tą zmianą nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
 - `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
@@ -88,7 +89,7 @@ Kalorie:
 
 Listy zakupów (osobne, nie dzielone tygodniami; wygląd według artefaktu `69374970-55b2-4995-8c45-ae4a9bbe1b74`):
 - Zakładka Zakupy pokazuje kafelki-notatniki (`notatniki.js`: gruba okładka, kartka w linie, dwa kółka, ołówek; ptaszek, gdy wszystko kupione), w Gryffindorze księgi czarów. Lista dodatkowa ma w każdym zestawie kolor starego, pożółkłego zeszytu.
-- „Lista z menu” ma daty i liczy się na bieżąco z menu, więc zmiana dania zmienia listę, a odhaczenia zostają. „Lista dodatkowa” nie ma dat, są na niej same dopiski. Bez własnej nazwy tytułem są daty albo „Lista dodatkowa”.
+- „Lista z menu” ma daty i liczy się na bieżąco z menu, więc zmiana dania zmienia listę, a odhaczenia zostają. „Lista dodatkowa” nie ma dat, są na niej same dopiski. Bez własnej nazwy tytułem listy z menu są daty, a dodatkowa dostaje przy zapisie nazwę „Lista zakupów” z datą i godziną.
 - Listy nie powstają same: „Nowa lista” w Zakupach (pierwsza i domyślna jest „Lista dodatkowa”, decyzja użytkownika), „Zrób listę zakupów” w Tygodniu (gdy jest lista na te dni, otwiera ją) albo okno wybranych dni. Po utworzeniu listy aplikacja zostaje przy kafelkach, a nowy ma znacznik „NEW” (osobno na telefonie, klucz `menu-i-zakupy-nowe-listy`), który znika po wejściu do listy. Gdy dni są już na innej liście, aplikacja ostrzega. Daty i nazwę zmienia ołówek w nagłówku listy, tam też jest usuwanie.
 - Trwająca lista liczy się od dziś, miniona w całości. Archiwum: miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie (`zmiana`); „Przywróć” liczy miesiąc od nowa. Archiwum jest wyliczane, nic się nie przenosi; wyjątkiem jest lista odłożona ręcznie (pole `archiwum`).
 - Przytrzymanie listy (0,5 s, także prawy przycisk myszy) otwiera menu przy kafelku: „Wyślij”, „Zmień kolor”, „Przenieś do archiwum”, „Usuń listę” (pyta). W archiwum zamiast koloru i przenoszenia jest „Przywróć z archiwum”. „Wyślij” (`tekstListy` w `logika.js`) robi plik txt: do kupienia według działów, na dole kupione; ikonki zależą od ustawienia ikonek. Kolor jest wspólny dla obu telefonów i zmienia tylko okładkę.
@@ -118,6 +119,10 @@ Wygląd „jak aplikacja”: niski nagłówek z samym tytułem i dolny pasek z i
 2. Wspólna baza dla dwóch telefonów, lista odhaczana na obu.
 3. Losowanie i reguły dni pracy oraz weekendu (działa; reguła czeka na potwierdzenie, patrz „Do ustalenia”).
 4. Opcjonalnie: gotowanie na dwa dni, ulubione dania.
+
+## Dźwięki: czekają na ocenę użytkownika
+
+Użytkownik uznał obecne, syntezowane dźwięki za kiepskie (wcześniej: „za kosmiczne”, mają się kojarzyć z kuchnią). Mają być domyślnie wyłączone. 1 stycznia 2027 dostał do odsłuchu prywatny artefakt „Paczka dźwięków” `1d492402-707e-48bd-9d28-18a8c660e622` z prawdziwymi nagraniami CC0 (58 sztuk, w stronie jako dane base64; pochodzą z paczek npm `game-sound-effects` 0.2.6 i `sfx-brain-kit` 1.0.1) i wkleja wybór w rozmowie. Potem trzeba zastąpić nimi `dzwieki.js`: pliki MP3 mają ok. 1-25 kB, dopisać je do listy w `narzedzia/wersja.js`, a źródła zapisać.
 
 ## Ustalone 1 stycznia 2027
 
@@ -160,7 +165,7 @@ Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z 
 9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis.
 10. Zakupy: informacja, do którego dania jest produkt (kupione na dole i licznik są zrobione).
 11. Cofanie losowania i kasowania.
-12. Zdjęcie w tle do każdego zestawu kolorów (życzenie użytkownika z 1 stycznia 2027): dopasowane kolorystycznie, włączane w Ustawieniach przy kolorach, osobno na telefonie. Zdjęcia trzeba znaleźć w internecie: tylko wolna licencja (repozytorium jest publiczne), z zapisanym źródłem i autorem, bez postaci i kadrów z filmów lub gier (Vice City, Gryffindor, Epoka lodowcowa: ogólne motywy, np. palmy o zachodzie, stary zamek, lodowiec). Muszą być lekkie (ok. 24 zestawy, działanie bez zasięgu), najlepiej pobierane dopiero po włączeniu. Tekst ma zostać czytelny (karty bez przezroczystości, przyciemnienie), a w zestawach z wysokim kontrastem bez zdjęcia. Strony ze zdjęciami mogą być zablokowane w sieci sesji; wtedy poproś użytkownika o dopuszczenie adresu.
+12. Zdjęcie w tle do każdego zestawu kolorów: zrobione.
 
 ## Praca z użytkownikiem
 

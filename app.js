@@ -2,12 +2,13 @@ import * as L from './logika.js';
 import * as K from './kolory.js';
 import { ikona } from './ikony.js';
 import { notatnik, OKLADKI } from './notatniki.js';
+import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,12 +25,20 @@ let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: fals
 let kolor = K.DOMYSLNY, sekret = 0, stukniecia = 0; // sekret: ile razy odkryto ukryte zestawy (0-2)
 try { const s = localStorage.getItem(KLUCZ_SEKRETU); sekret = s === 'tak' ? 1 : Math.min(K.POZIOMY_SEKRETU, +s || 0); } catch { }
 try { kolor = localStorage.getItem(KLUCZ_KOLORU) ?? kolor; } catch { }
+let zdjecie = false; // zdjęcie w tle, osobno na każdym telefonie; plik pobiera się dopiero po włączeniu
+try { zdjecie = localStorage.getItem(KLUCZ_ZDJECIA) === 'tak'; } catch { }
+function pokazZdjecie() {
+  const z = zdjecie && ZDJECIA[kolor], st = document.documentElement;
+  if (z) { st.style.setProperty('--zdjecie', `url("${new URL('tla/' + z.plik, document.baseURI).href}")`); st.dataset.zdjecie = ''; }
+  else { st.style.removeProperty('--zdjecie'); delete st.dataset.zdjecie; }
+}
 function pokoloruj(id) {
   kolor = K.ktory(id);
   document.documentElement.dataset.zestaw = kolor;
   document.documentElement.dataset.kontrast = K.wysokiKontrast(kolor);
   $('kolory').textContent = kolor === K.DOMYSLNY ? '' : K.css(kolor); // domyślny jest w styl.css
   document.querySelector('meta[name=theme-color]').content = K.glowny(kolor);
+  pokazZdjecie();
 }
 pokoloruj(kolor);
 
@@ -251,6 +260,11 @@ function opisListy(l) {
 }
 const stanChmuryHtml = () => konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : '';
 const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz aria-label="Wróć">${znak('wstecz')}</button>`;
+function opisZdjecia() {
+  const z = ZDJECIA[kolor];
+  if (!z) return '<p class="szary">W zestawach z wysokim kontrastem tło zostaje gładkie.</p>';
+  return zdjecie ? `<p class="szary" id="autor-zdjecia">Zdjęcie: <a href="${esc(z.strona)}" target="_blank" rel="noopener">${esc(z.tytul)}</a>, ${esc(z.autor)}, ${z.licencjaUrl ? `<a href="${esc(z.licencjaUrl)}" target="_blank" rel="noopener">${esc(z.licencja)}</a>` : esc(z.licencja)}, przycięte.</p>` : '';
+}
 function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length;
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + '<div class="rzad"><button class="glowny szeroki" id="nowa-lista" data-nowa-lista>Nowa lista</button></div>',
@@ -332,7 +346,7 @@ const WIDOKI = {
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       <div style="margin-top:24px">${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : zwijka('kopia', 'Kopia zapasowa', `<p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
       <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`)}
-      ${zwijka('kolory', 'Kolory', `<p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(K.naLiscie(sekret, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>`, K.nazwa(kolor))}</div>
+      ${zwijka('kolory', 'Kolory', `<p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="wybory" style="margin-bottom:10px"><label><input type="checkbox" id="zdjecie" ${zdjecie ? 'checked' : ''}>Zdjęcie w tle</label></div>${opisZdjecia()}<div class="kolory">${Object.entries(K.naLiscie(sekret, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>`, K.nazwa(kolor))}</div>
       <p class="szary" id="aktualizacja" style="margin-top:24px">Ostatnia aktualizacja aplikacji: ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`];
   },
 
@@ -705,7 +719,7 @@ const rodzajWOknie = () => document.querySelector('[name=rodzaj]:checked')?.valu
 function podpowiedzNazwe() {
   const menu = rodzajWOknie() === 'menu', od = $('z-od').value, doDnia = $('z-do').value;
   $('l-daty').hidden = !menu;
-  $('l-nazwa').placeholder = !menu ? 'Np. drogeria' : od && doDnia && od <= doDnia ? L.opisDni(od, doDnia) : '';
+  $('l-nazwa').placeholder = !menu ? nazwaZGodzina() : od && doDnia && od <= doDnia ? L.opisDni(od, doDnia) : '';
 }
 function utworzListe(dane) { const l = L.nowaLista(dane, dzis()); S.listy.push(l); pokazNowa(l.id); }
 function zrobListe(dane) { // ostrzega, gdy któryś z tych dni jest już na innej liście
@@ -714,8 +728,10 @@ function zrobListe(dane) { // ostrzega, gdy któryś z tych dni jest już na inn
   nowaDoZrobienia = dane;
   okno(`<h2>Te dni są już na liście</h2><p>Druga lista na te same dni może sprawić, że kupicie coś dwa razy.</p><div class="rzad">${jest.map(l => `<button class="glowny" data-otworz-liste="${l.id}">Otwórz: ${esc(L.nazwaListy(l))}</button>`).join('')}</div>`, '<button data-mimo-to>Utwórz mimo to</button><button data-zamknij>Anuluj</button>');
 }
+// Lista dodatkowa bez własnej nazwy dostaje datę i godzinę
+const nazwaZGodzina = () => 'Lista zakupów ' + new Date().toLocaleString('pl', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function zapiszListe() {
-  const rodzaj = rodzajWOknie(), nazwa = $('l-nazwa').value.trim(), l = S.listy.find(x => x.id === zmienianaLista);
+  const rodzaj = rodzajWOknie(), nazwa = $('l-nazwa').value.trim() || (rodzaj === 'menu' ? '' : nazwaZGodzina()), l = S.listy.find(x => x.id === zmienianaLista);
   if (rodzaj === 'menu') {
     daty = { od: $('z-od').value, doDnia: $('z-do').value };
     const te = l && l.od === daty.od && l.doDnia === daty.doDnia, blad = L.sprawdzZakres(daty.od, daty.doDnia) || (!te && daty.doDnia < dzis() ? 'Te dni już minęły.' : '');
@@ -841,6 +857,7 @@ document.addEventListener('change', e => {
   }
   else if (t.id === 'imie') nadaj(true);
   else if (t.id === 'ikonki') { ikonki = t.checked; try { localStorage.setItem(KLUCZ_IKONEK, ikonki ? 'tak' : 'nie'); } catch { } }
+  else if (t.id === 'zdjecie') { zdjecie = t.checked; try { localStorage.setItem(KLUCZ_ZDJECIA, zdjecie ? 'tak' : 'nie'); } catch { } pokazZdjecie(); rysuj('zdjecie'); }
   else if (t.id === 'wysylanie') { wysylanie = t.checked; try { localStorage.setItem(KLUCZ_WYSYLANIA, wysylanie ? 'tak' : 'nie'); } catch { } }
   else if (t.id === 'dodawanie') { dodawanie = t.checked; try { localStorage.setItem(KLUCZ_DODAWANIA, dodawanie ? 'tak' : 'nie'); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }

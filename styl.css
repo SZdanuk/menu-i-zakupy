@@ -230,6 +230,11 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 @media(prefers-reduced-motion:reduce){[data-zestaw=epoka-lodowcowa] #snieg{display:none}}
 [data-zestaw=papugi-faliste] header{background:repeating-radial-gradient(circle at 50% -60px,transparent 0 9px,#0000001c 9px 12px) #3a7a12;border-bottom:3px solid #ffe84a}
 [data-zestaw=papugi-faliste] h1::after{content:'🦜';margin-left:10px;font-size:20px}
+/* zdjęcie w tle: przykryte kolorem ekranu, a napisy leżące poza kartami mają pod sobą pełny kolor */
+[data-zdjecie] body::before{content:'';position:fixed;z-index:-1;top:0;left:0;right:0;height:100lvh;background:linear-gradient(color-mix(in srgb,var(--ekran) 22%,transparent),color-mix(in srgb,var(--ekran) 22%,transparent)),var(--zdjecie) center/cover no-repeat}
+[data-zdjecie] #srodek :is(h2,h3,p:not(:empty),.licznik b,.stan b,.daty b):not(:is(.karta,.dzien,.notes,#formularz) *){width:fit-content;max-width:100%;padding:3px 10px;border-radius:10px;background:var(--ekran)}
+[data-zdjecie] #srodek #formularz{margin-top:12px;padding:4px 14px 16px;border-radius:16px;background:var(--ekran)}
+[data-zdjecie] #srodek .pusto{margin:20px auto}
 /* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:16px}

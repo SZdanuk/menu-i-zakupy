@@ -31,6 +31,8 @@ button:active{opacity:.7}
 .ustaw{position:absolute;top:0;right:-8px}
 header button{background:transparent;border-color:#ffffff90}
 header .ustaw{border:0}
+.anuluj{position:absolute;top:0;right:0}
+#gora h1:has(~.anuluj){padding-right:100px}
 #narzedzia .rzad{margin-top:10px}
 #narzedzia p{margin-top:6px}
 .rzad.chipy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
@@ -136,6 +138,21 @@ dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
 dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
+/* zwijane części i wiersze w Ustawieniach */
+.zwijka{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;border:0;background:none;text-align:left}
+.zwijka>span:first-child{flex:1}
+.zwijka svg{flex:none;color:var(--szary);transition:transform .15s}
+.zwijka[data-rozwin][aria-expanded=false] svg{transform:rotate(90deg)}
+.zwijka[aria-expanded=true] svg{transform:rotate(-90deg)}
+.zwijana .tresc{padding-bottom:14px}
+.tresc h3{margin:16px 0 2px;font-size:16px}
+.tresc h3:first-child{margin-top:0}
+.tresc .wybory{margin-top:8px}
+.szukanie{display:flex;gap:8px;margin-top:10px}
+.szukanie .szukaj{flex:1;margin:0}
+.szukanie button{flex:none}
+#zrodla{margin-top:10px}
+.stan{justify-content:space-between;margin-top:14px}
 /* ukryte zestawy */
 #aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}
 [data-zestaw=vice-city] header{background:linear-gradient(100deg,#55296f,#9c2c6c)}
@@ -162,7 +179,7 @@ dialog .rzad{margin-top:16px}
 /* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:16px}
-:root:is([data-kontrast=light],[data-kontrast=dark]) :is(nav button,.ustaw,.pozycja,.posilek .kw,.zakup>.kw){border-color:transparent}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(nav button,.ustaw,.zwijka,.pozycja,.posilek .kw,.zakup>.kw){border-color:transparent}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.pozycja,.zakup,.wpis){border-bottom:2px solid var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.zakup .pozycja,.karta>:last-child){border-bottom:0}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szczegoly,dialog){border:2px solid var(--linia)}

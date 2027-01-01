@@ -10,7 +10,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, a na propozycję uzupełnienia odpowiedział 1 stycznia 2027 „nie teraz”.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia, w tej kolejności: osoby i cele kcal (lista produktów jest pod przyciskami losowania), działanie przycisków losowania i osobno kasowania dań (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), ikonki na liście zakupów (domyślnie włączone, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
+- Ustawienia, w tej kolejności: osoby i cele kcal, lista produktów, zwinięte „Przyciski i ikonki” (działanie przycisków losowania i osobno kasowania dań: od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; pokazanie przycisku „Dodaj przepis”, domyślnie ukryty; ikonki na liście zakupów, domyślnie włączone; wszystko osobno na telefonie), wspólna baza, zwinięta kopia zapasowa, a zwinięte kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -88,15 +88,17 @@ Lista zakupów:
 3. Pomiń produkty usunięte ręcznie z listy w tym tygodniu (można je przywrócić).
 4. Pogrupuj według działów.
 
+Kupione produkty i dopiski schodzą na dół do zwiniętej grupy „Kupione”, a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
+
 Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień. Bieżący tydzień i zakres liczą się od dziś, miniony tydzień widać w całości.
 
-Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
+Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle pod przyciskiem „Filtry”, działa razem z filtrem posiłku.
 
 Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, „Dodaj nowy” (z wpisaną nazwą) i „Anuluj” są nad listą i pod nią, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
 
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 
-Wygląd „jak aplikacja”: niski nagłówek z samym tytułem i dolny pasek z ikonami stoją w miejscu, treść jest w kartach (`.karta`), okna wysuwają się od dołu, a okna z szukaniem stoją u góry (klawiatura). Dotknięcie obok okna działa jak „Anuluj”. Produkty otwiera się z Przepisów i z Ustawień, a edytuje także z okna wyboru składnika.
+Wygląd „jak aplikacja”: niski nagłówek z samym tytułem i dolny pasek z ikonami stoją w miejscu, treść jest w kartach (`.karta`), okna wysuwają się od dołu, a okna z szukaniem stoją u góry (klawiatura). Dotknięcie obok okna działa jak „Anuluj”. Formularz przepisu ma „Anuluj” także w nagłówku, a o porzucenie zmian pyta tylko, gdy coś zmieniono. Listę produktów otwiera się z Ustawień, a edytuje także z okna wyboru składnika.
 
 ## Etapy
 
@@ -144,7 +146,7 @@ Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z 
 7. Mniej powtórek z poprzedniego tygodnia (wracało ok. 7 z 21 dań).
 8. Przekąska lub deser jako czwarty posiłek.
 9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis.
-10. Zakupy: kupione na dół, licznik „zostało 12”, informacja, do którego dania jest produkt.
+10. Zakupy: informacja, do którego dania jest produkt (kupione na dole i licznik są zrobione).
 11. Cofanie losowania i kasowania oraz przenoszenie niekupionych dopisków na następny tydzień.
 
 ## Praca z użytkownikiem

@@ -27,9 +27,9 @@ const szukanie=async()=>{
 const p=await tel(),ile=()=>p.locator('#srodek .pozycja:visible').count(),szukaj=async f=>{await p.fill('#szukaj',f);return ile()};
 await p.click('[data-zakladka=przepisy]');const wszystkie=await ile();
 for(const f of ['dynia','dynią','losos','Łosoś','marchewka','ciecierzyca','tunczyk'])assert(await szukaj(f)>1,f);assert.equal(await szukaj('dynia'),await szukaj('dynią'));assert(await szukaj('makaron szpinak')>=1);assert.equal(await szukaj('qwerty'),0);assert(await p.isVisible('#brak'));await p.fill('#szukaj','');
-await p.selectOption('#zrodla','Zeszyt');const zeszyt=await ile();assert(zeszyt>10&&zeszyt<wszystkie);assert.match(await p.textContent('#zrodla option:checked'),new RegExp(`\\(${zeszyt}\\)`));
+assert(!await p.isVisible('#zrodla'));await p.click('#filtry');await p.selectOption('#zrodla','Zeszyt');const zeszyt=await ile();assert(zeszyt>10&&zeszyt<wszystkie);assert.match(await p.textContent('#zrodla option:checked'),new RegExp(`\\(${zeszyt}\\)`));
 await p.click('[data-filtr=s]');const sn=await ile();assert(sn>0&&sn<zeszyt);assert.equal(await p.inputValue('#zrodla'),'Zeszyt');await p.fill('#szukaj','szpinak');const razem=await ile();assert(razem>0&&razem<sn);await p.screenshot({path:D+'n2.png'});
-await p.selectOption('#zrodla','');await p.fill('#szukaj','');await p.click('[data-filtr=""]');
+await p.click('#filtry');assert(!await p.isVisible('#zrodla'));await p.fill('#szukaj','');await p.click('[data-filtr=""]');
 await p.fill('#szukaj','zupy kremy');await p.click('[data-przepis=pelny]');const t=await p.textContent('#okno');
 for(const w of [/Krótki opis próbny/,/Kategoria.*Zupy, kremy/s,/1 godz\. 35 min \(przygotowanie 20 min, gotowanie 1 godz\. 15 min\)/,/180°C/,/białko 12,5 g, tłuszcze 8 g, węglowodany 30 g/,/wyliczone ze składników/,/Zamienniki: Zamiast boczku tofu/,/Alergeny/])assert.match(t,w);await p.screenshot({path:D+'n3.png'});
 // edycja nie gubi pól, a wpisane kalorie kasują stare makroskładniki
@@ -40,7 +40,7 @@ await p.setViewportSize({width:360,height:664});assert(await p.evaluate(()=>docu
 const aktualizacja=async()=>{
 const p=await tel(null,'allow');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);assert(!await p.isVisible('#nowa'),'pierwsze otwarcie to nie nowa wersja');
 const stan=()=>p.evaluate(()=>{const m=Object.fromEntries(JSON.parse(localStorage.getItem('menu-i-zakupy')).przepisy.map(p=>[p.id,p]));return{bigos:m.bigos.kcal,gyros:m.gyros.opis,nowy:!!m['test-nowy'],n:Object.keys(m).length}});
-await p.click('#ustawienia');await p.check('#dodawanie');await p.click('[data-zakladka=przepisy]');await p.fill('#szukaj','gyros');await p.click('[data-przepis=gyros]');await p.click('[data-zmien-przepis]');await p.fill('#e-opis','Po mojemu.');await p.click('#formularz .glowny');const przed=await stan();
+await p.click('#ustawienia');await p.evaluate(`document.querySelectorAll('[data-rozwin][aria-expanded=false]').forEach(b=>b.click())`);await p.check('#dodawanie');await p.click('[data-zakladka=przepisy]');await p.fill('#szukaj','gyros');await p.click('[data-przepis=gyros]');await p.click('[data-zmien-przepis]');await p.fill('#e-opis','Po mojemu.');await p.click('#formularz .glowny');const przed=await stan();
 plik(d=>{const s=JSON.parse(JSON.stringify(d)),x=id=>d.przepisy.find(p=>p.id===id);x('bigos').kcal=999;x('gyros').opis='Nowy opis z pliku';d.przepisy.push({...structuredClone(x('bigos')),id:'test-nowy',nazwa:'Test nowy'});fs.writeFileSync(K+'/stara.json',JSON.stringify(s))});
 cp.execSync(`node --input-type=module -e "import fs from 'node:fs';import * as B from './narzedzia/baza.js';const b=B.wczytaj();B.zapamietaj(b,JSON.parse(fs.readFileSync('stara.json')));B.zapisz(b)"`,{cwd:K});wersja();
 await p.reload();await p.waitForSelector('h1');await p.waitForSelector('#nowa:visible');await p.screenshot({path:D+'n4.png'});assert.equal((await stan()).nowy,false);

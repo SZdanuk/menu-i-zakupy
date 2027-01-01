@@ -41,6 +41,7 @@ const KONTRAST = {
   'kontrast-jasny': { tryb: 'light', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#000000', tlo: '#ffffff', ekran: '#ffffff', tekst: '#000000', jasny: '#ffffff', linia: '#000000', szary: '#000000', blad: '#a00000' },
   'kontrast-ciemny': { tryb: 'dark', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#ffe600', tlo: '#000000', ekran: '#000000', tekst: '#ffffff', jasny: '#000000', linia: '#ffffff', szary: '#ffffff', blad: '#ffb3a8' },
 };
+export const nazwa = id => WSZYSTKIE[ktory(id)][0];
 export const glowny = id => WSZYSTKIE[ktory(id)][1];
 export const wysokiKontrast = id => KONTRAST[id]?.tryb ?? '';
 export const DOMYSLNY = 'pomidor';

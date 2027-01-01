@@ -137,6 +137,10 @@ Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a59
 
 Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artefakt `0ef19016-a072-4d61-81ed-d3772f2b76c8`. Jak działa aplikacja i jak dodać własny przepis.
 
+## Listy zakupów jako kafelki (czeka na zatwierdzenie wizualizacji)
+
+Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (4 ekrany).
+
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 
 Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.

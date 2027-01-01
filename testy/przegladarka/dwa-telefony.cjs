@@ -37,5 +37,8 @@ console.log('4 zmiany offline z obu połączone');
 // usunięcie przepisu
 await tab(B,'przepisy');await B.click('[data-przepis=omlet]');await B.click('[data-usun-przepis]');await B.click('[data-tak]');await tab(A2,'przepisy');await A2.waitForFunction(()=>!document.querySelector('[data-przepis=omlet]'));
 await stan(B,'aktualna').catch(()=>{});await A2.reload();await A2.waitForSelector('.dzien');await A2.waitForTimeout(1500);await tab(A2,'przepisy');assert.equal(await A2.locator('[data-przepis=omlet]').count(),0);console.log('5 usunięty przepis nie wraca');
+// ukrycie przepisu działa na obu telefonach i daje się cofnąć
+await B.click('[data-przepis=dorsz-z-cukinia]');await B.click('#okno [data-ukryj]');await A2.waitForFunction(()=>!document.querySelector('#srodek [data-przepis=dorsz-z-cukinia]')&&/ukryty przepis/.test(document.getElementById('obecnosc').textContent));
+await A2.click('#ukryte');await A2.click('[data-odkryj=dorsz-z-cukinia]');await B.waitForSelector('#srodek [data-przepis=dorsz-z-cukinia]');console.log('6 ukrywanie na obu telefonach');
 await A2.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/11.png'});
 assert.deepEqual(err,[]);console.log('SYNC OK');await b.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

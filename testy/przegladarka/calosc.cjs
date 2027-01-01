@@ -11,7 +11,7 @@ await p.click('[data-zakladka=przepisy]');await p.screenshot({path:D+'3.png'});a
 await p.click('#formularz .glowny');assert.match(await p.textContent('#bledy'),/nazwę/);
 await p.fill('#e-nazwa','Zupa <b>koperkowa</b>');await p.check('[name=posilek][value=o]');
 await p.click('#sp0');assert.equal(await p.evaluate(()=>document.activeElement.id),'szukaj-skladnik');const wyniki=()=>p.locator('[data-wez-produkt]');
-assert(await wyniki().count()>100);await p.fill('#szukaj-skladnik','ziemn');assert.match(await wyniki().first().textContent(),/^Ziemniaki/);await p.screenshot({path:D+'4a.png'});await p.fill('#szukaj-skladnik','');await p.evaluate(()=>document.getElementById('okno').scrollTop=400);await p.screenshot({path:D+'4b.png'});
+assert(await wyniki().count()>100);assert.equal(await p.locator('#okno [data-nowy-produkt]').count(),2);assert.equal(await p.locator('#okno [data-zamknij]').count(),2);await p.screenshot({path:D+'4c.png'});await p.fill('#szukaj-skladnik','ziemn');assert.match(await wyniki().first().textContent(),/^Ziemniaki/);await p.screenshot({path:D+'4a.png'});await p.fill('#szukaj-skladnik','');await p.evaluate(()=>document.getElementById('okno').scrollTop=400);await p.screenshot({path:D+'4b.png'});
 await p.fill('#szukaj-skladnik','Koperek <i>');assert.equal(await wyniki().count(),0);await p.click('[data-nowy-produkt]');assert.equal(await p.inputValue('#p-nazwa'),'Koperek <i>');await p.fill('#p-nazwa','Koperek');await p.selectOption('#p-jednostka','szt.');await p.screenshot({path:D+'4.png'});await p.click('[form=produkt]');
 assert.match(await p.textContent('#sp0'),/Koperek/);assert.equal(await p.evaluate(()=>document.activeElement.id),'si0');await p.fill('#si0','1,5');
 await p.click('#e-dodaj');await p.fill('#szukaj-skladnik','ziemniaki');await p.click('[data-wez-produkt=ziemniaki]');assert.match(await p.textContent('#sp1'),/Ziemniaki/);await p.fill('#si1','500');await p.fill('#e-opis','Ugotuj.\nPodaj.');await szer('edycja');
@@ -40,5 +40,13 @@ await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:360,he
 await p.click('[data-zakladka=przepisy]');await p.fill('#szukaj','okiem diet');assert.equal(await p.locator('.pozycja:visible').count(),50);await szer('zrodla');await p.screenshot({path:D+'13.png'});
 await p.click('[data-przepis=dorsz-z-cukinia]');assert.match(await p.textContent('#zrodlo'),/Okiem Dietetyka.*czwartek, obiad/);assert.match(await p.getAttribute('#zrodlo a','href'),/^https:\/\/okiemdietetyka/);await p.locator('#zrodlo').scrollIntoViewIfNeeded();await p.screenshot({path:D+'14.png'});
 await p.click('[data-zmien-przepis]');await p.fill('#e-zrodlo','Od babci');await p.click('#formularz .glowny');await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.match(await p.textContent('[data-przepis=dorsz-z-cukinia]'),/Od babci/);
-await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});console.log('OK, błędy:',err);await b.close();
+await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});
+// ukrywanie: przepisu z bazy nie da się usunąć, własny tak
+const jest=id=>p.locator(`#srodek [data-przepis^="${id}"]`).count();
+assert.equal(await p.locator('[data-usun-przepis]').count(),0);await p.click('#okno [data-ukryj]');assert.equal(await jest('papryki-meksykanskie'),0);assert.match(await p.textContent('#dymek'),/ukryty/);
+await p.click('[data-przepis^="zupa-b-koperkowa"]');await p.screenshot({path:D+'15.png'});assert.equal(await p.locator('[data-usun-przepis]').count(),1);await p.click('#okno [data-ukryj]');assert.equal(await jest('zupa-b'),0);
+await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await jest('papryki-meksykanskie'),0);
+await p.click('#ukryte');assert.equal(await p.locator('#okno .zakup').count(),2);await p.screenshot({path:D+'16.png'});await szer('ukryte');await p.click('[data-odkryj=papryki-meksykanskie]');assert.equal(await p.locator('#okno .zakup').count(),1);assert.equal(await jest('papryki-meksykanskie'),1);
+await p.click('#okno [data-przepis^="zupa-b"]');await p.click('[data-usun-przepis]');await p.click('[data-tak]');assert.equal(await p.locator('#ukryte').count(),0);assert.equal(await jest('zupa-b'),0);
+console.log('OK, błędy:',err);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

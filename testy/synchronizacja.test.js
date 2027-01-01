@@ -97,3 +97,13 @@ test('podgląd: kto edytuje, ostatnie zmiany, dopiski przy posiłkach', () => {
   let z = []; for (let i = 0; i < 15; i++) z = dopiszZmiane(z, { t: i, o: 'o' + i, g: [] }); assert.equal(z.length, 10); assert.equal(dopiszZmiane(z, { t: 99, o: 'o14', g: [] }).length, 10);
   assert.deepEqual(zDokumentow(dok), L.nowyStan());
 });
+
+test('ukryte przepisy: osobny mały dokument, brak go w starszych danych nic nie psuje', () => {
+  const s = stan(), id = 'dorsz-z-cukinia', k = structuredClone(s); L.ukryj(k, id);
+  const a = naDokumenty(s), b = naDokumenty(k), r = roznice(a, b);
+  assert.deepEqual(r, [{ id: 'ukryte', rodzaj: 'pola', dane: { lista: { [id]: true } } }]);
+  assert.match(opiszZmiany(r, a, b).o, /^ukryty przepis „/); assert.match(opiszZmiany(roznice(b, a), b, a).o, /^przywrócony przepis „/);
+  assert.deepEqual(zDokumentow(b).ukryte, [id]); assert.deepEqual(polacz(k, s).ukryte, [id]);
+  const stara = { ...a }; delete stara.ukryte;
+  assert.deepEqual(roznice(stara, a), []); assert.deepEqual(zDokumentow(stara).ukryte, []);
+});

@@ -23,7 +23,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
-- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
+- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie. Przepisów z pliku nie da się usunąć w aplikacji, tylko ukryć (`zBazy`); usunięte przed tą zmianą nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
 - `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
 - `narzedzia/baza.js`: odczyt i zapis `przepisy.json` w stałym układzie (jeden przepis w wierszu) oraz odciski.
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). To samo polecenie wpisuje czas do `aktualizacja.js` (widać go w Ustawieniach). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
@@ -54,6 +54,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek), źródło (`zrodlo`: nazwa, opcjonalnie miejsce i link https; `wlasne: true` = zmienione w telefonie). Każdy nowy prawdziwy przepis w pliku musi mieć źródło (pilnuje tego test). Pola dodatkowe, bez formularza, zostają przy edycji: `krotkiOpis`, `kategoria` i `podkategoria`, `czas` (minuty: `razem`, `przygotowanie`, `gotowanie`), `temperatura` pieczenia, `zamienniki`, `makro` (gramy na porcję: `bialko`, `tluszcze`, `weglowodany`), `wartosci` (skąd kalorie i makro: `strona`, `przeliczone` ze 100 g, `wyliczone` ze składników). Trudność to `poziom`.
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
+- Ukryte przepisy: `ukryte` (lista id, wspólna dla obu telefonów, dokument `ukryte`). Ukryty przepis nie jest na liście, w wyborze dania ani w losowaniu, ale zostaje w ułożonym już menu. Przepis z pliku można tylko ukryć, dodany w aplikacji ukryć albo usunąć; przykładowe da się usunąć.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
 - Kupiony produkt: zapisana jest ilość z chwili odhaczenia. Gdy potrzeba więcej, produkt wraca na listę.
 
@@ -84,7 +85,7 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 
 Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
 
-Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, na końcu „Dodaj nowy” z wpisaną nazwą, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
+Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, „Dodaj nowy” (z wpisaną nazwą) i „Anuluj” są nad listą i pod nią, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
 
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 

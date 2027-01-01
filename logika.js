@@ -28,7 +28,7 @@ const DNI_TYGODNIA = [0, 1, 2, 3, 4, 5, 6];
 export const dniOd = (tydzien, dzis) => DNI_TYGODNIA.filter(i => przesun(tydzien, i) >= dzis);
 
 // ---- Stan ----
-export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], osoby: [], zakres: null });
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], osoby: [], zakres: null });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
   dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, pusty: false, s: null, o: null, k: null })),
@@ -92,8 +92,15 @@ export function dolacz(stan, plik) {
   return nowe.length;
 }
 
+// Przepisów z pliku nie da się usunąć, można je tylko ukryć. Dodane w telefonie mają id z losową końcówką i nie ma ich w „znane”.
+export const zBazy = (stan, p) => !p.przyklad && stan.znane.includes(p.id);
+// Ukryty przepis znika z listy, wyboru dania i losowania. W ułożonym już menu i na liście zakupów zostaje.
+export const widoczne = stan => { const u = new Set(stan.ukryte); return stan.przepisy.filter(p => !u.has(p.id)); };
+export const ukryte = stan => { const u = new Set(stan.ukryte); return stan.przepisy.filter(p => u.has(p.id)); };
+export function ukryj(stan, id, tak = true) { stan.ukryte = stan.ukryte.filter(x => x !== id); if (tak) stan.ukryte.push(id); }
 export function usunPrzepisy(stan, ids) {
-  const usun = new Set(ids);
+  const usun = new Set(ids.filter(id => { const p = znajdz(stan, id); return p && !zBazy(stan, p); }));
+  stan.ukryte = stan.ukryte.filter(id => !usun.has(id));
   stan.przepisy = stan.przepisy.filter(p => !usun.has(p.id));
   stan.znane = [...new Set([...stan.znane, ...usun])]; // usunięte nie wracają z pliku ani z drugiego telefonu
   for (const t of Object.values(stan.tygodnie))
@@ -159,7 +166,7 @@ export function sprawdzZakres(od, doDnia) {
 export function losujZakres(stan, od, doDnia, los = Math.random) {
   for (let t = poniedzialek(od); t <= doDnia; t = przesun(t, 7)) {
     const ktore = dniOd(t, od).filter(i => przesun(t, i) <= doDnia);
-    losujTydzien(stan.przepisy, stan.tygodnie[t] ??= nowyTydzien(), los, ktore);
+    losujTydzien(widoczne(stan), stan.tygodnie[t] ??= nowyTydzien(), los, ktore);
   }
 }
 
@@ -311,6 +318,8 @@ export function sprawdzStan(s) {
   ok(Array.isArray(s.osoby) && s.osoby.every(o => typeof o?.id === 'string' && typeof o.nazwa === 'string' && (o.kcal === null || (Number.isFinite(o.kcal) && o.kcal > 0))));
   ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');
   const okLista = l => ok(l.kupione && typeof l.kupione === 'object' && Array.isArray(l.dopisane) && l.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string') && Array.isArray(l.usuniete) && l.usuniete.every(id => typeof id === 'string'));
+  s.ukryte ??= []; // dane sprzed wprowadzenia ukrywania
+  ok(Array.isArray(s.ukryte) && s.ukryte.every(id => typeof id === 'string'));
   s.zakres ??= null;
   if (s.zakres) { ok(!sprawdzZakres(String(s.zakres.od), String(s.zakres.doDnia))); okLista(s.zakres); }
   for (const [data, t] of Object.entries(s.tygodnie)) {

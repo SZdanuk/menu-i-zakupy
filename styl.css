@@ -80,6 +80,8 @@ label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)
 .zakup .pozycja{border:0;flex:1}
 .zakup>button{flex:none;color:var(--szary);border:0;background:transparent}
 .zakup>span{flex:1}
+.zakup>.pozycja{color:inherit}
+.zakup>.przywroc{border:1px solid var(--linia);color:inherit}
 .pusto{padding:28px 0;text-align:center}
 #dopisz{display:flex;gap:8px;margin-top:16px}
 #dopisz button{flex:none}

@@ -44,6 +44,7 @@ export function naDokumenty(stan) {
     ...naMape(stan.przepisy, p => ['przepis:' + p.id, structuredClone(p)]),
     ...naMape(Object.entries(stan.tygodnie), ([d, t]) => ['tydzien:' + d, tydzienNaDok(t)]),
     znane: { lista: naMape(stan.znane, id => [id, true]) },
+    ukryte: { lista: naMape(stan.ukryte, id => [id, true]) },
     ...(stan.zakres ? { zakres: { od: stan.zakres.od, doDnia: stan.zakres.doDnia, ...listaNaDok(stan.zakres) } } : {}),
     osoby: { lista: naMape(stan.osoby, o => [o.id, { nazwa: o.nazwa, kcal: o.kcal }]) },
   };
@@ -53,6 +54,7 @@ export function zDokumentow(dok) {
   for (const [klucz, v] of Object.entries(dok)) {
     const i = klucz.indexOf(':'), id = klucz.slice(i + 1);
     if (klucz === 'znane') s.znane = Object.keys(v.lista ?? {});
+    else if (klucz === 'ukryte') s.ukryte = Object.keys(v.lista ?? {});
     else if (klucz === 'zakres') s.zakres = v.od && v.doDnia ? { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) } : null;
     else if (klucz === 'osoby') s.osoby = Object.entries(v.lista ?? {}).filter(([, o]) => o.nazwa).map(([id, o]) => ({ id, nazwa: o.nazwa, kcal: o.kcal ?? null })).sort((a, b) => a.id < b.id ? -1 : 1);
     else if (klucz.startsWith('produkt:')) s.produkty[id] = { ...v };
@@ -84,7 +86,7 @@ export function roznice(stare, nowe) {
   for (const [id, n] of Object.entries(nowe)) {
     const tydzien = id.startsWith('tydzien:');
     // nowy zakres zapisujemy w całości, żeby nie odziedziczył resztek po usuniętym
-    if (id === 'znane' || id === 'osoby' || tydzien || (id === 'zakres' && stare[id])) {
+    if (id === 'znane' || id === 'ukryte' || id === 'osoby' || tydzien || (id === 'zakres' && stare[id])) {
       const dane = roznicaPol(stare[id] ?? (tydzien ? tydzienNaDok(nowyTydzien()) : {}), n);
       if (dane) zmiany.push({ id, rodzaj: 'pola', dane });
     } else if (!rowne(stare[id], n)) zmiany.push({ id, rodzaj: 'calosc', dane: n });
@@ -109,6 +111,7 @@ export function polacz(lokalny, wspolny) {
   s.zakres ??= structuredClone(lokalny.zakres);
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
+  s.ukryte = [...new Set([...s.ukryte, ...lokalny.ukryte])];
   return s;
 }
 
@@ -125,6 +128,7 @@ export const opisTygodnia = t => `${krotka(t)} – ${krotka(przesun(t, 6))}`;
 export function opiszZmiany(zmiany, stare, nowe) {
   const o = [], g = [], usunietePrzepisy = [], zmienionePrzepisy = [], produkty = [];
   const danie = s => !s ? 'bez dania' : nowe['przepis:' + s.slice(2)]?.nazwa ?? 'bez dania';
+  const grupa = (l, jeden, wiele) => { if (l.length) o.push(l.length === 1 ? `${jeden} „${l[0]}”` : `${wiele} (${l.length})`); };
   const zakupy = d => ['kupione', 'dopisane', 'usuniete'].some(k => d?.[k]);
   for (const z of zmiany) {
     const id = z.id.slice(z.id.indexOf(':') + 1);
@@ -136,11 +140,13 @@ export function opiszZmiany(zmiany, stare, nowe) {
       if ('porcje' in z.dane) o.push(`porcje: ${z.dane.porcje}`);
       if (zakupy(z.dane)) o.push('lista zakupów');
     } else if (z.id === 'zakres') o.push(z.rodzaj === 'pola' && zakupy(z.dane) ? 'lista zakupów' : 'dni na liście zakupów');
-    else if (z.id === 'osoby') o.push('osoby i kalorie');
+    else if (z.id === 'ukryte') {
+      const nazwy = tak => Object.entries(z.dane.lista).filter(([p, v]) => (v === true) === tak && nowe['przepis:' + p]).map(([p]) => nowe['przepis:' + p].nazwa);
+      grupa(nazwy(true), 'ukryty przepis', 'ukryte przepisy'); grupa(nazwy(false), 'przywrócony przepis', 'przywrócone przepisy');
+    } else if (z.id === 'osoby') o.push('osoby i kalorie');
     else if (z.id.startsWith('przepis:')) (z.rodzaj === 'usun' ? usunietePrzepisy : zmienionePrzepisy).push((nowe[z.id] ?? stare[z.id]).nazwa);
     else if (z.id.startsWith('produkt:')) produkty.push((nowe[z.id] ?? stare[z.id]).nazwa);
   }
-  const grupa = (l, jeden, wiele) => { if (l.length) o.push(l.length === 1 ? `${jeden} „${l[0]}”` : `${wiele} (${l.length})`); };
   grupa(zmienionePrzepisy, 'przepis', 'przepisy'); grupa(usunietePrzepisy, 'usunięty przepis', 'usunięte przepisy'); grupa(produkty, 'produkt', 'produkty');
   return o.length ? { o: [...new Set(o)].slice(0, 3).join('; '), g } : null;
 }

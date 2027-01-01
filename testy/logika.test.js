@@ -303,3 +303,19 @@ test('szukanie produktu: bez polskich znaków, najpierw nazwy zaczynające się 
   assert.equal(szukaj(' '), 'adbc');
   assert.equal(szukaj('xyz'), '');
 });
+
+test('przepisu z pliku nie da się usunąć, można go ukryć; własny i przykładowy da się usunąć', () => {
+  const s = stan(), id = 'dorsz-z-cukinia', t = s.tygodnie['2026-12-28'] = L.nowyTydzien();
+  t.dni[0].o = reczny(id); s.przepisy.push(przepis('moj-abc12', ['o']));
+  L.usunPrzepisy(s, [id, 'moj-abc12', 'omlet']);
+  assert.ok(L.znajdz(s, id)); assert.ok(!L.znajdz(s, 'moj-abc12')); assert.ok(!L.znajdz(s, 'omlet')); assert.equal(t.dni[0].o.przepis, id);
+  const widac = () => L.widoczne(s).some(p => p.id === id);
+  L.ukryj(s, id); L.ukryj(s, id);
+  assert.ok(!widac()); assert.deepEqual(s.ukryte, [id]); assert.ok(L.listaZakupow(s, t).length); // ułożone menu zostaje
+  for (const p of s.przepisy) if (p.id !== id && p.id !== 'schabowy') L.ukryj(s, p.id);
+  L.losujZakres(s, '2027-01-04', '2027-01-10');
+  assert.ok(s.tygodnie['2027-01-04'].dni.every(d => [null, 'schabowy'].includes(d.o?.przepis ?? null)));
+  L.dolacz(s, plik()); assert.ok(!widac()); // plik nie odkrywa
+  L.ukryj(s, id, false); assert.ok(widac());
+  const stare = stan(); delete stare.ukryte; assert.deepEqual(L.sprawdzStan(stare).ukryte, []);
+});

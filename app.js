@@ -215,7 +215,7 @@ const WIDOKI = {
   },
 
   przepisy() {
-    const wPosilku = S.przepisy.filter(p => !widok.filtr || p.posilki.includes(widok.filtr)), ile = {};
+    const ukryte = L.ukryte(S).length, wPosilku = L.widoczne(S).filter(p => !widok.filtr || p.posilki.includes(widok.filtr)), ile = {};
     for (const p of wPosilku) ile[zrodlo(p) || BEZ_ZRODLA] = (ile[zrodlo(p) || BEZ_ZRODLA] ?? 0) + 1;
     if (widok.zrodlo) ile[widok.zrodlo] ??= 0; // wybrane źródło zostaje na liście, także bez przepisów na ten posiłek
     const lista = poNazwie(wPosilku.filter(p => !widok.zrodlo || (zrodlo(p) || BEZ_ZRODLA) === widok.zrodlo)), przyklady = S.przepisy.filter(p => p.przyklad).length;
@@ -224,7 +224,7 @@ const WIDOKI = {
       <select id="zrodla" class="szukaj" aria-label="Źródło przepisów"><option value="">Wszystkie źródła (${wPosilku.length})</option>${Object.keys(ile).sort((a, b) => a.localeCompare(b, 'pl')).map(n => `<option value="${esc(n)}" ${n === widok.zrodlo ? 'selected' : ''}>${esc(n)} (${ile[n]})</option>`).join('')}</select>
       ${szukajka('szukaj', widok.fraza)}
       ${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}<p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
-      <div class="stopka">${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
+      <div class="stopka">${ukryte ? `<p class="szary">Ukryte przepisy: ${ukryte}. Nie są losowane.</p><div class="rzad" style="margin:10px 0 24px"><button id="ukryte" data-ukryte>Pokaż ukryte</button></div>` : ''}${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
   },
 
   zakupy() {
@@ -332,10 +332,13 @@ function oknoPrzepisu(p, dzien) {
   okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
     <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
-    `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button><button data-usun-przepis="${esc(p.id)}">Usuń</button>`);
+    `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
+}
+function oknoUkrytych() {
+  okno(`<h2>Ukryte przepisy</h2>${poNazwie(L.ukryte(S)).map(p => `<div class="zakup"><button class="pozycja" data-przepis="${esc(p.id)}"><span>${esc(p.nazwa)}</span></button><button class="przywroc" data-odkryj="${esc(p.id)}" data-z-listy aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}`);
 }
 function oknoWyboru(gdzie) {
-  const i = +gdzie[0], m = gdzie[1], t = tydzien(), p = L.znajdz(S, t.dni[i][m]?.przepis), lista = poNazwie(S.przepisy.filter(x => x.posilki.includes(m)));
+  const i = +gdzie[0], m = gdzie[1], t = tydzien(), p = L.znajdz(S, t.dni[i][m]?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m)));
   okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
     ${p ? `<div class="rzad"><button data-pokaz="${gdzie}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
     ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
@@ -343,18 +346,20 @@ function oknoWyboru(gdzie) {
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {
-  okno(`<h2 tabindex="-1" autofocus>Produkty</h2>${szukajka('szukaj-produkt', '', 'Szukaj produktu', 'Szukaj produktu')}${poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p }))).map(p => `<button class="pozycja" data-produkt="${esc(p.id)}" data-nazwa="${esc(L.bezOgonkow(p.nazwa).replace(/[^a-z0-9]+/g, ' '))}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')}`,
-    '<button class="glowny" data-produkt="">Dodaj produkt</button><button data-zamknij>Zamknij</button>');
+  const przyciski = '<button class="glowny" data-produkt="">Dodaj nowy produkt</button><button data-zamknij>Zamknij</button>'; // nad listą i pod nią
+  okno(`<h2 tabindex="-1" autofocus>Produkty</h2><div class="rzad">${przyciski}</div>${szukajka('szukaj-produkt', '', 'Szukaj produktu', 'Szukaj produktu')}${poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p }))).map(p => `<button class="pozycja" data-produkt="${esc(p.id)}" data-nazwa="${esc(L.bezOgonkow(p.nazwa).replace(/[^a-z0-9]+/g, ' '))}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')}`,
+    przyciski);
 }
 // Wybór składnika do przepisu. Numer równy długości listy oznacza nowy wiersz.
 function oknoSkladnika(i) {
-  okno(`<h2>Wybierz produkt</h2><input class="szukaj" id="szukaj-skladnik" type="search" enterkeyhint="done" autofocus aria-label="Szukaj produktu" placeholder="Wpisz nazwę produktu" autocomplete="off" autocorrect="off"><div id="znalezione" data-wiersz="${i}"></div>`, '<button data-zamknij>Anuluj</button>');
+  okno(`<h2>Wybierz produkt</h2><input class="szukaj" id="szukaj-skladnik" type="search" enterkeyhint="done" autofocus aria-label="Szukaj produktu" placeholder="Wpisz nazwę produktu" autocomplete="off" autocorrect="off"><div id="znalezione" data-wiersz="${i}"></div>`, '');
   znajdzSkladnik('');
 }
 function znajdzSkladnik(fraza) {
   const lista = L.szukajProduktow(S, fraza), nazwa = fraza.trim(), jest = lista.some(p => p.nazwa.toLowerCase() === nazwa.toLowerCase());
-  $('znalezione').innerHTML = lista.map(p => `<button class="pozycja" data-wez-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')
-    + (jest ? '' : `${lista.length ? '' : '<p class="szary" style="margin-top:16px">Nie ma takiego produktu.</p>'}<div class="rzad"><button data-nowy-produkt="${esc(nazwa)}">${nazwa ? `Dodaj nowy: ${esc(nazwa)}` : 'Dodaj nowy produkt'}</button></div>`);
+  const przyciski = `<div class="rzad"><button data-nowy-produkt="${jest ? '' : esc(nazwa)}">${nazwa && !jest ? `Dodaj nowy: ${esc(nazwa)}` : 'Dodaj nowy produkt'}</button><button data-zamknij>Anuluj</button></div>`; // nad listą i pod nią
+  const wiersze = lista.map(p => `<button class="pozycja" data-wez-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('');
+  $('znalezione').innerHTML = przyciski + (wiersze ? wiersze + przyciski : '<p class="szary" style="margin-top:16px">Nie ma takiego produktu.</p>');
   $('okno').scrollTop = 0;
 }
 function wstawSkladnik(i, produkt) {
@@ -441,6 +446,12 @@ const KLIK = {
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
   nowy() { edytuj(null); },
   zmienPrzepis(v) { $('okno').close(); const p = L.znajdz(S, v); if (p) edytuj(p); },
+  ukryj(v) { L.ukryj(S, v); $('okno').close(); zmien(); dymek('Przepis ukryty. Przywrócisz go na dole zakładki Przepisy.'); },
+  odkryj(v, e) {
+    L.ukryj(S, v, false); zmien(); dymek('Przepis przywrócony.');
+    if (e.target.closest('[data-z-listy]') && L.ukryte(S).length) oknoUkrytych(); else $('okno').close();
+  },
+  ukryte: oknoUkrytych,
   usunPrzepis(v) {
     if (!L.znajdz(S, v)) return $('okno').close();
     const n = L.ileRazyWPlanie(S, v);
@@ -499,9 +510,9 @@ const AKCJE = {
   losujTydzien: {
     przycisk: 'Losuj', sprawdz() { const sa = zostaloDni().length > 0; if (!sa) dymek('Ten tydzień już minął.'); return sa; },
     pytanie: () => `Wylosować dania ${zostaloDni().length < 7 ? 'od dziś do niedzieli' : 'na cały tydzień'}? Wybrane ręcznie i puste dni zostaną bez zmian.`,
-    zrob() { const dni = zostaloDni(); L.losujTydzien(S.przepisy, doZmiany(), Math.random, dni); zmien(); if (dni.length < 7) dymek('Wylosowane od dziś do niedzieli.'); },
+    zrob() { const dni = zostaloDni(); L.losujTydzien(L.widoczne(S), doZmiany(), Math.random, dni); zmien(); if (dni.length < 7) dymek('Wylosowane od dziś do niedzieli.'); },
   },
-  losuj: { przycisk: 'Losuj', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(S.przepisy, doZmiany(), +v[0], v[1]); zmien(); } },
+  losuj: { przycisk: 'Losuj', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1]); zmien(); } },
   losujDni: { przycisk: 'Losuj', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Wybrane ręcznie i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); pokazDni('tydzien'); } },
   wyczyscTydzien: { przycisk: 'Skasuj dania', pytanie: () => `Skasować wszystkie dania z tygodnia ${D.opisTygodnia(widok.tydzien)}, także wybrane ręcznie?${konto ? ' Znikną na obu telefonach.' : ''}`, zrob() { L.wyczyscTydzien(doZmiany()); zmien(); naGore(); dymek('Dania skasowane.'); } },
 };

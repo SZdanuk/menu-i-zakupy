@@ -72,6 +72,9 @@ Losowanie jednego posiłku:
 1. Weź przepisy pasujące do posiłku. W dzień pracy tylko poziom 1.
 2. Pomiń danie, które jest tam teraz, o ile zostaje inne.
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
+4. Omijaj dania z poprzedniego tygodnia, a z pozostałych wybierz takie, żeby dzień pasował do celów kcal (gdy żadne nie pasuje, jedno z pięciu najbliższych).
+
+Losowanie tygodnia i zakresu dobiera naraz wszystkie wolne posiłki dnia (`losujDzien` w `logika.js`, 80 prób, najniższy koszt: kcal poza celem, 300 za powtórkę w tygodniu, 100 za danie z poprzedniego tygodnia). „Pasuje” znaczy: porcje 0,7-1,5 wystarczają, żeby każda osoba z celem trafiła w swój cel. Bez celów działa samo unikanie powtórek. Cele i poprzedni tydzień podaje `wskazowki(stan, tydzień)`. Symulacja z 1 stycznia 2027 (bez kłódek): przy celach 2000 i 1600 poza celem jest 0% dni (wcześniej 58%), przy 2600 i 1500 40%, ale średnio tylko o 22 kcal na dzień (wcześniej 99% i 715 kcal).
 
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
 Chronione danie (`reczny: true` w planie) ma w Tygodniu kłódkę. Włącza ją wybór ręczny, a przełącza „Nie zmieniaj przy losowaniu” w oknie dania, także dla dań z losowania (decyzja użytkownika).
@@ -165,11 +168,11 @@ Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artef
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 
-Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.
+Numery z rozmowy z 1 stycznia 2027; punkty 1-4, 6 i 7 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.
 
 5. Krótsza lista zakupów: losowanie dobiera dania o wspólnych składnikach (ok. 79 produktów na tydzień, mogłoby być ok. 58, a ze śniadaniami i obiadami na dwa dni ok. 47).
-6. Losowanie pilnuje kalorii: przy celach 2000 i 1600 kcal nie pasowało ok. 60% dni, mogłoby ok. 3%. Zdarza się, że całym obiadem jest barszcz (80 kcal).
-7. Mniej powtórek z poprzedniego tygodnia (wracało ok. 7 z 21 dań).
+6. Losowanie pilnuje kalorii: zrobione.
+7. Mniej powtórek z poprzedniego tygodnia: zrobione.
 8. Przekąska lub deser jako czwarty posiłek.
 9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis: zrobione.
 10. Zakupy: informacja, do którego dania jest produkt (kupione na dole i licznik są zrobione).

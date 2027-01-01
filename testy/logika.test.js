@@ -63,6 +63,33 @@ test('najpierw bez powtórki w dniu, potem najrzadziej użyte', () => {
   L.losujPosilek(p, t, 0, 'k'); assert.equal(t.dni[0].k.przepis, 'c');
 });
 
+test('losowanie: cele kcal, dania z kłódką i poprzedni tydzień', () => {
+  const s = stan(), T = '2027-01-04';
+  s.osoby = [{ id: 'a', nazwa: 'A', kcal: 2000 }, { id: 'b', nazwa: 'B', kcal: 1600 }];
+  const ids = t => t.dni.flatMap(d => ['s', 'o', 'k'].map(m => d[m].przepis));
+  const pasuje = d => L.porcjeOsob(s, d).every(o => o.roznica === 0);
+  let ziarno = 1; const los = () => (ziarno = ziarno * 48271 % 2147483647) / 2147483647; // powtarzalne losowanie
+  for (let n = 0; n < 20; n++) {
+    s.tygodnie = {}; L.losujZakres(s, T, '2027-01-17', los);
+    const a = s.tygodnie[T], b = s.tygodnie['2027-01-11'];
+    for (const d of [...a.dni, ...b.dni]) assert.ok(pasuje(d));
+    assert.ok(ids(b).filter(id => ids(a).includes(id)).length <= 2);
+    // jedno danie: pasujące, jeśli jest takie wśród nieużytych w tygodniu
+    for (const m of ['s', 'o', 'k']) {
+      const uzyte = ids(a), d = a.dni[2], przed = d[m].przepis;
+      const jest = s.przepisy.some(p => p.posilki.includes(m) && p.poziom === 1 && !uzyte.includes(p.id) && pasuje({ ...d, [m]: { przepis: p.id } }));
+      L.losujPosilek(s.przepisy, a, 2, m, los, L.wskazowki(s, T));
+      assert.ok(pasuje(d) || !jest); assert.ok(!uzyte.includes(d[m].przepis)); assert.notEqual(d[m].przepis, przed);
+    }
+  }
+  // bardzo lekki obiad z kłódką: reszta dnia wyrównuje, a kłódka zostaje
+  const lekki = s.przepisy.filter(p => p.posilki.includes('o') && p.kcal).sort((x, y) => x.kcal - y.kcal)[0], t = L.nowyTydzien();
+  t.dni[6].o = reczny(lekki.id); L.losujTydzien(s.przepisy, t, los, [6], L.wskazowki(s, T));
+  assert.deepEqual(t.dni[6].o, reczny(lekki.id)); assert.ok(pasuje(t.dni[6]));
+  // własny przepis bez kalorii nadal bierze udział
+  assert.equal((t.dni[5].s = null, L.losujPosilek([przepis('x', ['s'])], t, 5, 's', Math.random, L.wskazowki(s, T)), t.dni[5].s.przepis), 'x');
+});
+
 test('lista: sumuje po produkcie i dopiero wtedy zaokrągla', () => {
   const s = L.nowyStan();
   s.produkty = { cebula: { nazwa: 'Cebula', jednostka: 'szt.', dzial: 'Warzywa i owoce', wDomu: false }, ser: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false }, sol: { nazwa: 'Sól', jednostka: 'g', dzial: 'Przyprawy', wDomu: true } };

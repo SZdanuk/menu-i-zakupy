@@ -148,9 +148,21 @@ export function alergeny(stan, p) {
 
 // ---- Losowanie ----
 // Pusty dzień: nic nie gotujemy. Dania zostają zapamiętane, ale nie liczą się nigdzie, dopóki dzień jest pusty.
-export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
+// Wskazówki do losowania: cele kcal osób, dania z poprzedniego tygodnia (Set) i wszystkie przepisy (także ukryte, bo mogą być w menu).
+export function wskazowki(stan, data) {
+  const dni = (stan.tygodnie[przesun(data, -7)]?.dni ?? []).filter(d => !d.pusty);
+  return { cele: stan.osoby.map(o => o.kcal).filter(Boolean), unikaj: new Set(dni.flatMap(d => Object.keys(POSILKI).map(m => d[m]?.przepis).filter(Boolean))), wszystkie: new Map(stan.przepisy.map(p => [p.id, p])) };
+}
+// O ile kcal dzień mija się z celami po przeliczeniu porcji. Niepełny dzień i danie bez kalorii niczego nie przesądzają.
+function pudlo(dania, cele = []) {
+  if (!cele.length || dania.length < Object.keys(POSILKI).length || dania.some(p => !p?.kcal)) return 0;
+  const suma = dania.reduce((n, p) => n + p.kcal, 0);
+  return cele.reduce((n, cel) => n + Math.abs(Math.round(cel - suma * porcjaNaCel(cel, suma))), 0);
+}
+const pulaNa = (przepisy, dzien, m) => przepisy.filter(p => p.posilki.includes(m) && (!dzien.praca || p.poziom === 1));
+export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random, { cele, unikaj, wszystkie } = {}) {
   const dzien = tydzien.dni[nr], teraz = dzien[m]?.przepis;
-  let pula = przepisy.filter(p => p.posilki.includes(m) && (!dzien.praca || p.poziom === 1));
+  let pula = pulaNa(przepisy, dzien, m);
   if (pula.length > 1) pula = pula.filter(p => p.id !== teraz);
   const wDniu = id => Object.keys(POSILKI).some(x => x !== m && dzien[x]?.przepis === id);
   const bezPowtorki = pula.filter(p => !wDniu(p.id));
@@ -158,13 +170,53 @@ export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
   const uzycia = id => tydzien.dni.reduce((n, d, i) => n + Object.keys(POSILKI).filter(x => !d.pusty && !(i === nr && x === m) && d[x]?.przepis === id).length, 0);
   const min = Math.min(...pula.map(p => uzycia(p.id)));
   pula = pula.filter(p => uzycia(p.id) === min);
+  const swieze = pula.filter(p => !unikaj?.has(p.id));
+  if (swieze.length) pula = swieze;
+  if (cele?.length) {
+    const reszta = Object.keys(POSILKI).filter(x => x !== m && dzien[x]?.przepis).map(x => wszystkie.get(dzien[x].przepis));
+    const ocenione = pula.map(p => [p, pudlo([...reszta, p], cele)]).sort((a, b) => a[1] - b[1]), trafione = ocenione.filter(x => !x[1]);
+    pula = (trafione.length ? trafione : ocenione.slice(0, 5)).map(x => x[0]); // gdy nic nie pasuje, pięć najbliższych
+  }
   const wybor = pula[Math.floor(los() * pula.length)];
   dzien[m] = wybor ? { przepis: wybor.id, reczny: false } : null;
 }
-export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = DNI_TYGODNIA) {
+// Losuje naraz wszystkie wolne posiłki dnia: próbuje różnych zestawów i zostawia najlepszy.
+// Koszt zestawu: kcal poza celem, 300 za każde użycie dania w tym tygodniu, 100 za danie z poprzedniego; dwa razy to samo jednego dnia to ostateczność.
+const PROBY = 80;
+function losujDzien(przepisy, tydzien, nr, los, { cele, unikaj, wszystkie }) {
+  const dzien = tydzien.dni[nr], uzycia = new Map();
+  tydzien.dni.forEach((d, i) => { if (i !== nr && !d.pusty) for (const m in POSILKI) if (d[m]?.przepis) uzycia.set(d[m].przepis, (uzycia.get(d[m].przepis) ?? 0) + 1); });
+  const stale = [], wolne = [];
+  for (const m in POSILKI) {
+    if (dzien[m]?.reczny) { if (dzien[m].przepis) stale.push(wszystkie?.get(dzien[m].przepis) ?? { id: dzien[m].przepis }); continue; }
+    const pula = pulaNa(przepisy, dzien, m);
+    dzien[m] = null;
+    if (pula.length) wolne.push([m, pula]);
+  }
+  if (!wolne.length) return;
+  const koszt = zestaw => {
+    const dania = [...stale, ...zestaw];
+    return pudlo(dania, cele) + (dania.length - new Set(dania.map(p => p.id)).size) * 1e5
+      + zestaw.reduce((n, p) => n + (uzycia.get(p.id) ?? 0) * 300 + (unikaj?.has(p.id) ? 100 : 0), 0);
+  };
+  const traf = lista => lista[Math.floor(los() * lista.length)];
+  let najlepszy, min = Infinity;
+  for (let i = 0; i < PROBY && min > 0; i++) {
+    let zestaw = wolne.map(([, pula]) => traf(pula));
+    // gdy zwykłe losowanie nie wystarcza, jedno z dań dobieramy do pozostałych
+    if (i >= PROBY / 2) {
+      const k = Math.floor(los() * wolne.length), warianty = wolne[k][1].map(p => zestaw.map((x, j) => j === k ? p : x)), koszty = warianty.map(koszt), dno = Math.min(...koszty);
+      zestaw = traf(warianty.filter((_, j) => koszty[j] === dno));
+    }
+    const k = koszt(zestaw);
+    if (k < min) { min = k; najlepszy = zestaw; }
+  }
+  wolne.forEach(([m], i) => { dzien[m] = { przepis: najlepszy[i].id, reczny: false }; });
+}
+export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = DNI_TYGODNIA, opcje = {}) {
   const numery = ktore.filter(i => !tydzien.dni[i].pusty);
   for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) tydzien.dni[i][m] = null;
-  for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los);
+  for (const i of numery) losujDzien(przepisy, tydzien, i, los, opcje);
 }
 // Kasuje wszystkie dania, także ręczne i zapamiętane w pustych dniach. Rodzaj dnia i lista zakupów zostają.
 export function wyczyscTydzien(tydzien) { for (const d of tydzien.dni) for (const m in POSILKI) d[m] = null; }
@@ -179,13 +231,14 @@ export function sprawdzZakres(od, doDnia) {
 export function losujZakres(stan, od, doDnia, los = Math.random) {
   for (let t = poniedzialek(od); t <= doDnia; t = przesun(t, 7)) {
     const ktore = dniOd(t, od).filter(i => przesun(t, i) <= doDnia);
-    losujTydzien(widoczne(stan), stan.tygodnie[t] ??= nowyTydzien(), los, ktore);
+    losujTydzien(widoczne(stan), stan.tygodnie[t] ??= nowyTydzien(), los, ktore, wskazowki(stan, t));
   }
 }
 
 // ---- Kalorie ----
 // Porcje przeliczamy tylko w tych granicach; resztę różnicy pokazujemy.
 export const MIN_PORCJA = 0.7, MAX_PORCJA = 1.5;
+const porcjaNaCel = (cel, suma) => Math.min(MAX_PORCJA, Math.max(MIN_PORCJA, cel / suma));
 // {suma: kcal na jedną zwykłą porcję, zaplanowane, bezKcal: nazwy dań, pelny: czy można przeliczać}
 export function kcalDnia(stan, dzien) {
   const dania = Object.keys(POSILKI).map(m => dzien[m]?.przepis && znajdz(stan, dzien[m].przepis)).filter(Boolean);
@@ -197,7 +250,7 @@ export function porcjeOsob(stan, dzien) {
   const { suma, pelny } = kcalDnia(stan, dzien);
   return stan.osoby.map(osoba => {
     if (!osoba.kcal || !pelny) return { osoba, porcja: 1, roznica: 0 };
-    const porcja = Math.min(MAX_PORCJA, Math.max(MIN_PORCJA, osoba.kcal / suma));
+    const porcja = porcjaNaCel(osoba.kcal, suma);
     return { osoba, porcja, roznica: Math.round(osoba.kcal - suma * porcja) || 0 };
   });
 }

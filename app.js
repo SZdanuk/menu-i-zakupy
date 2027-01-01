@@ -813,10 +813,10 @@ const AKCJE = {
   losujTydzien: {
     przycisk: 'Losuj', sprawdz() { const sa = zostaloDni().length > 0; if (!sa) dymek('Ten tydzień już minął.'); return sa; },
     pytanie: () => `Wylosować dania ${zostaloDni().length < 7 ? 'od dziś do niedzieli' : 'na cały tydzień'}? Dania z kłódką i puste dni zostaną bez zmian.`,
-    zrob() { const dni = zostaloDni(); L.losujTydzien(L.widoczne(S), doZmiany(), Math.random, dni); zmien(); },
+    zrob() { const dni = zostaloDni(); L.losujTydzien(L.widoczne(S), doZmiany(), Math.random, dni, L.wskazowki(S, widok.tydzien)); zmien(); },
     gotowe: () => zostaloDni().length < 7 ? 'Wylosowane od dziś do niedzieli.' : 'Dania wylosowane.',
   },
-  losuj: { przycisk: 'Losuj', gotowe: () => 'Danie wylosowane.', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1]); zmien(); } },
+  losuj: { przycisk: 'Losuj', gotowe: () => 'Danie wylosowane.', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1], Math.random, L.wskazowki(S, widok.tydzien)); zmien(); } },
   losujDni: { przycisk: 'Losuj', gotowe: () => 'Dania wylosowane.', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Dania z kłódką i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); widok.tydzien = L.poniedzialek(odDzis(daty.od)); $('okno').close(); zmien(); naGore(); } },
   // wolna pozycja: losowanie może ją wypełnić
   oproznij: { przycisk: 'Usuń danie', gotowe: () => 'Danie usunięte.', pytanie: v => `Usunąć danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); } },

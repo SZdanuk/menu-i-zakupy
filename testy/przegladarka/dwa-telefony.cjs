@@ -5,13 +5,13 @@ const tel=async n=>{const c=await b.newContext({...devices['iPhone 13'],serviceW
 const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(n+e.message));await p.goto('http://localhost:8124/');await p.waitForSelector('.dzien');await p.click('#dalej');return p};
 const tab=(p,z)=>p.click(`[data-zakladka=${z}]`);
 const login=async(p,u,h='haslo123')=>{await p.click('#ustawienia');await p.click('[data-logowanie]');await p.fill('#g-email',u+'@test.pl');await p.fill('#g-haslo',h);await p.click('#g-zaloguj')};
-const stan=(p,t)=>p.waitForFunction(t=>document.getElementById('chmura')?.textContent.includes(t),t);
+const stan=(p,t)=>p.waitForFunction(t=>document.getElementById('chmura')?.textContent.includes(t),t,{timeout:30000}); // pierwsze wysłanie całej bazy trwa kilkanaście sekund
 const A=await tel('A'),B=await tel('B');
 const dodaj=async(p,n)=>{await tab(p,'zakupy');await p.fill('#dopisek',n);await p.press('#dopisek','Enter')};
 // obcy
 const C=await tel('C');await login(C,'c','zle');await C.waitForFunction(()=>/hasło/.test(document.getElementById('g-blad').textContent));await C.fill('#g-haslo','haslo123');await C.click('#g-zaloguj');await stan(C,'nie ma dostępu');
 console.log('1 obce konto odrzucone');
-await A.click('#w0o');await A.click('[data-ustaw="0oschabowy"]');await dodaj(A,'kawa');await login(A,'a');await stan(A,'aktualna');
+await A.click('#w0o');await A.click('[data-ustaw="0oschabowy"]');await dodaj(A,'kawa');await login(A,'a');await stan(A,'Wysyłam');await stan(A,'aktualna');
 await B.click('#w1o');await B.click('[data-ustaw="1oplacki"]');await login(B,'b');await stan(B,'aktualna');await tab(B,'zakupy');await B.waitForSelector('text=kawa');
 assert.match(await B.textContent('#srodek'),/Schab/);console.log('2 drugi telefon dostał dane');
 // na żywo + wpisywany tekst

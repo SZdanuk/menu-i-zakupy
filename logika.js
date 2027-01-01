@@ -105,7 +105,9 @@ export const gdzieUzyty = (stan, produkt) => stan.przepisy.filter(p => p.skladni
 
 // ---- Szukanie ----
 export const bezOgonkow = t => t.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-export const tekstPrzepisu = (stan, p) => bezOgonkow([p.nazwa, p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa, p.kategoria, p.podkategoria, ...p.skladniki.map(s => produkt(stan, s.produkt).nazwa)].filter(Boolean).join(' ')).replace(/[^a-z0-9]+/g, ' ');
+// Jak w unijnych oświadczeniach: co najmniej 20% energii z białka. Do tego co najmniej 20 g w porcji.
+export const wysokobialkowy = p => !!p.makro && p.makro.bialko >= 20 && p.makro.bialko * 4 >= p.kcal * 0.2;
+export const tekstPrzepisu = (stan, p) => bezOgonkow([p.nazwa, p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa, p.kategoria, p.podkategoria, wysokobialkowy(p) && 'wysokobiałkowe', ...p.skladniki.map(s => produkt(stan, s.produkt).nazwa)].filter(Boolean).join(' ')).replace(/[^a-z0-9]+/g, ' ');
 // Każde wpisane słowo musi zaczynać jakieś słowo przepisu. Końcówka może być inna: „dynią” i „jajko” znajdą „Dynia” i „Jajka”.
 export function pasuje(tekst, fraza) {
   const t = ' ' + tekst;

@@ -6,7 +6,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- W `dane/przepisy.json` jest 129 prawdziwych przepisów (58 ze źródłem „Zeszyt”, głównie z zeszytu po babci, 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- W `dane/przepisy.json` jest 259 prawdziwych przepisów i 12 przykładowych (`przyklad: true`). Prawdziwe: 58 ze źródłem „Zeszyt” (głównie zeszyt po babci), 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl i 130 ze stron dodanych 1 stycznia 2027: Ania Gotuje 44, Dietetycznie Zakręcona 35, Kuchcik Gotuje 20, Jadłonomia 12, Kuchnia Agaty 10, Kwestia Smaku 9. Kolejne dojdą ze zdjęć i notatek.
+- Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, uzupełnienie można mu zaproponować.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
@@ -23,6 +24,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
+- `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
 - `narzedzia/baza.js`: odczyt i zapis `przepisy.json` w stałym układzie (jeden przepis w wierszu) oraz odciski.
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). To samo polecenie wpisuje czas do `aktualizacja.js` (widać go w Ustawieniach). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
 - `testy/przegladarka/uruchom.sh`: testy w przeglądarce (ok. 15 s), w tym dwa telefony na emulatorze Firebase (opis w pliku). Testy udają poniedziałek albo piątek, bo losowanie i lista pomijają minione dni. Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
@@ -80,7 +82,7 @@ Lista zakupów:
 
 Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień. Bieżący tydzień i zakres liczą się od dziś, miniony tydzień widać w całości.
 
-Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
+Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
 
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 
@@ -111,7 +113,9 @@ Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja
 - **Wpisy z bloga okiemdietetyka.pl (19, dodane 1 stycznia 2027):** „garść”, „szklanka” itp. przeliczone na gramy (opisane w przepisach); kalorie z wpisu, a gdy ich brak, szacunek. Na blogu zostały jeszcze desery, śniadania, koktajle i dania z rzadkich składników.
 - **Pomidorowe curry z ciecierzycy i kalafiora („Czas na obiad”, s. 101):** wpisane ok. 350 kcal (szacunek, decyzja użytkownika). Książka podaje 431, te same wartości co przy quinotto (s. 97), pewnie błąd w druku.
 - **Węgierskie leczo z soczewicą („Czas na obiad”):** brak dołu strony na zdjęciu, więc brak numeru strony, a kalorie to szacunek.
-- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 29.
+- **Przepisy ze stron (130, dodane 1 stycznia 2027):** liczba porcji bywa założeniem, gdy strona jej nie podaje (jest to napisane w przepisie). Kalorie: 35 ze strony, 28 przeliczonych z wartości na 100 g, 67 wyliczonych ze składników.
+- **Strony pominięte:** `mojegotowanie.pl` i `systemformy.pl` (regulaminy zabraniają kopiowania i wykorzystywania treści), `dietoterapia.com` (domena na sprzedaż, bez przepisów). Nie pobieraj z nich bez zgody właściciela. Na kwestiasmaku.com obowiązuje przerwa 10 s między stronami (`robots.txt`).
+- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 71.
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.

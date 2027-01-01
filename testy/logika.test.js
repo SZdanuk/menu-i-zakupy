@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as L from '../logika.js';
 import { odcisk } from '../narzedzia/wersja.js';
 import { naTekst, zapamietaj, zGita } from '../narzedzia/baza.js';
+import { policz } from '../narzedzia/wartosci.js';
 import { AKTUALIZACJA } from '../aktualizacja.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
@@ -208,7 +209,8 @@ test('przepis z pliku odświeża się w telefonie, o ile nikt go nie zmienił', 
   x('bigos').skladniki.push({ produkt: 'nowy-produkt', ilosc: 5 }); p.produkty['nowy-produkt'] = { nazwa: 'Nowy', jednostka: 'g', dzial: 'Suche', wDomu: false };
   zapamietaj(p, plik()); p.produkty.ryz = { ...p.produkty.ryz, dzial: 'Inne', alergeny: [] }; zapamietaj(p, plik());
   x('gyros').opis = 'Z pliku'; L.znajdz(s, 'gyros').porcje = 7; L.znajdz(s, 'keks').zrodlo = { nazwa: 'Ciocia', wlasne: true }; x('keks').opis = 'Nowy keks'; zapamietaj(p, plik());
-  s.produkty.makaron.nazwa = 'Mój makaron'; p.produkty.makaron = { ...p.produkty.makaron, dzial: 'Inne', alergeny: ['gluten'] }; zapamietaj(p, plik());
+  s.produkty.makaron.nazwa = 'Mój makaron'; delete s.produkty.makaron.alergeny; // tak samo robi formularz produktu
+  p.produkty.makaron = { ...p.produkty.makaron, dzial: 'Inne', alergeny: ['gluten'] }; zapamietaj(p, plik());
   assert.equal(L.dolacz(s, p), 0);
   assert.deepEqual(L.znajdz(s, 'bigos'), x('bigos')); assert.ok(s.produkty['nowy-produkt']);
   assert.equal(L.znajdz(s, 'gyros').porcje, 7); assert.notEqual(L.znajdz(s, 'gyros').opis, 'Z pliku');
@@ -262,3 +264,32 @@ test('dodatkowe pola przepisu i alergeny: kontrola, edycja, wyliczanie ze skład
   m.produkty.a.alergeny = ['laktoza']; assert.throws(() => L.sprawdzBaze(m), /produkt/);
 });
 const przepis_ = (...ids) => przepis('y', ['o'], 1, ids.map(produkt => ({ produkt, ilosc: 1 })));
+
+test('przepisy z internetu: komplet pól, kroki, link do oryginału, bez duplikatów', () => {
+  const b = plik(), zeStron = b.przepisy.filter(p => p.kategoria), bez = f => { const l = b.przepisy.map(f).filter(Boolean); return l.filter((x, i) => l.indexOf(x) !== i); };
+  assert.ok(zeStron.length >= 130);
+  assert.deepEqual(bez(p => L.bezOgonkow(p.nazwa).replace(/[^a-z0-9]+/g, ' ')), []);
+  assert.deepEqual(bez(p => p.kategoria && p.zrodlo.link), []);
+  for (const p of zeStron) {
+    assert.ok(p.krotkiOpis && p.podkategoria && p.kcal && p.makro && p.wartosci, p.nazwa);
+    assert.match(p.zrodlo.link, /^https:/, p.nazwa); assert.match(p.opis, /^1\. .+\n2\. /, p.nazwa);
+    assert.equal(!!p.kcalSzacunek, p.wartosci !== 'strona', p.nazwa);
+    const zMakro = p.makro.bialko * 4 + p.makro.tluszcze * 9 + p.makro.weglowodany * 4; // reszta to najwyżej alkohol i zaokrąglenia
+    assert.ok(Math.abs(zMakro / p.kcal - 1) < 0.2, `${p.nazwa}: ${p.kcal} kcal, a z makroskładników ${zMakro}`);
+  }
+});
+
+test('kalorie „wyliczone” zgadzają się ze składnikami', () => {
+  const b = plik(), lista = b.przepisy.filter(p => p.wartosci === 'wyliczone');
+  assert.ok(lista.length > 50);
+  for (const p of lista) {
+    const [kcal, ...makro] = policz(p, b.produkty);
+    assert.equal(p.kcal, Math.round(kcal / 5) * 5, p.nazwa); assert.deepEqual(Object.values(p.makro), makro.map(Math.round), p.nazwa);
+  }
+});
+
+test('szukanie „wysokobiałkowe”: co najmniej 20 g białka i 20% energii', () => {
+  const s = stan(), p = { ...s.przepisy[0], kcal: 500, makro: { bialko: 25, tluszcze: 20, weglowodany: 55 } };
+  assert.ok(L.pasuje(L.tekstPrzepisu(s, p), 'wysokobiałkowe'));
+  assert.ok(!L.wysokobialkowy({ ...p, kcal: 520 })); assert.ok(!L.wysokobialkowy({ ...p, kcal: 300, makro: { ...p.makro, bialko: 19 } })); assert.ok(!L.wysokobialkowy({ kcal: 300 }));
+});

@@ -6,7 +6,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- W `dane/przepisy.json` jest 6 prawdziwych przepisów ze zdjęć książki i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- W `dane/przepisy.json` jest 15 prawdziwych przepisów (12 z książki, 3 z domowego zeszytu) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisku „Losuj tydzień” (od razu / pyta / przytrzymanie 2 s; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
@@ -45,7 +45,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Model danych
 
 - Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu.
-- Przepis: id, nazwa, posiłki (jeden lub więcej), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek).
+- Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek).
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
@@ -72,6 +72,8 @@ Lista zakupów:
 2. Zsumuj po produkcie i dopiero wtedy zaokrąglij w górę.
 3. Pomiń produkty usunięte ręcznie z listy w tym tygodniu (można je przywrócić).
 4. Pogrupuj według działów.
+
+Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień.
 
 ## Etapy
 

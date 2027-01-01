@@ -22,6 +22,8 @@ test('stan przechodzi przez dokumenty bez zmian', () => {
   assert.deepEqual(L.sprawdzStan(zDokumentow(naDokumenty(s))), s);
   s.osoby = [{ id: 'a', nazwa: 'Ala', kcal: 1800 }, { id: 'b', nazwa: 'Olek', kcal: null }];
   assert.deepEqual(zDokumentow(naDokumenty(s)).osoby, s.osoby);
+  L.ustawZakres(s, '2027-01-02', '2027-01-05'); s.zakres.kupione.ryz = 50; s.zakres.dopisane = [{ id: 'z', nazwa: 'sok', odhaczona: false }];
+  assert.deepEqual(zDokumentow(naDokumenty(s)).zakres, s.zakres);
   const puste = zDokumentow(naloz({}, roznice({}, naDokumenty(s))));
   assert.ok(rowne(naDokumenty(puste), naDokumenty(s)));
 });
@@ -35,6 +37,16 @@ test('dwie osoby zmieniają ten sam, także nowy, tydzień jednocześnie', () =>
     assert.equal(t.dni[0].o.przepis, 'schabowy'); assert.equal(t.dni[0].k.przepis, 'omlet'); assert.equal(t.porcje, 4);
     assert.deepEqual(t.kupione, { ser: 50, ryz: 10 }); assert.deepEqual(t.dopisane.map(d => d.nazwa), ['kawa', 'herbata']);
   }
+});
+
+test('wspólny zakres dni: jednoczesne odhaczanie, a nowy zakres nie dziedziczy resztek', () => {
+  const s = stan(); L.ustawZakres(s, '2027-01-02', '2027-01-05');
+  const a = zmiana(s, (t, k) => { k.zakres.kupione.ryz = 50; }), b = zmiana(s, (t, k) => { k.zakres.kupione.ser = 20; });
+  assert.deepEqual(zDokumentow(naloz(naloz(naDokumenty(s), a), b)).zakres.kupione, { ryz: 50, ser: 20 });
+  const po = naloz(naloz(naDokumenty(s), zmiana(s, (t, k) => { k.zakres = null; })), a), bez = zDokumentow(po);
+  assert.equal(bez.zakres, null);
+  const nowe = zmiana(bez, (t, k) => L.ustawZakres(k, '2027-01-10', '2027-01-11'));
+  assert.deepEqual(zDokumentow(naloz(po, nowe)).zakres.kupione, {});
 });
 
 test('odhaczenie usuniętej pozycji nie psuje danych', () => {

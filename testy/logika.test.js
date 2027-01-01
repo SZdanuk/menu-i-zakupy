@@ -137,6 +137,27 @@ test('zakres dat przez dwa tygodnie i puste dni', () => {
   delete t.dni[1].pusty; L.sprawdzStan(s); assert.equal(t.dni[1].pusty, false);
 });
 
+test('lista na zakres dat: tylko te dni, porcje swojego tygodnia, odhaczenia przy zmianie dat', () => {
+  const s = stan(), a = s.tygodnie['2026-12-28'] = L.nowyTydzien(), b = s.tygodnie['2027-01-04'] = L.nowyTydzien();
+  s.przepisy.push(przepis('r', ['o'], 1, [{ produkt: 'ryz', ilosc: 200 }])); // 100 g na porcję
+  for (const d of [...a.dni, ...b.dni]) d.o = reczny('r');
+  b.porcje = 2;
+  const ile = (o, d) => L.listaZakresu(s, o, d)[0]?.ilosc;
+  assert.equal(ile('2027-01-02', '2027-01-04'), 300 + 300 + 200);
+  assert.equal(ile('2026-12-28', '2027-01-03'), L.listaZakupow(s, a)[0].ilosc);
+  assert.deepEqual(L.listaZakresu(s, '2027-02-01', '2027-02-09'), []);
+  L.ustawZakres(s, '2027-01-02', '2027-01-04'); s.zakres.kupione.ryz = 800;
+  L.ustawZakres(s, '2027-01-02', '2027-01-05'); assert.equal(s.zakres.kupione.ryz, 800);
+  assert.ok(!L.czyKupione(s.zakres, L.listaZakresu(s, s.zakres.od, s.zakres.doDnia)[0]));
+  L.sprawdzStan(s);
+  L.ustawZakres(s, '2027-01-08', '2027-01-09'); assert.deepEqual(s.zakres.kupione, {});
+});
+
+test('„Inne” nie są losowane', () => {
+  const t = L.nowyTydzien(); L.losujTydzien([przepis('ogorki', ['i'])], t);
+  assert.ok(t.dni.every(d => !d.s && !d.o && !d.k));
+});
+
 test('ilości', () => {
   assert.equal(L.doGotowania(1.29, 'szt.'), 1.5); assert.equal(L.doGotowania(0.25, 'szt.'), 0.25); assert.equal(L.doGotowania(192.86, 'g'), 193);
   assert.equal(L.czytajIlosc('1,5'), 1.5); assert.equal(L.czytajIlosc(' '), null);

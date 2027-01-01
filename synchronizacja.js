@@ -10,12 +10,21 @@ const naMape = (lista, f) => Object.fromEntries(lista.map(f));
 const slot = d => d === null ? null : (d.reczny ? 'r:' : 'l:') + (d.przepis ?? '');
 const zSlotu = s => typeof s === 'string' ? { przepis: s.slice(2) || null, reczny: s[0] === 'r' } : null;
 
+const listaNaDok = l => ({
+  kupione: { ...l.kupione },
+  dopisane: naMape(l.dopisane, d => [d.id, { nazwa: d.nazwa, odhaczona: !!d.odhaczona }]),
+  usuniete: naMape(l.usuniete, id => [id, true]),
+});
+const dokNaListe = dok => ({
+  kupione: { ...dok.kupione },
+  // wpis bez nazwy: jedna osoba usunęła go, gdy druga odhaczała
+  dopisane: Object.entries(dok.dopisane ?? {}).filter(([, d]) => d.nazwa).map(([id, d]) => ({ id, nazwa: d.nazwa, odhaczona: !!d.odhaczona })).sort((a, b) => a.id < b.id ? -1 : 1),
+  usuniete: Object.keys(dok.usuniete ?? {}),
+});
 const tydzienNaDok = t => ({
   porcje: t.porcje,
   dni: naMape(t.dni, (d, i) => [i, { praca: d.praca, pusty: !!d.pusty, ...naMape(Object.keys(POSILKI), m => [m, slot(d[m])]) }]),
-  kupione: { ...t.kupione },
-  dopisane: naMape(t.dopisane, d => [d.id, { nazwa: d.nazwa, odhaczona: !!d.odhaczona }]),
-  usuniete: naMape(t.usuniete, id => [id, true]),
+  ...listaNaDok(t),
 });
 function dokNaTydzien(dok) {
   const t = nowyTydzien();
@@ -26,11 +35,7 @@ function dokNaTydzien(dok) {
     d.pusty = z.pusty === true;
     for (const m in POSILKI) d[m] = zSlotu(z[m]);
   });
-  t.kupione = { ...dok.kupione };
-  // wpis bez nazwy: jedna osoba usunęła go, gdy druga odhaczała
-  t.dopisane = Object.entries(dok.dopisane ?? {}).filter(([, d]) => d.nazwa).map(([id, d]) => ({ id, nazwa: d.nazwa, odhaczona: !!d.odhaczona })).sort((a, b) => a.id < b.id ? -1 : 1);
-  t.usuniete = Object.keys(dok.usuniete ?? {});
-  return t;
+  return Object.assign(t, dokNaListe(dok));
 }
 
 export function naDokumenty(stan) {
@@ -39,6 +44,7 @@ export function naDokumenty(stan) {
     ...naMape(stan.przepisy, p => ['przepis:' + p.id, structuredClone(p)]),
     ...naMape(Object.entries(stan.tygodnie), ([d, t]) => ['tydzien:' + d, tydzienNaDok(t)]),
     znane: { lista: naMape(stan.znane, id => [id, true]) },
+    ...(stan.zakres ? { zakres: { od: stan.zakres.od, doDnia: stan.zakres.doDnia, ...listaNaDok(stan.zakres) } } : {}),
     osoby: { lista: naMape(stan.osoby, o => [o.id, { nazwa: o.nazwa, kcal: o.kcal }]) },
   };
 }
@@ -47,6 +53,7 @@ export function zDokumentow(dok) {
   for (const [klucz, v] of Object.entries(dok)) {
     const i = klucz.indexOf(':'), id = klucz.slice(i + 1);
     if (klucz === 'znane') s.znane = Object.keys(v.lista ?? {});
+    else if (klucz === 'zakres') s.zakres = v.od && v.doDnia ? { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) } : null;
     else if (klucz === 'osoby') s.osoby = Object.entries(v.lista ?? {}).filter(([, o]) => o.nazwa).map(([id, o]) => ({ id, nazwa: o.nazwa, kcal: o.kcal ?? null })).sort((a, b) => a.id < b.id ? -1 : 1);
     else if (klucz.startsWith('produkt:')) s.produkty[id] = { ...v };
     else if (klucz.startsWith('przepis:')) s.przepisy.push(structuredClone(v));
@@ -76,7 +83,8 @@ export function roznice(stare, nowe) {
   const zmiany = [];
   for (const [id, n] of Object.entries(nowe)) {
     const tydzien = id.startsWith('tydzien:');
-    if (id === 'znane' || id === 'osoby' || tydzien) {
+    // nowy zakres zapisujemy w całości, żeby nie odziedziczył resztek po usuniętym
+    if (id === 'znane' || id === 'osoby' || tydzien || (id === 'zakres' && stare[id])) {
       const dane = roznicaPol(stare[id] ?? (tydzien ? tydzienNaDok(nowyTydzien()) : {}), n);
       if (dane) zmiany.push({ id, rodzaj: 'pola', dane });
     } else if (!rowne(stare[id], n)) zmiany.push({ id, rodzaj: 'calosc', dane: n });
@@ -98,6 +106,7 @@ export function polacz(lokalny, wspolny) {
   }
   for (const p of nowe) s.przepisy.push({ ...structuredClone(p), skladniki: p.skladniki.map(x => ({ ...x, produkt: zamiana[x.produkt] ?? x.produkt })) });
   for (const [d, t] of Object.entries(lokalny.tygodnie)) if (!s.tygodnie[d]) s.tygodnie[d] = structuredClone(t);
+  s.zakres ??= structuredClone(lokalny.zakres);
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
   return s;

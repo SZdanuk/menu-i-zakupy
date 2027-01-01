@@ -7,6 +7,11 @@ const GWIAZDKA = '<svg class="gwiazdka" width="26" height="26" viewBox="0 0 24 2
 // Okładki do wyboru, wspólne dla obu telefonów. Ciemne, bo w Gryffindorze leży na nich jasny tekst (pilnuje tego test).
 export const OKLADKI = { czerwony: ['Czerwony', '#a8261d'], pomaranczowy: ['Pomarańczowy', '#a1470c'], zielony: ['Zielony', '#2a6b31'], morski: ['Morski', '#0f6a6f'], niebieski: ['Niebieski', '#235a9f'], fioletowy: ['Fioletowy', '#673b9b'], rozowy: ['Różowy', '#a62a67'], grafitowy: ['Grafitowy', '#475061'] };
 const okladka = k => Object.hasOwn(OKLADKI, k ?? '') ? ` data-okladka="${k}" style="--ok:${OKLADKI[k][1]};--grzbiet:${mieszaj(OKLADKI[k][1], '#000000', .45)}"` : '';
+// Miniatura do archiwum: stary, przybrudzony notatnik bez ołówka i paska postępu
+export function miniatura({ id, tytul, opis, zostalo, razem, rodzaj, kolor }) {
+  const gotowa = razem > 0 && !zostalo;
+  return `<button class="notes${rodzaj === 'dodatkowa' ? ' stary' : ''}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${gotowa ? '<span class="sr">Wszystko kupione</span>' : `<span class="ile">${razem ? `Zostało ${zostalo}` : 'Pusta'}</span>`}</span>${kolko(1)}${kolko(2)}${gotowa ? PTASZEK : ''}</button>`;
+}
 // tytul i opis muszą być już zabezpieczone (esc)
 export function notatnik({ id, tytul, opis, zostalo, razem, rodzaj, teraz, kolor, nowa }) {
   const gotowa = razem > 0 && !zostalo, procent = razem ? Math.round((razem - zostalo) / razem * 100) : 0;

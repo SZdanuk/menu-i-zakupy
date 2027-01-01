@@ -1,6 +1,6 @@
 // Działanie bez zasięgu: cała aplikacja leży w pamięci telefonu i z niej się otwiera.
 // Dwie poniższe linie uzupełnia: npm run wersja
-const WERSJA = 'fbea18b7156b';
+const WERSJA = '433e3c26ee3b';
 const PLIKI = ["./","index.html","styl.css","app.js","logika.js","kolory.js","ikony.js","notatniki.js","dzwieki.js","zdjecia.js","synchronizacja.js","chmura.js","firebase-config.js","aktualizacja.js","firebase/firebase-app.js","firebase/firebase-auth.js","firebase/firebase-firestore.js","manifest.webmanifest","dane/przepisy.json","czcionki/figtree-latin-wght-normal.woff2","czcionki/figtree-latin-ext-wght-normal.woff2","ikony/180.png","ikony/192.png","ikony/512.png"];
 const SCHOWEK = 'menu-' + WERSJA;
 

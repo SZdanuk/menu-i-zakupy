@@ -1,7 +1,7 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
 import { ikona } from './ikony.js';
-import { notatnik, OKLADKI } from './notatniki.js';
+import { notatnik, miniatura, OKLADKI } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
 import * as D from './synchronizacja.js';
@@ -272,10 +272,12 @@ function kafelki() {
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
-function archiwum() {
-  const listy = S.listy.filter(l => L.wArchiwum(l, dzis())).sort((a, b) => (b.doDnia ?? b.zmiana).localeCompare(a.doDnia ?? a.zmiana));
-  return ['<h1 tabindex="-1">Archiwum</h1>', `<p class="szary" style="margin-top:12px">Lista trafia tu sama miesiąc po ostatnim dniu zakupów, a dodatkowa miesiąc po ostatniej zmianie. Możesz ją też przenieść od razu: przytrzymaj ją w Zakupach.</p>
-    ${listy.length ? `<div class="karta">${listy.map(l => `<div class="zakup"><button class="pozycja" data-otworz-liste="${l.id}"><span>${esc(L.nazwaListy(l))}<small class="zrodlo">${esc(opisListy(l))}</small></span></button><button class="przywroc" data-przywroc-liste="${l.id}" aria-label="Przywróć: ${esc(L.nazwaListy(l))}">Przywróć</button></div>`).join('')}</div>` : '<p class="pusto szary">Archiwum jest puste.</p>'}`, { lewo: wsteczDoList('wstecz-archiwum') }];
+function archiwum() { // miniatury pogrupowane miesiącami, od najnowszych
+  const dzien = l => l.doDnia ?? l.zmiana, grupy = new Map();
+  for (const l of S.listy.filter(l => L.wArchiwum(l, dzis())).sort((a, b) => dzien(b).localeCompare(dzien(a)))) { const m = dzien(l).slice(0, 7); grupy.set(m, [...(grupy.get(m) ?? []), l]); }
+  const opis = l => l.rodzaj !== 'menu' ? data(l.zmiana) : l.nazwa ? L.opisDni(l.od, l.doDnia) : 'Z menu';
+  return ['<h1 tabindex="-1">Archiwum</h1>', `<p class="szary" style="margin-top:12px">${grupy.size ? 'Dotknij, żeby otworzyć. Przytrzymaj, żeby przywrócić albo usunąć.' : 'Lista trafia tu sama miesiąc po ostatnim dniu zakupów, a dodatkowa miesiąc po ostatniej zmianie. Możesz ją też przenieść od razu: przytrzymaj ją w Zakupach.'}</p>
+    ${[...grupy].map(([m, listy]) => `<h2 class="miesiac">${data(m + '-01', { month: 'long', year: 'numeric' })}</h2><div class="miniatury">${listy.map(l => miniatura({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opis(l)), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor })).join('')}</div>`).join('') || '<p class="pusto szary">Archiwum jest puste.</p>'}`, { lewo: wsteczDoList('wstecz-archiwum') }];
 }
 
 const WIDOKI = {
@@ -321,7 +323,7 @@ const WIDOKI = {
     const produkty = kupione => widoczne.filter(p => L.czyKupione(t, p) === kupione), dopisane = kupione => t.dopisane.filter(d => !!d.odhaczona === kupione);
     const doKupienia = dopisane(false).length + produkty(false).filter(p => !p.wDomu).length, ileKupionych = dopisane(true).length + produkty(true).length;
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
-    return [`<h1 tabindex="-1">${esc(L.nazwaListy(t))}</h1><p class="szary">${esc(opisListy(t))}${odKiedy}</p>${stanChmuryHtml()}`,
+    return [`<h1 tabindex="-1">${esc(L.nazwaListy(t))}</h1><p class="szary">${esc(opisListy(t))}${odKiedy}</p>${stanChmuryHtml()}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć z archiwum</button></div>` : ''}`,
     `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
       ${widoczne.length || t.dopisane.length ? `<div class="rzad stan"><b>${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</b><button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button></div>` : ''}
       ${dopisane(false).length ? `<h2>Dopisane</h2><div class="karta">${dopisane(false).map(pozD).join('')}</div>` : ''}
@@ -577,7 +579,7 @@ const KLIK = {
   },
   otworzListe(v) { pokazListe(v); },
   mimoTo() { utworzListe(nowaDoZrobienia); },
-  przywrocListe(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) L.zArchiwum(l, dzis()); zmien(); dymek('Lista wróciła do Zakupów.'); },
+  przywrocListe(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) L.zArchiwum(l, dzis()); if (widok.lista) widok.archiwum = false; zmien(); dymek('Lista wróciła do Zakupów.'); },
   wyslijListe(v) {
     const l = S.listy.find(x => x.id === v); $('okno').close();
     if (!l) return;

@@ -98,7 +98,33 @@ test('usunięcie przepisu czyści plan', () => {
   assert.equal(L.ileRazyWPlanie(s, 'omlet'), 1); L.usunPrzepisy(s, ['omlet']); assert.equal(t.dni[2].k, null);
 });
 
+test('kalorie: porcje do celu osoby, granice i dni bez kompletu', () => {
+  const s = stan(), d = L.nowyTydzien().dni[0];
+  for (const [m, k] of [['s', 400], ['o', 544], ['k', 456]]) { s.przepisy.push({ ...przepis('x' + m, [m], 1, [{ produkt: 'ryz', ilosc: 300 }]), kcal: k }); d[m] = reczny('x' + m); }
+  s.osoby = [{ id: 'a', nazwa: 'A', kcal: 1800 }, { id: 'b', nazwa: 'B', kcal: 2400 }, { id: 'c', nazwa: 'C', kcal: 700 }, { id: 'd', nazwa: 'D', kcal: null }];
+  assert.deepEqual(L.porcjeOsob(s, d).map(o => [+o.porcja.toFixed(3), o.roznica]), [[1.286, 0], [1.5, 300], [0.7, -280], [1, 0]]);
+  s.osoby = s.osoby.slice(0, 1);
+  const t = L.nowyTydzien(); t.dni[0] = d;
+  assert.equal(L.listaZakupow(s, t)[0].ilosc, 580); // 3 posiłki * 150 g * 1,2857 = 578,6
+  L.znajdz(s, 'xo').kcal = null; assert.equal(L.porcjeDnia(s, t, d), 1);
+  L.znajdz(s, 'xo').kcal = 544; d.k = null; assert.equal(L.porcjeDnia(s, t, d), 1);
+  s.osoby = []; assert.equal(L.porcjeDnia(s, t, d), 3);
+});
+
+test('kalorie z pliku uzupełniają stare przepisy, ale nie nadpisują zmian', () => {
+  const s = stan(); delete L.znajdz(s, 'pizza-z-batatu').kcal; L.znajdz(s, 'bolognese-tofu').kcal = null; L.znajdz(s, 'omlet').kcal = 111;
+  L.dolacz(s, plik());
+  assert.equal(L.znajdz(s, 'pizza-z-batatu').kcal, 544); assert.equal(L.znajdz(s, 'bolognese-tofu').kcal, null); assert.equal(L.znajdz(s, 'omlet').kcal, 111);
+});
+
+test('osoby: kontrola danych', () => {
+  assert.deepEqual(L.sprawdzOsobe(' Ala ', '1800').osoba, { nazwa: 'Ala', kcal: 1800 }); assert.equal(L.sprawdzOsobe('Ala', '').osoba.kcal, null);
+  for (const [n, k] of [['', '1800'], ['Ala', '20'], ['Ala', 'x'], ['Ala', '99999']]) assert.ok(L.sprawdzOsobe(n, k).blad);
+  const s = stan(); delete s.osoby; assert.deepEqual(L.sprawdzStan(s).osoby, []);
+});
+
 test('ilości', () => {
+  assert.equal(L.doGotowania(1.29, 'szt.'), 1.5); assert.equal(L.doGotowania(0.25, 'szt.'), 0.25); assert.equal(L.doGotowania(192.86, 'g'), 193);
   assert.equal(L.czytajIlosc('1,5'), 1.5); assert.equal(L.czytajIlosc(' '), null);
   for (const x of ['0', '-2', 'dwa', '1,2,3']) assert.ok(Number.isNaN(L.czytajIlosc(x)));
   assert.equal(L.zapisIlosci(1250, 'g'), '1,25 kg'); assert.equal(L.zapisIlosci(0.5, 'szt.'), '0,5 szt.'); assert.equal(L.zapisIlosci(null, 'g'), '');

@@ -16,7 +16,7 @@ export function przesun(data, dni) { const d = naDate(data); d.setDate(d.getDate
 export const poniedzialek = data => przesun(data, -((naDate(data).getDay() + 6) % 7));
 
 // ---- Stan ----
-export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [] });
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], osoby: [] });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
   dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, s: null, o: null, k: null })),
@@ -35,6 +35,11 @@ export function dolacz(stan, plik) {
   const potrzebne = new Set(nowe.flatMap(p => p.skladniki.map(s => s.produkt)));
   for (const [id, p] of Object.entries(plik.produkty))
     if (!Object.hasOwn(stan.produkty, id) && (potrzebne.has(id) || !znane.has('p:' + id))) stan.produkty[id] = { ...p };
+  // przepisy wczytane, zanim aplikacja znała kalorie (po edycji w telefonie kcal jest liczbą albo null)
+  for (const p of plik.przepisy) {
+    const moj = znajdz(stan, p.id);
+    if (moj && moj.kcal === undefined && p.kcal) { moj.kcal = p.kcal; if (p.kcalSzacunek) moj.kcalSzacunek = true; }
+  }
   stan.przepisy.push(...structuredClone(nowe));
   for (const p of plik.przepisy) znane.add(p.id);
   for (const id of Object.keys(plik.produkty)) znane.add('p:' + id);
@@ -72,6 +77,32 @@ export function losujTydzien(przepisy, tydzien, los = Math.random) {
   tydzien.dni.forEach((d, i) => { for (const m in POSILKI) if (!d[m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los); });
 }
 
+// ---- Kalorie ----
+// Porcje przeliczamy tylko w tych granicach; resztę różnicy pokazujemy.
+export const MIN_PORCJA = 0.7, MAX_PORCJA = 1.5;
+// {suma: kcal na jedną zwykłą porcję, zaplanowane, bezKcal: nazwy dań, pelny: czy można przeliczać}
+export function kcalDnia(stan, dzien) {
+  const dania = Object.keys(POSILKI).map(m => dzien[m]?.przepis && znajdz(stan, dzien[m].przepis)).filter(Boolean);
+  const bezKcal = dania.filter(p => !p.kcal).map(p => p.nazwa);
+  return { suma: dania.reduce((n, p) => n + (p.kcal ?? 0), 0), zaplanowane: dania.length, bezKcal, pelny: dania.length === Object.keys(POSILKI).length && !bezKcal.length };
+}
+// [{osoba, porcja, roznica}]: ile zwykłych porcji każdego dania zjada osoba i ile kcal brakuje (+) lub jest za dużo (-)
+export function porcjeOsob(stan, dzien) {
+  const { suma, pelny } = kcalDnia(stan, dzien);
+  return stan.osoby.map(osoba => {
+    if (!osoba.kcal || !pelny) return { osoba, porcja: 1, roznica: 0 };
+    const porcja = Math.min(MAX_PORCJA, Math.max(MIN_PORCJA, osoba.kcal / suma));
+    return { osoba, porcja, roznica: Math.round(osoba.kcal - suma * porcja) || 0 };
+  });
+}
+export const porcjeDnia = (stan, tydzien, dzien) => stan.osoby.length ? porcjeOsob(stan, dzien).reduce((n, o) => n + o.porcja, 0) : tydzien.porcje;
+export function sprawdzOsobe(nazwa, kcal) {
+  const n = nazwa.trim(), k = czytajIlosc(kcal);
+  if (!n) return { blad: 'Wpisz imię.' };
+  if (k !== null && !(k >= 500 && k <= 6000)) return { blad: 'Cel musi być liczbą od 500 do 6000 kcal. Puste pole oznacza zwykłą porcję.' };
+  return { osoba: { nazwa: n, kcal: k === null ? null : Math.round(k) } };
+}
+
 // ---- Lista zakupów ----
 const wGore = (v, j) => (j === 'g' || j === 'ml') ? Math.ceil(v / 10 - 1e-9) * 10 : Math.ceil(v - 1e-9);
 
@@ -79,9 +110,10 @@ const wGore = (v, j) => (j === 'g' || j === 'ml') ? Math.ceil(v / 10 - 1e-9) * 1
 export function listaZakupow(stan, tydzien) {
   const suma = new Map();
   for (const d of tydzien.dni) for (const m in POSILKI) {
+    const porcje = porcjeDnia(stan, tydzien, d);
     const p = d[m]?.przepis && znajdz(stan, d[m].przepis);
     if (p) for (const s of p.skladniki) {
-      const porcja = s.ilosc === null ? null : s.ilosc / p.porcje * tydzien.porcje;
+      const porcja = s.ilosc === null ? null : s.ilosc / p.porcje * porcje;
       const dotad = suma.get(s.produkt) ?? null;
       suma.set(s.produkt, porcja === null ? dotad : (dotad ?? 0) + porcja);
     }
@@ -105,7 +137,9 @@ export const czyKupione = (tydzien, p) => Object.hasOwn(tydzien.kupione, p.id) &
 export const naLiscie = (tydzien, lista) => lista.filter(p => !tydzien.usuniete.includes(p.id));
 
 // ---- Liczby ----
-const liczba = v => v.toLocaleString('pl', { maximumFractionDigits: 2, useGrouping: false });
+// Ilość do gotowania po przeliczeniu: pełne gramy, sztuki do połówek (mniejsze zostają dokładne)
+export const doGotowania = (v, j) => (j === 'g' || j === 'ml') ? (v >= 10 ? Math.round(v) : v) : (v >= 0.5 ? Math.round(v * 2) / 2 : v);
+export const liczba = v => v.toLocaleString('pl', { maximumFractionDigits: 2, useGrouping: false });
 export function zapisIlosci(v, j) {
   if (v === null) return '';
   if ((j === 'g' || j === 'ml') && v >= 1000) return `${liczba(v / 1000)} ${j === 'g' ? 'kg' : 'l'}`;
@@ -128,10 +162,13 @@ export function sprawdzPrzepis(szkic) {
   if (!skladniki.length) bledy.push('Dodaj co najmniej jeden składnik.');
   if (skladniki.some(s => !s.produkt)) bledy.push('Przy jednej z ilości nie wybrano produktu.');
   if (skladniki.some(s => Number.isNaN(czytajIlosc(s.ilosc)))) bledy.push('Ilość musi być liczbą większą od zera, np. 250 albo 0,5. Puste pole oznacza „do smaku”.');
+  const kcal = czytajIlosc(szkic.kcal);
+  if (Number.isNaN(kcal)) bledy.push('Kalorie muszą być liczbą większą od zera. Możesz zostawić puste pole.');
   if (bledy.length) return { bledy };
   return { bledy, przepis: {
     id: szkic.id, nazwa: szkic.nazwa.trim(), posilki: Object.keys(POSILKI).filter(m => szkic.posilki.includes(m)),
     poziom: szkic.poziom, porcje: szkic.porcje, opis: szkic.opis.trim(),
+    kcal: kcal === null ? null : Math.max(1, Math.round(kcal)), ...(kcal !== null && szkic.kcalSzacunek ? { kcalSzacunek: true } : {}),
     skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: czytajIlosc(s.ilosc) })),
   } };
 }
@@ -150,6 +187,7 @@ export function sprawdzBaze(b, wszystkieProdukty = true) {
     ids.add(p.id);
     ok(Array.isArray(p.posilki) && p.posilki.length && p.posilki.every(m => Object.hasOwn(POSILKI, m)), `Błędne posiłki: ${p.nazwa}`);
     ok(calk(p.poziom, 1, 3) && calk(p.porcje, 1, 50) && typeof p.opis === 'string', `Błędny poziom, porcje lub opis: ${p.nazwa}`);
+    ok(p.kcal === undefined || p.kcal === null || (Number.isFinite(p.kcal) && p.kcal > 0), `Błędne kalorie: ${p.nazwa}`);
     ok(Array.isArray(p.skladniki) && p.skladniki.length, `Brak składników: ${p.nazwa}`);
     for (const s of p.skladniki)
       ok(tekst(s?.produkt) && (!wszystkieProdukty || Object.hasOwn(b.produkty, s.produkt)) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);
@@ -160,6 +198,8 @@ export function sprawdzStan(s) {
   sprawdzBaze(s, false);
   const ok = w => { if (!w) throw new Error('Plan tygodnia w danych jest uszkodzony.'); };
   if (s.wersja !== WERSJA) throw new Error('Dane pochodzą z innej wersji aplikacji.');
+  s.osoby ??= []; // dane sprzed wprowadzenia kalorii
+  ok(Array.isArray(s.osoby) && s.osoby.every(o => typeof o?.id === 'string' && typeof o.nazwa === 'string' && (o.kcal === null || (Number.isFinite(o.kcal) && o.kcal > 0))));
   ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');
   for (const [data, t] of Object.entries(s.tygodnie)) {
     ok(/^\d{4}-\d\d-\d\d$/.test(data) && Number.isInteger(t?.porcje) && t.porcje > 0 && Array.isArray(t.dni) && t.dni.length === 7);

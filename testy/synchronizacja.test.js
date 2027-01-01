@@ -20,6 +20,8 @@ test('stan przechodzi przez dokumenty bez zmian', () => {
   const s = stan(), t = s.tygodnie[T] = L.nowyTydzien(); L.losujTydzien(s.przepisy, t);
   t.dni[0].s = { przepis: null, reczny: true }; t.kupione.ser = 100; t.usuniete = ['ryz']; t.dopisane = [{ id: 'a', nazwa: 'kawa', odhaczona: true }];
   assert.deepEqual(L.sprawdzStan(zDokumentow(naDokumenty(s))), s);
+  s.osoby = [{ id: 'a', nazwa: 'Ala', kcal: 1800 }, { id: 'b', nazwa: 'Olek', kcal: null }];
+  assert.deepEqual(zDokumentow(naDokumenty(s)).osoby, s.osoby);
   const puste = zDokumentow(naloz({}, roznice({}, naDokumenty(s))));
   assert.ok(rowne(naDokumenty(puste), naDokumenty(s)));
 });

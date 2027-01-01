@@ -9,7 +9,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - W `dane/przepisy.json` jest 6 prawdziwych przepisów ze zdjęć książki i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
-- Ustawienia: 20 zestawów kolorów (osobno na każdym telefonie), wspólna baza, kopia zapasowa.
+- Ustawienia, w tej kolejności: osoby i cele kcal, wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włącza użytkownik). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -45,7 +45,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Model danych
 
 - Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu.
-- Przepis: id, nazwa, posiłki (jeden lub więcej), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania.
+- Przepis: id, nazwa, posiłki (jeden lub więcej), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek).
+- Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
 - Kupiony produkt: zapisana jest ilość z chwili odhaczenia. Gdy potrzeba więcej, produkt wraca na listę.
@@ -58,6 +59,11 @@ Losowanie jednego posiłku:
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
+
+Kalorie:
+1. Gdy w Ustawieniach są osoby, zastępują liczbę porcji. Bez osób działa liczba porcji na tydzień.
+2. Dzień przeliczamy tylko, gdy ma 3 dania i wszystkie mają kcal: porcja osoby = cel / suma kcal dnia, w granicach 0,7-1,5. Resztę różnicy pokazujemy.
+3. Na ekranie przepisu z planu ilości są przeliczone: pełne gramy, sztuki do połówek. Lista zakupów liczy z wartości dokładnych.
 
 Lista zakupów:
 1. Dla każdego zaplanowanego posiłku: ilość / porcje przepisu * potrzebne porcje.

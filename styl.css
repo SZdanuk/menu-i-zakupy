@@ -110,6 +110,7 @@ body:has(.dolny) :is(#dymek,#nowa){bottom:calc(var(--nav) + 76px)}
 #zrodlo a{color:inherit}
 label.pozycja{cursor:pointer;justify-content:flex-start}
 label.pozycja .ikona{flex:none;width:26px;font-size:calc(22px*var(--t));line-height:1;font-style:normal;text-align:center}
+label.pozycja .ikona svg{display:block;margin:auto}
 label.pozycja:has(:checked) .ikona{opacity:.45}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}

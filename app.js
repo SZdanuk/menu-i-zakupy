@@ -1,6 +1,6 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
-import { ikona } from './ikony.js';
+import { ikona, KREMOWKA, KREMOWKA_TEKST } from './ikony.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
@@ -371,7 +371,7 @@ const WIDOKI = {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa === 'zolte' ? KREMOWKA : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
     const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', L.o2137(d.id) ? 'zolte' : ''), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
@@ -666,7 +666,7 @@ const KLIK = {
     if (!l) return;
     if (!L.naLiscie(l, L.produktyListy(S, l, dzis())).length && !l.dopisane.length) return dymek('Ta lista jest pusta.');
     // znacznik na początku: bez niego podgląd pliku na iPhonie potrafi zepsuć polskie znaki
-    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null }), 'text/plain');
+    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null, kremowka: KREMOWKA_TEKST }), 'text/plain');
   },
   kolorListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
@@ -823,8 +823,8 @@ function zrobListe(dane) { // listę z menu potwierdza się w oknie; ostrzega, g
   if (dane.rodzaj !== 'menu') return utworzListe(dane);
   nowaDoZrobienia = dane;
   if (!jest.length) {
-    const ile = L.listaZakresu(S, dane.od, dane.doDnia).length;
-    return okno(`<h2 tabindex="-1" autofocus>Utworzyć listę zakupów?</h2><p class="szary">Z menu na ${L.opisDni(dane.od, dane.doDnia)}. ${ile ? `Produkty: ${ile}.` : 'W te dni nie ma jeszcze dań, więc lista będzie pusta. Wypełni się, gdy je wybierzesz.'}</p>`, '<button class="glowny" data-mimo-to>Utwórz listę</button><button data-zamknij>Anuluj</button>');
+    const produkty = L.produktyListy(S, nowaLista(dane), dzis()), ile = produkty.length, wDomu = produkty.filter(p => p.wDomu).length; // te same liczby co potem na liście
+    return okno(`<h2 tabindex="-1" autofocus>Utworzyć listę zakupów?</h2><p class="szary">Z menu na ${L.opisDni(dane.od, dane.doDnia)}. ${ile ? `Do kupienia: ${ile - wDomu}.${wDomu ? ` Do sprawdzenia w domu: ${wDomu}.` : ''}` : 'W te dni nie ma jeszcze dań, więc lista będzie pusta. Wypełni się, gdy je wybierzesz.'}</p>`, '<button class="glowny" data-mimo-to>Utwórz listę</button><button data-zamknij>Anuluj</button>');
   }
   okno(`<h2>Te dni są już na liście</h2><p>Druga lista na te same dni może sprawić, że kupicie coś dwa razy.</p><div class="rzad">${jest.map(l => `<button class="glowny" data-otworz-liste="${l.id}">Otwórz: ${esc(L.nazwaListy(l))}</button>`).join('')}</div>`, '<button data-mimo-to>Utwórz mimo to</button><button data-zamknij>Anuluj</button>');
 }

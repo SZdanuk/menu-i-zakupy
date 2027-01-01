@@ -81,6 +81,9 @@ body:has(.dolny) :is(#dymek,#nowa){bottom:calc(var(--nav) + 76px)}
 .posilek button{text-align:left;background:var(--jasny);border-color:transparent}
 .posilek .kw{background:transparent}
 .posilek .reczny{border-color:var(--zaznaczenie)}
+.posilek button:has(.klodka){position:relative;padding-right:36px}
+.klodka{position:absolute;right:9px;top:50%;translate:0 -50%;display:grid;color:var(--szary)}
+.klodka svg{width:18px;height:18px}
 .posilek small{display:block;font-weight:400}
 .kalorie{margin-top:10px}
 .pozycja{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--linia);border-radius:0;padding:12px 0;min-height:52px}

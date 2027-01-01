@@ -11,6 +11,9 @@ await p.click('#losuj');let s=await S();await p.click('#l2o');await cofnij(s,'je
 const danie=(await p.locator('#w3o').evaluate(e=>e.firstChild.data));await p.click('#w3o');assert.match(await p.textContent('#okno h2'),new RegExp(danie.slice(0,12).replace(/[^\wżźćńółęąśŻŹĆĄŚĘŁÓŃ ]/g,'.')));assert.match(await p.textContent('#okno'),/Czwartek, obiad/);await foto('przepis');
 await p.click('#okno [data-oproznij]');assert(!await p.evaluate(()=>document.getElementById('okno').open));await cofnij(s,'usunięte danie');await p.click('#w3o');await p.click('[data-zmien-danie]');assert((await p.locator('#okno [data-ustaw^="3o"]').count())>3);await p.click('#okno [data-zamknij] >> nth=0');
 await p.click('#wyczysc-tydzien');await cofnij(s,'skasowany tydzień');
+// kłódka: wylosowane danie można ochronić, a chronione odblokować
+const nazwa=()=>p.locator('#w3o').evaluate(e=>e.firstChild.data),n3=await nazwa();assert.equal(await p.locator('#w3o .klodka').count(),0);await p.click('#w3o');await p.check('#blokada');assert(await p.evaluate(()=>document.getElementById('okno').open));await foto('klodka');await p.click('#okno [data-zamknij] >> nth=0');assert.equal(await p.locator('.klodka').count(),1);await foto('klodka-tydzien');
+for(let i=0;i<4;i++){await p.click('#losuj');assert.equal(await nazwa(),n3,'chronione')}await p.click('#w3o');await p.uncheck('#blokada');await p.click('#okno [data-zamknij] >> nth=0');assert.equal(await p.locator('.klodka').count(),0);let inne=false;for(let i=0;i<8&&!inne;i++){await p.click('#losuj');inne=await nazwa()!==n3}assert(inne,'odblokowane znowu się losuje');
 // po kilku sekundach albo po następnej zmianie cofnąć się nie da
 await p.click('#l2o');await p.clock.runFor(7100);assert.equal(await p.locator('[data-cofnij]').count(),0);await p.click('#l2o');await p.click('#wiecej');assert.equal(await p.locator('[data-cofnij]').count(),0);
 // lista w sklepie

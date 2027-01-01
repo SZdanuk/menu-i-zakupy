@@ -4,7 +4,7 @@ const p=await c.newPage();p.setDefaultTimeout(5000);await c.clock.install({time:
 const U='http://localhost:8126/';await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStorage.getItem('menu-i-zakupy-'+k)??localStorage.setItem('menu-i-zakupy-'+k,'od_razu')});await p.goto(U);await p.waitForSelector('.dzien');
 const szer=async n=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(w<=0,n+' za szeroko '+w)};
 // ręczny wybór
-await p.click('#w0o');await p.screenshot({path:D+'1.png'});await p.click('[data-ustaw="0oschabowy"]');assert.match(await p.textContent('#w0o'),/Schabowy.*ręcznie/s);
+await p.click('#w0o');await p.screenshot({path:D+'1.png'});await p.click('[data-ustaw="0oschabowy"]');assert.match(await p.textContent('#w0o'),/Schabowy.*nie zmienia się/s);
 await p.click('#losuj');assert.match(await p.textContent('#w0o'),/Schabowy/);await szer('tydzien');await p.screenshot({path:D+'2.png'});
 // nowy przepis z nowym produktem
 await p.click('[data-zakladka=przepisy]');await p.screenshot({path:D+'3.png'});assert.equal(await p.locator('[data-nowy]').count(),0);await p.click('#ustawienia');await p.evaluate(`document.querySelectorAll('[data-rozwin][aria-expanded=false]').forEach(b=>b.click())`);await p.check('#dodawanie');await p.reload();await p.waitForSelector('#dodawanie:checked').catch(()=>{});await p.click('[data-zakladka=przepisy]');await p.click('[data-nowy]');

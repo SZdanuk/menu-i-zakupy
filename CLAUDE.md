@@ -73,6 +73,7 @@ Losowanie jednego posiłku:
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
+Chronione danie (`reczny: true` w planie) ma w Tygodniu kłódkę. Włącza ją wybór ręczny, a przełącza „Nie zmieniaj przy losowaniu” w oknie dania, także dla dań z losowania (decyzja użytkownika).
 „Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i listy zakupów zostają.
 
 Dotknięcie dania w Tygodniu otwiera przepis, a w nim są „Zmień danie” (okno posiłku) i „Usuń danie”; puste miejsce otwiera od razu okno posiłku. „Usuń danie” opróżnia jedną pozycję i działa zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. Przyciski okna posiłku są nad listą dań i pod nią.

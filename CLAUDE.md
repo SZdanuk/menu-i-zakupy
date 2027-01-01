@@ -139,7 +139,7 @@ Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artef
 
 ## Listy zakupów jako kafelki (czeka na zatwierdzenie wizualizacji)
 
-Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (4 ekrany).
+Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (5 ekranów). Kafelki mają wyglądać jak notatniki, a w zestawie Gryffindor jak księgi czarów (pomysł użytkownika).
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 

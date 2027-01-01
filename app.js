@@ -19,7 +19,7 @@ const probna = !!window.claude; // podgląd na claude.ai: bez pobierania plików
 
 let S = L.nowyStan();
 let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepadł po przełączeniu aplikacji
-let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: false, przesuwana: '', tydzien: L.poniedzialek(dzis()), filtr: '', zrodlo: '', fraza: '', komunikat: '' };
+let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: false, przesuwana: '', tydzien: L.poniedzialek(dzis()), posilki: [], zrodla: [], fraza: '', komunikat: '' };
 
 // ---- Kolory ----
 let kolor = K.DOMYSLNY, sekret = 0, stukniecia = 0; // sekret: ile razy odkryto ukryte zestawy (0-2)
@@ -317,14 +317,17 @@ const WIDOKI = {
   },
 
   przepisy() {
-    const ukryte = L.ukryte(S).length, wPosilku = L.widoczne(S).filter(p => !widok.filtr || p.posilki.includes(widok.filtr)), ile = {};
-    for (const p of wPosilku) ile[zrodlo(p) || BEZ_ZRODLA] = (ile[zrodlo(p) || BEZ_ZRODLA] ?? 0) + 1;
-    if (widok.zrodlo) ile[widok.zrodlo] ??= 0; // wybrane źródło zostaje na liście, także bez przepisów na ten posiłek
-    const lista = poNazwie(wPosilku.filter(p => !widok.zrodlo || (zrodlo(p) || BEZ_ZRODLA) === widok.zrodlo)), przyklady = S.przepisy.filter(p => p.przyklad).length;
-    const filtry = rozwiniete.has('filtry') || !!widok.zrodlo; // wybrane źródło musi być widoczne
-    return [`<h1 tabindex="-1">Przepisy</h1><div class="szukanie">${szukajka('szukaj', widok.fraza)}<button id="filtry" data-filtry aria-expanded="${filtry}">${widok.zrodlo ? 'Usuń filtr' : 'Filtry'}</button></div>
-      <select id="zrodla" aria-label="Źródło przepisów" ${filtry ? '' : 'hidden'}><option value="">Wszystkie źródła (${wPosilku.length})</option>${Object.keys(ile).sort((a, b) => a.localeCompare(b, 'pl')).map(n => `<option value="${esc(n)}" ${n === widok.zrodlo ? 'selected' : ''}>${esc(n)} (${ile[n]})</option>`).join('')}</select>
-      <div class="rzad chipy">${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => `<button id="f${k}" data-filtr="${k}" aria-pressed="${widok.filtr === k}" class="${widok.filtr === k ? 'glowny' : ''}">${n}</button>`).join('')}</div>`,
+    // w jednej grupie wystarczy, że pasuje którekolwiek zaznaczenie; grupy działają razem
+    const { posilki, zrodla } = widok, naz = p => zrodlo(p) || BEZ_ZRODLA;
+    const ukryte = L.ukryte(S).length, wPosilku = L.widoczne(S).filter(p => !posilki.length || p.posilki.some(m => posilki.includes(m))), ile = {};
+    for (const p of wPosilku) ile[naz(p)] = (ile[naz(p)] ?? 0) + 1;
+    for (const n of zrodla) ile[n] ??= 0; // wybrane źródło zostaje na liście, także bez przepisów na ten posiłek
+    const lista = poNazwie(wPosilku.filter(p => !zrodla.length || zrodla.includes(naz(p)))), przyklady = S.przepisy.filter(p => p.przyklad).length;
+    const filtry = rozwiniete.has('filtry'), sa = posilki.length + zrodla.length;
+    return [`<h1 tabindex="-1">Przepisy</h1><div class="szukanie">${szukajka('szukaj', widok.fraza)}<button id="filtry" data-filtry aria-expanded="${filtry}" class="${zrodla.length ? 'glowny' : ''}">Filtry${zrodla.length ? ` (${zrodla.length})` : ''}</button></div>
+      <fieldset id="zrodla" class="pole" ${filtry ? '' : 'hidden'}><legend>Źródła, możesz wybrać kilka</legend><div class="wybory">${Object.keys(ile).sort((a, b) => a.localeCompare(b, 'pl')).map((n, i) => `<label><input type="checkbox" name="zrodlo" id="zr${i}" value="${esc(n)}" ${zrodla.includes(n) ? 'checked' : ''}>${esc(n)} (${ile[n]})</label>`).join('')}</div></fieldset>
+      <div class="rzad chipy">${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => { const tak = k ? posilki.includes(k) : !posilki.length; return `<button id="f${k}" data-filtr="${k}" aria-pressed="${tak}" class="${tak ? 'glowny' : ''}">${n}</button>`; }).join('')}</div>
+      ${sa ? `<div class="podtytul"><p class="szary" role="status">Pasuje przepisów: <span id="pasuje">${lista.length}</span></p><button data-wyczysc-filtry>Wyczyść filtry</button></div>` : ''}`,
     `${dodawanie ? '<div class="rzad" style="margin-top:10px"><button class="glowny" data-nowy>Dodaj przepis</button></div>' : ''}
       <div class="karta">${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}</div><p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
       <div class="stopka">${ukryte ? `<p class="szary">Ukryte przepisy: ${ukryte}. Nie są losowane.</p><div class="rzad" style="margin:10px 0 24px"><button id="ukryte" data-ukryte>Pokaż ukryte</button></div>` : ''}${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
@@ -393,6 +396,7 @@ const WIDOKI = {
 
 function rysuj(fokus) {
   if (trzymanie || ciagniety) { odlozone = true; return; } // zmiana z drugiego telefonu nie może podmienić trzymanego przycisku
+  const chipy = document.querySelector('.chipy')?.scrollLeft;
   const dopisek = $('dopisek')?.value; // zmiana z drugiego telefonu nie może skasować wpisywanego tekstu
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s, bok] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
@@ -403,7 +407,8 @@ function rysuj(fokus) {
   for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if ($('szukaj')) szukaj($('szukaj'));
   const chip = document.querySelector('.chipy .glowny');
-  if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 80; // wybrany filtr ma być widoczny
+  if (chipy !== undefined && $('fs')) $('fs').parentElement.scrollLeft = chipy; // przy zaznaczaniu kilku pasek nie skacze
+  else if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 80; // wybrany filtr ma być widoczny
   if (dopisek && $('dopisek')) $('dopisek').value = dopisek;
   if (aktywny) $(aktywny)?.focus({ preventScroll: true });
   if (!szkic) document.documentElement.style.setProperty('--nav', $('zakladki').offsetHeight + 'px');
@@ -416,6 +421,7 @@ function szukaj(pole) {
   for (const w of wiersze) w.hidden = !L.pasuje(w.dataset.nazwa, pole.value);
   const brak = ekran.querySelector('#brak');
   if (brak) brak.hidden = wiersze.some(w => !w.hidden);
+  if (pole.id === 'szukaj' && $('pasuje')) $('pasuje').textContent = wiersze.filter(w => !w.hidden).length;
 }
 
 // ---- Okna ----
@@ -555,18 +561,20 @@ async function wczytajKopie(plik) {
 let szkicNaStart = ''; // po ponownym otwarciu aplikacji pusty, więc wtedy zawsze pytamy
 function edytuj(p) {
   szkic = p ? { ...structuredClone(p), skladniki: p.skladniki.map(s => ({ produkt: s.produkt, ilosc: s.ilosc === null ? '' : String(s.ilosc).replace('.', ',') })), kcal: p.kcal ?? '' }
-    : { id: '', nazwa: '', posilki: widok.filtr ? [widok.filtr] : [], poziom: 1, porcje: L.PORCJE, opis: '', kcal: '', skladniki: [{ produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }] };
+    : { id: '', nazwa: '', posilki: [...widok.posilki], poziom: 1, porcje: L.PORCJE, opis: '', kcal: '', skladniki: [{ produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }] };
   szkicNaStart = JSON.stringify(szkic);
   zmien(); naGore();
 }
 const doWyboru = () => { const skladnik = +$('znalezione').dataset.wiersz, fraza = $('szukaj-skladnik').value; return { skladnik, powrot: () => oknoSkladnika(skladnik, fraza) }; };
+const przelacz = (lista, v) => lista.includes(v) ? lista.filter(x => x !== v) : [...lista, v];
 const KLIK = {
   rozwin(v, e) { // bez rysowania od nowa, żeby ekran nie skakał
     const b = e.target.closest('button'), otworz = !rozwiniete.has(v);
     if (otworz) rozwiniete.add(v); else rozwiniete.delete(v);
     b.setAttribute('aria-expanded', otworz); b.nextElementSibling.hidden = !otworz;
   },
-  filtry() { if (widok.zrodlo || rozwiniete.has('filtry')) { widok.zrodlo = ''; rozwiniete.delete('filtry'); } else rozwiniete.add('filtry'); rysuj(); },
+  filtry() { if (rozwiniete.has('filtry')) rozwiniete.delete('filtry'); else rozwiniete.add('filtry'); rysuj(); },
+  wyczyscFiltry() { widok.posilki = []; widok.zrodla = []; rysuj('filtry'); },
   edytujListe() { widok.edycjaListy = !widok.edycjaListy; rysuj(); },
   zakladka(v) { // dotknięcie Zakupów, gdy już w nich jesteśmy, wraca do kafelków
     if (v === 'zakupy' && widok.zakladka === v) { widok.lista = ''; widok.archiwum = false; }
@@ -637,7 +645,7 @@ const KLIK = {
   zmienDanie: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
   pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d, v); },
-  filtr(v) { widok.filtr = v; rysuj(); },
+  filtr(v) { widok.posilki = v ? przelacz(widok.posilki, v) : []; rysuj(); },
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
   nowy() { edytuj(null); },
   zmienPrzepis(v) { $('okno').close(); const p = L.znajdz(S, v); if (p) edytuj(p); },
@@ -972,7 +980,7 @@ document.addEventListener('change', e => {
   else if (d.sj) { szkic.skladniki[d.sj].jm = t.value; skladnikiZmienione(); zmien(); }
   else if (t.id === 'p-jednostka') polaProduktu();
   else if (['z-od', 'z-do'].includes(t.id) && $('l-nazwa')) podpowiedzNazwe();
-  else if (t.id === 'zrodla') { widok.zrodlo = t.value; rysuj(); }
+  else if (t.name === 'zrodlo') { widok.zrodla = przelacz(widok.zrodla, t.value); rysuj(); }
   else if (t.id === 'plik' && t.files[0]) { wczytajKopie(t.files[0]); t.value = ''; }
 });
 async function zaloguj() {

@@ -22,7 +22,7 @@ test('stan przechodzi przez dokumenty bez zmian', () => {
   assert.deepEqual(L.sprawdzStan(zDokumentow(naDokumenty(s))), s);
   s.osoby = [{ id: 'a', nazwa: 'Ala', kcal: 1800 }, { id: 'b', nazwa: 'Olek', kcal: null }];
   assert.deepEqual(zDokumentow(naDokumenty(s)).osoby, s.osoby);
-  L.ustawZakres(s, '2027-01-02', '2027-01-05'); s.zakres.kupione.ryz = 50; s.zakres.dopisane = [{ id: 'z', nazwa: 'sok', odhaczona: false }];
+  s.zakres = { od: '2027-01-02', doDnia: '2027-01-05', kupione: { ryz: 50 }, dopisane: [{ id: 'z', nazwa: 'sok', odhaczona: false }], usuniete: [] };
   assert.deepEqual(zDokumentow(naDokumenty(s)).zakres, s.zakres);
   const puste = zDokumentow(naloz({}, roznice({}, naDokumenty(s))));
   assert.ok(rowne(naDokumenty(puste), naDokumenty(s)));
@@ -39,14 +39,21 @@ test('dwie osoby zmieniają ten sam, także nowy, tydzień jednocześnie', () =>
   }
 });
 
-test('wspólny zakres dni: jednoczesne odhaczanie, a nowy zakres nie dziedziczy resztek', () => {
-  const s = stan(); L.ustawZakres(s, '2027-01-02', '2027-01-05');
-  const a = zmiana(s, (t, k) => { k.zakres.kupione.ryz = 50; }), b = zmiana(s, (t, k) => { k.zakres.kupione.ser = 20; });
-  assert.deepEqual(zDokumentow(naloz(naloz(naDokumenty(s), a), b)).zakres.kupione, { ryz: 50, ser: 20 });
-  const po = naloz(naloz(naDokumenty(s), zmiana(s, (t, k) => { k.zakres = null; })), a), bez = zDokumentow(po);
-  assert.equal(bez.zakres, null);
-  const nowe = zmiana(bez, (t, k) => L.ustawZakres(k, '2027-01-10', '2027-01-11'));
-  assert.deepEqual(zDokumentow(naloz(po, nowe)).zakres.kupione, {});
+test('listy zakupów: jednoczesne odhaczanie, usunięta lista nie wraca po odhaczeniu bez zasięgu', () => {
+  const s = stan(); s.listy = [{ id: 'a1', rodzaj: 'menu', nazwa: '', od: '2027-01-02', doDnia: '2027-01-05', zmiana: '2027-01-01', kupione: {}, dopisane: [{ id: 'k', nazwa: 'kawa', odhaczona: false }], usuniete: ['ser'] }, { id: 'b1', rodzaj: 'dodatkowa', nazwa: 'Drogeria', zmiana: '2027-01-01', kupione: {}, dopisane: [], usuniete: [] }];
+  assert.deepEqual(zDokumentow(naDokumenty(s)).listy, s.listy); L.sprawdzStan(zDokumentow(naDokumenty(s)));
+  const a = zmiana(s, (t, k) => { k.listy[0].kupione.ryz = 50; }), b = zmiana(s, (t, k) => { k.listy[0].kupione.ser = 20; k.listy[0].dopisane[0].odhaczona = true; });
+  const razem = zDokumentow(naloz(naloz(naDokumenty(s), a), b)).listy[0]; assert.deepEqual(razem.kupione, { ryz: 50, ser: 20 }); assert.equal(razem.dopisane[0].odhaczona, true);
+  const po = zDokumentow(naloz(naloz(naDokumenty(s), zmiana(s, (t, k) => { k.listy.shift(); })), a)); assert.deepEqual(po.listy.map(l => l.id), ['b1']);
+  const opis = f => { const k = structuredClone(s); f(k); const x = naDokumenty(s), y = naDokumenty(k); return opiszZmiany(roznice(x, y), x, y).o; };
+  assert.equal(opis(k => { k.listy[1].dopisane.push({ id: 'm', nazwa: 'mydło', odhaczona: false }); }), 'lista zakupów „Drogeria”'); assert.equal(opis(k => k.listy.pop()), 'usunięta lista zakupów „Drogeria”');
+  assert.equal(opis(k => k.listy.push({ ...k.listy[0], id: 'c1' })), 'nowa lista zakupów „2 – 5 sty”');
+  const l = stan(); l.listy = [{ ...structuredClone(s.listy[1]), id: 'moja' }, { ...structuredClone(s.listy[1]), nazwa: 'Inna nazwa' }]; assert.deepEqual(polacz(l, s).listy.map(x => x.nazwa), ['', 'Drogeria', 'Drogeria']);
+});
+test('dwa telefony przenoszą te same dane: wychodzi jedna lista', () => {
+  const s = stan(), t = s.tygodnie[T] ??= L.nowyTydzien(); t.kupione.ser = 5;
+  const f = (x, k) => L.przeniesListy(k, '2027-01-01'), po = L.sprawdzStan(zDokumentow(naloz(naloz(naDokumenty(s), zmiana(s, f)), zmiana(s, f))));
+  assert.deepEqual(po.listy.map(l => [l.id, l.kupione]), [['t-' + T, { ser: 5 }]]); assert.equal(L.przeniesListy(po, '2027-01-01'), false);
 });
 
 test('odhaczenie usuniętej pozycji nie psuje danych', () => {

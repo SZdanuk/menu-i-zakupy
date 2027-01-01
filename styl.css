@@ -1,8 +1,8 @@
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-:root{color-scheme:light dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#ffffff;--ekran:#fff3f0;--tekst:#2c0905;--jasny:#ffe9e4;--linia:#f4c3bb;--szary:#6e352f;--blad:#b3200e}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}}
-:root[data-theme=dark]{color-scheme:dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}
+:root{color-scheme:light dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#6e352f;--tlo:#ffffff;--ekran:#fff3f0;--tekst:#2c0905;--jasny:#ffe9e4;--linia:#f4c3bb;--szary:#6e352f;--blad:#b3200e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}}
+:root[data-theme=dark]{color-scheme:dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--ekran);overscroll-behavior-y:none;color:var(--tekst);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -138,6 +138,37 @@ dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
 dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
+/* listy zakupów jako notatniki */
+.cofnij{position:absolute;top:0;left:-10px}
+header .cofnij{border:0}
+.cofnij+h1{padding-left:40px}
+#gora h1{overflow:hidden}
+.szeroki{width:100%}
+#lista-tygodnia{display:flex;align-items:center;gap:8px}
+.notatniki{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 18px;padding:8px 8px 0 0;margin-top:18px}
+.notes{--ok:var(--okladka);--kartka:var(--tlo);--linie:#cfdcec;position:relative;display:flex;min-height:170px;padding:9px 7px 8px;border:0;border-radius:16px;background:var(--ok);text-align:left;box-shadow:2px 4px 0 #0000002e}
+.notes.teraz{--ok:var(--zaznaczenie)}
+.notes.stary{--ok:#8a6a3f;--kartka:#f1e2ba;--linie:#d3bd8c;--szary:#5f4526;--jasny:#d9c089;--zaznaczenie:#8a6a3f;color:#2c1a08}
+.kartka{flex:1;display:flex;flex-direction:column;gap:2px;padding:15px 10px 12px;border-radius:8px;background:repeating-linear-gradient(var(--kartka) 0 19px,var(--linie) 19px 21px)}
+.stary .kartka{background:radial-gradient(circle at 88% 14%,#b98d4a40 0 12px,#0000 13px),radial-gradient(circle at 8% 92%,#b98d4a33 0 20px,#0000 22px),repeating-linear-gradient(var(--kartka) 0 19px,var(--linie) 19px 21px)}
+.kartka b{font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.kartka small{font-size:14px;font-weight:400;line-height:1.3;color:var(--szary)}
+.ile{margin-top:auto;padding-top:8px;font-size:14px;font-weight:700}
+.pasek{width:calc(100% - 28px);height:8px;border-radius:99px;background:var(--jasny);overflow:hidden}
+.pasek i{display:block;height:100%;background:var(--zaznaczenie)}
+.kolko{position:absolute;top:-13px;left:34%}
+.k2{left:52%}
+.olowek{position:absolute;right:-14px;bottom:5px}
+.ptaszek{position:absolute;right:12px;bottom:54px;color:var(--zaznaczenie)}
+.gwiazdka{display:none}
+.notes:has(.ptaszek) .pasek{width:100%}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .notes:not(.stary){--linie:#ffffff14}}
+[data-theme=dark] .notes:not(.stary){--linie:#ffffff14}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(.notes:not(.stary),.notes.stary){--linie:var(--kartka)}
+.rodzaje{display:grid;gap:10px}
+.rodzaje label{display:flex;gap:12px;padding:14px;border:1px solid var(--linia);border-radius:16px;cursor:pointer}
+.rodzaje label:has(:checked){background:var(--jasny);border-color:var(--zaznaczenie);box-shadow:inset 0 0 0 1px var(--zaznaczenie)}
+.rodzaje small{display:block;font-size:14px;color:var(--szary)}
 /* zwijane części i wiersze w Ustawieniach */
 .zwijka{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;border:0;background:none;text-align:left}
 .zwijka>span:first-child{flex:1}
@@ -161,6 +192,17 @@ dialog .rzad{margin-top:16px}
 [data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:25px;color:#f3c94b;letter-spacing:.01em}
 [data-zestaw=gryffindor] h2{font-family:Palatino,'Palatino Linotype',Georgia,serif}
 [data-zestaw=gryffindor] :is(.dzien,.karta){border-color:#d3a625}
+/* w Gryffindorze listy są księgami czarów */
+[data-zestaw=gryffindor] .notes{--ok:#7a0c0c;--grzbiet:#4a0001;padding:7px 7px 7px 22px;border-radius:5px 12px 12px 5px;background:repeating-linear-gradient(#0000 0 30px,#f3c94b 30px 34px) 0 0/16px 100% no-repeat,linear-gradient(90deg,var(--grzbiet) 16px,var(--ok) 16px);color:#fff;box-shadow:0 5px 0 -1px #f5e3b5,0 7px 0 var(--grzbiet)}
+[data-zestaw=gryffindor] .notes.stary{--ok:#6b4a26;--grzbiet:#3b2611}
+[data-zestaw=gryffindor] .notes.teraz{box-shadow:0 5px 0 -1px #f5e3b5,0 7px 0 var(--grzbiet),0 0 0 3px #f3c94b}
+[data-zestaw=gryffindor] .kartka{padding:10px;border:1.5px solid #f3c94b;border-radius:3px 8px 8px 3px;background:none}
+[data-zestaw=gryffindor] .kartka b{font-family:Palatino,'Palatino Linotype',Georgia,serif;color:#f3c94b}
+[data-zestaw=gryffindor] .kartka small{color:#ffe9c9}
+[data-zestaw=gryffindor] .pasek{width:100%;background:var(--grzbiet)}
+[data-zestaw=gryffindor] .pasek i{background:#f3c94b}
+[data-zestaw=gryffindor] .gwiazdka{display:block;margin:auto;color:#f3c94b}
+[data-zestaw=gryffindor] :is(.kolko,.olowek,.ptaszek){display:none}
 [data-zestaw=epoka-lodowcowa] header{background:linear-gradient(#2b5a73,#3d6f88);border-bottom:3px solid #cfe8f3}
 [data-zestaw=epoka-lodowcowa] h1::after{content:'🌰';margin-left:10px;font-size:20px}
 /* śnieg: trzy warstwy płatków przesuwane o wysokość kafelka, więc pętla nie ma szwu; porusza nimi sama karta graficzna */

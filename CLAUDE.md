@@ -23,6 +23,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `ikony.js`: emoji na liście zakupów, dobierane po nazwie (także dopisków), a gdy się nie uda, po dziale. Kolejność reguł ma znaczenie.
+- `notatniki.js`: rysunki kafelków z listami; kolory i układ w `styl.css` (`.notes`).
 - `kolory.js`: 20 zestawów po trzy kolory (nagłówek, akcent, tło dań); dwa ostatnie to wysoki kontrast dla słabowidzących (jasny i ciemny, niezależnie od trybu telefonu, style pod `data-kontrast`). Test pilnuje kontrastu i zgodności domyślnego zestawu ze `styl.css`. Id usuniętego zestawu dopisz do `DAWNE`. `UKRYTE` to niespodzianki: 7 dotknięć daty aktualizacji w Ustawieniach pokazuje na końcu listy Vice City i Gryffindor, kolejne 7 Epokę lodowcową i Papugi faliste, następne 7 chowa wszystkie. W Epoce lodowcowej pada śnieg na każdym ekranie i nad oknami (`#snieg`; znika przy włączonym w telefonie ograniczeniu ruchu). Vice City ma być stonowane (uwaga użytkownika).
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie. Przepisów z pliku nie da się usunąć w aplikacji, tylko ukryć (`zBazy`); usunięte przed tą zmianą nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
 - `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
@@ -56,7 +57,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Ukryte przepisy: `ukryte` (lista id, wspólna dla obu telefonów, dokument `ukryte`). Ukryty przepis nie jest na liście, w wyborze dania ani w losowaniu, ale zostaje w ułożonym już menu. Przepis z pliku można tylko ukryć, dodany w aplikacji ukryć albo usunąć; przykładowe da się usunąć.
-- Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
+- Lista zakupów (`listy`, dokument `lista:<id>`): id, rodzaj (`menu` albo `dodatkowa`), nazwa (może być pusta), `od` i `doDnia` (tylko `menu`), `zmiana`, `przywrocona`, `kupione`, `dopisane`, `usuniete`.
+- Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdej listy.
 - Kupiony produkt: zapisana jest ilość z chwili odhaczenia. Gdy potrzeba więcej, produkt wraca na listę.
 
 ## Zasady działania
@@ -67,7 +69,7 @@ Losowanie jednego posiłku:
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
-„Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i odhaczone zakupy zostają.
+„Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i listy zakupów zostają.
 
 ✕ przy daniu i „Usuń danie” w oknie posiłku opróżniają jedną pozycję i działają zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. Przyciski okna posiłku są nad listą dań i pod nią.
 
@@ -82,15 +84,22 @@ Kalorie:
 2. Dzień przeliczamy tylko, gdy ma 3 dania i wszystkie mają kcal: porcja osoby = cel / suma kcal dnia, w granicach 0,7-1,5. Resztę różnicy pokazujemy.
 3. Na ekranie przepisu z planu ilości są przeliczone: pełne gramy, sztuki do połówek. Lista zakupów liczy z wartości dokładnych.
 
-Lista zakupów:
+Listy zakupów (osobne, nie dzielone tygodniami; wygląd według artefaktu `69374970-55b2-4995-8c45-ae4a9bbe1b74`):
+- Zakładka Zakupy pokazuje kafelki-notatniki (`notatniki.js`: gruba okładka, kartka w linie, dwa kółka, ołówek; ptaszek, gdy wszystko kupione), w Gryffindorze księgi czarów. Lista dodatkowa ma w każdym zestawie kolor starego, pożółkłego zeszytu.
+- „Lista z menu” ma daty i liczy się na bieżąco z menu, więc zmiana dania zmienia listę, a odhaczenia zostają. „Lista dodatkowa” nie ma dat, są na niej same dopiski. Bez własnej nazwy tytułem są daty albo „Lista dodatkowa”.
+- Listy nie powstają same: „Nowa lista” w Zakupach, „Zrób listę zakupów” w Tygodniu (gdy jest lista na te dni, otwiera ją) albo okno wybranych dni. Gdy dni są już na innej liście, aplikacja ostrzega. Daty i nazwę zmienia ołówek w nagłówku listy, tam też jest usuwanie.
+- Trwająca lista liczy się od dziś, miniona w całości. Archiwum: miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie (`zmiana`); „Przywróć” liczy miesiąc od nowa. Archiwum jest wyliczane, nic się nie przenosi.
+- `przeniesListy` przeniosło jednorazowo dawne odhaczenia z tygodni i „wybranych dni” (znacznik `m:listy` w `znane`, stałe id `t-<data>`). Pola `kupione`, `dopisane`, `usuniete` w tygodniu i `zakres` zostały tylko dla starych danych.
+
+Produkty na liście:
 1. Dla każdego zaplanowanego posiłku: ilość / porcje przepisu * potrzebne porcje.
 2. Zsumuj po produkcie i dopiero wtedy zaokrąglij w górę.
-3. Pomiń produkty usunięte ręcznie z listy w tym tygodniu (można je przywrócić).
+3. Pomiń produkty usunięte ręcznie z tej listy (można je przywrócić).
 4. Pogrupuj według działów.
 
 Kupione produkty i dopiski schodzą na dół do zwiniętej grupy „Kupione”, a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
 
-Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień. Bieżący tydzień i zakres liczą się od dziś, miniony tydzień widać w całości.
+Kalendarz w Tygodniu służy do losowania na wybrane dni i do zrobienia z nich listy; dni nie są zapamiętywane.
 
 Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach jest też filtr po źródle pod przyciskiem „Filtry”, działa razem z filtrem posiłku.
 
@@ -131,17 +140,11 @@ Wygląd „jak aplikacja”: niski nagłówek z samym tytułem i dolny pasek z i
 - **Strony pominięte:** `mojegotowanie.pl` i `systemformy.pl` (regulaminy zabraniają kopiowania i wykorzystywania treści), `dietoterapia.com` (domena na sprzedaż, bez przepisów). Nie pobieraj z nich bez zgody właściciela. Na kwestiasmaku.com obowiązuje przerwa 10 s między stronami (`robots.txt`).
 - **Naleśniki gryczane ze szpinakiem i serami („Czas na obiad”, s. 151):** ze składników wychodzi ok. 690 kcal na porcję, a wpisane jest 472 z książki. Czy w książce są 2 porcje, czy 3?
 - **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 71.
-- **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
+- **Safari na iPhonie:** nic nie było tam sprawdzane (także klawiatura w oknach z szukaniem, kafelki list i płynność śniegu); zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
 
 Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artefakt `0ef19016-a072-4d61-81ed-d3772f2b76c8`. Jak działa aplikacja i jak dodać własny przepis.
-
-## Listy zakupów jako kafelki (czeka na zatwierdzenie wizualizacji)
-
-Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (6 ekranów). Kafelki mają wyglądać jak notatniki (gruba okładka, kartka w linie, dwa kółka u góry, ołówek; nie jak kartka z kalendarza), a w zestawie Gryffindor jak księgi czarów (pomysł użytkownika). Przy tworzeniu wybiera się „Lista z menu” (daty) albo „Lista dodatkowa” (bez dat, notatnik w kolorze starego, pożółkłego zeszytu; pomysł użytkownika).
-
-Proponowane zasady, jeszcze niepotwierdzone: lista z menu zmienia się razem z menu, a odhaczenia zostają; listy nie powstają same; archiwum miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie; w Tygodniu przycisk „Zrób listę zakupów”; ostrzeżenie, gdy jest już lista na te same dni; obecne odhaczenia i dopiski przechodzą na pierwszą listę.
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 
@@ -153,7 +156,8 @@ Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z 
 8. Przekąska lub deser jako czwarty posiłek.
 9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis.
 10. Zakupy: informacja, do którego dania jest produkt (kupione na dole i licznik są zrobione).
-11. Cofanie losowania i kasowania oraz przenoszenie niekupionych dopisków na następny tydzień.
+11. Cofanie losowania i kasowania.
+12. Zdjęcie w tle do każdego zestawu kolorów (życzenie użytkownika z 1 stycznia 2027): dopasowane kolorystycznie, włączane w Ustawieniach przy kolorach, osobno na telefonie. Zdjęcia trzeba znaleźć w internecie: tylko wolna licencja (repozytorium jest publiczne), z zapisanym źródłem i autorem, bez postaci i kadrów z filmów lub gier (Vice City, Gryffindor, Epoka lodowcowa: ogólne motywy, np. palmy o zachodzie, stary zamek, lodowiec). Muszą być lekkie (ok. 24 zestawy, działanie bez zasięgu), najlepiej pobierane dopiero po włączeniu. Tekst ma zostać czytelny (karty bez przezroczystości, przyciemnienie), a w zestawach z wysokim kontrastem bez zdjęcia. Strony ze zdjęciami mogą być zablokowane w sieci sesji; wtedy poproś użytkownika o dopuszczenie adresu.
 
 ## Praca z użytkownikiem
 

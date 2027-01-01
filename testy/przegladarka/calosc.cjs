@@ -22,13 +22,13 @@ await p.click('[data-zmien-przepis]');await p.click('#e-wiecej');await p.click('
 // usuń przykładowe -> zostaje 1
 await p.click('[data-zakladka=tydzien]');await p.click('#w1o');await p.click('#okno [data-ustaw^="1ozupa"]');
 // zakupy
-await p.click('[data-zakladka=zakupy]');await p.fill('#dopisek','kawa');await p.press('#dopisek','Enter');await p.fill('#dopisek','herbata');await p.press('#dopisek','Enter');await p.click('#edytuj');await p.click('[aria-label="Usuń z listy: herbata"]');await p.click('#edytuj');assert(!/herbata/.test(await p.textContent('#srodek')));
-await p.click('#edytuj');await p.click('[data-usun-z-listy=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),0);await p.screenshot({path:D+'9.png',fullPage:true});await p.reload();await p.click('[data-zakladka=zakupy]');await p.click('#r-usuniete');await p.click('[data-przywroc=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),1);
+await p.click('#lista-tygodnia');await p.fill('#dopisek','kawa');await p.press('#dopisek','Enter');await p.fill('#dopisek','herbata');await p.press('#dopisek','Enter');await p.click('#edytuj');await p.click('[aria-label="Usuń z listy: herbata"]');await p.click('#edytuj');assert(!/herbata/.test(await p.textContent('#srodek')));
+await p.click('#edytuj');await p.click('[data-usun-z-listy=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),0);await p.screenshot({path:D+'9.png',fullPage:true});await p.reload();await p.click('[data-zakladka=zakupy]');await p.click('.notes');await p.click('#r-usuniete');await p.click('[data-przywroc=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),1);
 await p.check('#srodek [data-kupione=ziemniaki]');await szer('zakupy');await p.screenshot({path:D+'7.png',fullPage:true});
 
 await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(500);await p.reload();await p.waitForSelector('.dzien');
 await c.setOffline(true);require('child_process').execSync('kill $(cat '+D+'pid)');await p.reload();await p.waitForSelector('.dzien');
-await p.click('[data-zakladka=zakupy]');assert(await p.isChecked('[data-kupione=ziemniaki]'));assert.match(await p.textContent('#srodek'),/kawa/);
+await p.click('[data-zakladka=zakupy]');await p.click('.notes');assert(await p.isChecked('[data-kupione=ziemniaki]'));assert.match(await p.textContent('#srodek'),/kawa/);
 await p.click('[data-zakladka=tydzien]');for(let i=0;i<5;i++)await p.click('#wiecej');await p.click('[data-zakladka=zakupy]');assert(!await p.isChecked('[data-kupione=ziemniaki]'));
 await p.click('[data-wyczysc]');await p.click('[data-tak]');assert(!/kawa/.test(await p.textContent('#srodek')));
 await p.click('[data-zakladka=przepisy]');

@@ -141,7 +141,7 @@ test('zakres dat przez dwa tygodnie i puste dni', () => {
   delete t.dni[1].pusty; L.sprawdzStan(s); assert.equal(t.dni[1].pusty, false);
 });
 
-test('lista na zakres dat: tylko te dni, porcje swojego tygodnia, odhaczenia przy zmianie dat', () => {
+test('lista na zakres dat: tylko te dni, porcje swojego tygodnia', () => {
   const s = stan(), a = s.tygodnie['2026-12-28'] = L.nowyTydzien(), b = s.tygodnie['2027-01-04'] = L.nowyTydzien();
   s.przepisy.push(przepis('r', ['o'], 1, [{ produkt: 'ryz', ilosc: 200 }])); // 100 g na porcję
   for (const d of [...a.dni, ...b.dni]) d.o = reczny('r');
@@ -150,11 +150,6 @@ test('lista na zakres dat: tylko te dni, porcje swojego tygodnia, odhaczenia prz
   assert.equal(ile('2027-01-02', '2027-01-04'), 300 + 300 + 200);
   assert.equal(ile('2026-12-28', '2027-01-03'), L.listaZakupow(s, a)[0].ilosc);
   assert.deepEqual(L.listaZakresu(s, '2027-02-01', '2027-02-09'), []);
-  L.ustawZakres(s, '2027-01-02', '2027-01-04'); s.zakres.kupione.ryz = 800;
-  L.ustawZakres(s, '2027-01-02', '2027-01-05'); assert.equal(s.zakres.kupione.ryz, 800);
-  assert.ok(!L.czyKupione(s.zakres, L.listaZakresu(s, s.zakres.od, s.zakres.doDnia)[0]));
-  L.sprawdzStan(s);
-  L.ustawZakres(s, '2027-01-08', '2027-01-09'); assert.deepEqual(s.zakres.kupione, {});
 });
 
 test('„Inne” nie są losowane', () => {
@@ -358,4 +353,39 @@ test('plik uzupełnia wagę i kalorie, nie dokłada drugiego takiego samego prod
   const moj = s.produkty['chleb-tostowy-x1']; assert.deepEqual([moj.waga, moj.sztuka, moj.kcal], [30, 'kromki', 270]);
   assert.deepEqual([s.produkty.cebula.waga, s.produkty.cebula.kcal, s.produkty.pomidor.waga, s.produkty.papryka.kcal], [100, 38, 90, null]);
   assert.ok(Object.values(s.produkty).every(x => Object.values(x).every(v => v !== undefined))); // Firestore nie przyjmuje undefined
+});
+
+test('listy: nazwa z dat, archiwum po miesiącu, przywracanie', () => {
+  const menu = (od, doDnia, x = {}) => L.nowaLista({ rodzaj: 'menu', od, doDnia, ...x }, '2027-01-01'), dod = (zmiana, x = {}) => L.nowaLista({ rodzaj: 'dodatkowa', ...x }, zmiana);
+  assert.equal(L.nazwaListy(menu('2027-01-04', '2027-01-10')), '4 – 10 sty'); assert.equal(L.nazwaListy(menu('2026-12-28', '2027-01-03')), '28 gru – 3 sty');
+  assert.equal(L.nazwaListy(menu('2027-01-04', '2027-01-04')), '4 sty'); assert.equal(L.nazwaListy(dod('2027-01-01')), 'Lista dodatkowa'); assert.equal(L.nazwaListy(dod('2027-01-01', { nazwa: 'Drogeria' })), 'Drogeria');
+  assert.deepEqual(['2027-01-31', '2026-12-31', '2027-03-15'].map(L.zaMiesiac), ['2027-02-28', '2027-01-31', '2027-04-15']);
+  const l = menu('2027-01-04', '2027-01-10'); assert.ok(!L.wArchiwum(l, '2027-02-10')); assert.ok(L.wArchiwum(l, '2027-02-11'));
+  l.przywrocona = '2027-02-11'; assert.ok(!L.wArchiwum(l, '2027-03-11')); assert.ok(L.wArchiwum(l, '2027-03-12'));
+  const d = dod('2027-01-05'); assert.ok(!L.wArchiwum(d, '2027-02-05')); assert.ok(L.wArchiwum(d, '2027-02-06'));
+  const s = L.nowyStan(); s.listy = [menu('2026-12-28', '2027-01-03', { id: 'stara' }), d, menu('2027-01-11', '2027-01-17', { id: 'przyszla' }), menu('2027-01-04', '2027-01-10', { id: 'teraz' })]; d.id = 'dod';
+  assert.deepEqual(L.ulozListy(s.listy, '2027-01-05').map(x => x.id), ['teraz', 'przyszla', 'dod', 'stara']);
+  assert.deepEqual(L.listyNaDni(s, '2027-01-10', '2027-01-11', '2027-01-05').map(x => x.id), ['przyszla', 'teraz']); assert.deepEqual(L.listyNaDni(s, '2027-01-18', '2027-01-20', '2027-01-05'), []);
+});
+test('lista idzie za menu, odhaczenia zostają, a postęp nie liczy rzeczy z domu', () => {
+  const s = stan(), t = s.tygodnie['2027-01-04'] = L.nowyTydzien(), l = L.nowaLista({ rodzaj: 'menu', od: '2027-01-04', doDnia: '2027-01-10' }, '2027-01-04'), dzis = '2027-01-04';
+  s.listy.push(l); assert.deepEqual(L.postep(s, l, dzis), { razem: 0, zostalo: 0 });
+  t.dni[0].o = reczny('schabowy');
+  const ile = (id, d = dzis) => L.produktyListy(s, l, d).find(p => p.id === id)?.ilosc, schab = ile('schab'); assert.ok(schab > 0);
+  const przed = L.postep(s, l, dzis); l.kupione.schab = schab; assert.equal(L.postep(s, l, dzis).zostalo, przed.zostalo - 1);
+  t.dni[1].o = reczny('schabowy'); assert.ok(ile('schab') > schab); assert.equal(L.postep(s, l, dzis).zostalo, przed.zostalo); // potrzeba więcej, więc wraca
+  t.dni[1].o = null; l.dopisane.push({ id: 'a', nazwa: 'kawa', odhaczona: true }); assert.deepEqual(L.postep(s, l, dzis), { razem: przed.razem + 1, zostalo: przed.zostalo - 1 });
+  assert.equal(ile('schab', '2027-01-05'), undefined); assert.equal(ile('schab', '2027-01-11'), schab); // trwająca od dziś, miniona w całości
+  assert.deepEqual(L.produktyListy(s, L.nowaLista({ rodzaj: 'dodatkowa' }, dzis), dzis), []);
+  L.sprawdzStan(s); for (const zle of [{ rodzaj: 'x' }, { od: '2027-01-11' }, { zmiana: 'dziś' }, { id: '"><b>' }, { kupione: null }]) assert.throws(() => L.sprawdzStan({ ...structuredClone(s), listy: [{ ...structuredClone(l), ...zle }] }));
+});
+test('dawne odhaczenia i dopiski przechodzą na listy, tylko raz', () => {
+  const s = stan(), t = s.tygodnie['2026-12-28'] = L.nowyTydzien(), n = s.tygodnie['2027-01-04'] = L.nowyTydzien(), dawny = s.tygodnie['2026-11-02'] = L.nowyTydzien(); delete s.listy;
+  t.dni[5].o = reczny('schabowy'); n.dni[0].o = reczny('schabowy'); dawny.dopisane.push({ id: 'd', nazwa: 'sok', odhaczona: false });
+  t.kupione.schab = 600; t.usuniete.push('cebula'); s.zakres = { od: '2027-01-02', doDnia: '2027-01-05', kupione: {}, dopisane: [{ id: 'k', nazwa: 'kawa', odhaczona: true }], usuniete: [] };
+  L.sprawdzStan(s); assert.equal(L.przeniesListy(s, '2027-01-01'), true); L.sprawdzStan(s);
+  assert.deepEqual(s.listy.map(l => l.id).sort(), ['t-2026-11-02', 't-2026-12-28', 'z-2027-01-02-2027-01-05']); // przyszły tydzień bez śladów nie dostaje listy
+  const l = s.listy.find(x => x.id === 't-2026-12-28'); assert.deepEqual([l.kupione, l.usuniete, L.nazwaListy(l)], [{ schab: 600 }, ['cebula'], '28 gru – 3 sty']);
+  assert.ok(!('zakres' in s)); assert.ok(L.wArchiwum(s.listy.find(x => x.id === 't-2026-11-02'), '2027-01-01'));
+  s.listy = []; assert.equal(L.przeniesListy(s, '2027-01-01'), false); assert.deepEqual(s.listy, []); // usunięta lista nie wraca
 });

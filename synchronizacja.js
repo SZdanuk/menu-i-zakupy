@@ -1,6 +1,6 @@
 // Zamiana stanu aplikacji na dokumenty wspólnej bazy i z powrotem. Bez sieci. Testy: testy/synchronizacja.test.js
 // Zasada: wysyłamy tylko różnice, więc dwie osoby mogą naraz zmieniać różne rzeczy w tym samym tygodniu.
-import { nowyStan, nowyTydzien, POSILKI, naDate, dataIso, przesun } from './logika.js';
+import { nowyStan, nowyTydzien, nazwaListy, POSILKI, naDate, dataIso, przesun } from './logika.js';
 
 export const USUN = Symbol('usuń pole');
 const obiekt = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -46,6 +46,7 @@ export function naDokumenty(stan) {
     znane: { lista: naMape(stan.znane, id => [id, true]) },
     ukryte: { lista: naMape(stan.ukryte, id => [id, true]) },
     ...(stan.zakres ? { zakres: { od: stan.zakres.od, doDnia: stan.zakres.doDnia, ...listaNaDok(stan.zakres) } } : {}),
+    ...naMape(stan.listy, ({ id, kupione, dopisane, usuniete, ...l }) => ['lista:' + id, { ...l, ...listaNaDok({ kupione, dopisane, usuniete }) }]),
     osoby: { lista: naMape(stan.osoby, o => [o.id, { nazwa: o.nazwa, kcal: o.kcal }]) },
   };
 }
@@ -55,12 +56,15 @@ export function zDokumentow(dok) {
     const i = klucz.indexOf(':'), id = klucz.slice(i + 1);
     if (klucz === 'znane') s.znane = Object.keys(v.lista ?? {});
     else if (klucz === 'ukryte') s.ukryte = Object.keys(v.lista ?? {});
-    else if (klucz === 'zakres') s.zakres = v.od && v.doDnia ? { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) } : null;
+    else if (klucz === 'zakres') { if (v.od && v.doDnia) s.zakres = { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) }; }
+    // bez rodzaju: ktoś usunął listę, gdy druga osoba odhaczała na niej bez zasięgu
+    else if (klucz.startsWith('lista:')) { if (v.rodzaj) { const { kupione, dopisane, usuniete, ...l } = v; s.listy.push({ id, ...l, ...dokNaListe(v) }); } }
     else if (klucz === 'osoby') s.osoby = Object.entries(v.lista ?? {}).filter(([, o]) => o.nazwa).map(([id, o]) => ({ id, nazwa: o.nazwa, kcal: o.kcal ?? null })).sort((a, b) => a.id < b.id ? -1 : 1);
     else if (klucz.startsWith('produkt:')) s.produkty[id] = { ...v };
     else if (klucz.startsWith('przepis:')) s.przepisy.push(structuredClone(v));
     else if (klucz.startsWith('tydzien:')) s.tygodnie[id] = dokNaTydzien(v);
   }
+  s.listy.sort((a, b) => a.id < b.id ? -1 : 1);
   return s;
 }
 
@@ -85,8 +89,8 @@ export function roznice(stare, nowe) {
   const zmiany = [];
   for (const [id, n] of Object.entries(nowe)) {
     const tydzien = id.startsWith('tydzien:');
-    // nowy zakres zapisujemy w całości, żeby nie odziedziczył resztek po usuniętym
-    if (id === 'znane' || id === 'ukryte' || id === 'osoby' || tydzien || (id === 'zakres' && stare[id])) {
+    // lista zawsze jako pola: dwa telefony mogą przenieść te same dane na tę samą listę
+    if (id === 'znane' || id === 'ukryte' || id === 'osoby' || tydzien || id.startsWith('lista:') || (id === 'zakres' && stare[id])) {
       const dane = roznicaPol(stare[id] ?? (tydzien ? tydzienNaDok(nowyTydzien()) : {}), n);
       if (dane) zmiany.push({ id, rodzaj: 'pola', dane });
     } else if (!rowne(stare[id], n)) zmiany.push({ id, rodzaj: 'calosc', dane: n });
@@ -108,7 +112,7 @@ export function polacz(lokalny, wspolny) {
   }
   for (const p of nowe) s.przepisy.push({ ...structuredClone(p), skladniki: p.skladniki.map(x => ({ ...x, produkt: zamiana[x.produkt] ?? x.produkt })) });
   for (const [d, t] of Object.entries(lokalny.tygodnie)) if (!s.tygodnie[d]) s.tygodnie[d] = structuredClone(t);
-  s.zakres ??= structuredClone(lokalny.zakres);
+  for (const l of lokalny.listy) if (!s.listy.some(x => x.id === l.id)) s.listy.push(structuredClone(l));
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
   s.ukryte = [...new Set([...s.ukryte, ...lokalny.ukryte])];
@@ -139,7 +143,10 @@ export function opiszZmiany(zmiany, stare, nowe) {
       for (const [i, d] of dni) if ('praca' in d || 'pusty' in d) o.push(`${DNI[i]} ${krotka(przesun(id, +i))}: ${nowe[z.id].dni[i].pusty ? 'pusty' : nowe[z.id].dni[i].praca ? 'praca' : 'wolne'}`);
       if ('porcje' in z.dane) o.push(`porcje: ${z.dane.porcje}`);
       if (zakupy(z.dane)) o.push('lista zakupów');
-    } else if (z.id === 'zakres') o.push(z.rodzaj === 'pola' && zakupy(z.dane) ? 'lista zakupów' : 'dni na liście zakupów');
+    } else if (z.id.startsWith('lista:')) {
+      const l = nowe[z.id] ?? stare[z.id];
+      o.push(`${z.rodzaj === 'usun' ? 'usunięta lista' : stare[z.id] ? 'lista' : 'nowa lista'} zakupów „${nazwaListy(l)}”`);
+    }
     else if (z.id === 'ukryte') {
       const nazwy = tak => Object.entries(z.dane.lista).filter(([p, v]) => (v === true) === tak && nowe['przepis:' + p]).map(([p]) => nowe['przepis:' + p].nazwa);
       grupa(nazwy(true), 'ukryty przepis', 'ukryte przepisy'); grupa(nazwy(false), 'przywrócony przepis', 'przywrócone przepisy');

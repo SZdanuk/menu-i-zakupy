@@ -28,7 +28,7 @@ const DNI_TYGODNIA = [0, 1, 2, 3, 4, 5, 6];
 export const dniOd = (tydzien, dzis) => DNI_TYGODNIA.filter(i => przesun(tydzien, i) >= dzis);
 
 // ---- Stan ----
-export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], osoby: [], zakres: null });
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], osoby: [], listy: [] });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
   dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, pusty: false, s: null, o: null, k: null })),
@@ -221,10 +221,45 @@ export function listaZakresu(stan, od, doDnia) {
     stan.tygodnie[t]?.dni.forEach((d, i) => { const x = przesun(t, i); if (x >= od && x <= doDnia) pary.push([stan.tygodnie[t], d]); });
   return sumuj(stan, pary);
 }
-// Zmiana dat, które zachodzą na poprzednie, zachowuje odhaczenia (produkt i tak wróci, gdy potrzeba go więcej)
-export function ustawZakres(stan, od, doDnia) {
+
+// ---- Listy zakupów ----
+// Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum.
+export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
+const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
+export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
+export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l.doDnia) : 'Lista dodatkowa');
+// Ten sam dzień następnego miesiąca, a gdy go nie ma, ostatni dzień tamtego miesiąca
+export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
+export function wArchiwum(l, dzis) { const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
+// Trwająca lista liczy się od dziś, a miniona w całości
+export const produktyListy = (stan, l, dzis) => l.rodzaj !== 'menu' ? [] : listaZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia);
+// Produkty „sprawdź, czy jest w domu” nie liczą się do postępu
+export function postep(stan, l, dzis) {
+  const p = naLiscie(l, produktyListy(stan, l, dzis)).filter(x => !x.wDomu);
+  return { razem: p.length + l.dopisane.length, zostalo: p.filter(x => !czyKupione(l, x)).length + l.dopisane.filter(d => !d.odhaczona).length };
+}
+export const listyNaDni = (stan, od, doDnia, dzis) => stan.listy.filter(l => l.rodzaj === 'menu' && l.od <= doDnia && l.doDnia >= od && !wArchiwum(l, dzis));
+// Kolejność kafelków: trwająca, przyszłe, dodatkowe, minione od najnowszej
+export function ulozListy(listy, dzis) {
+  const nr = l => l.rodzaj !== 'menu' ? 2 : l.doDnia < dzis ? 3 : l.od <= dzis ? 0 : 1;
+  return [...listy].sort((a, b) => nr(a) - nr(b) || (nr(a) === 2 ? b.zmiana.localeCompare(a.zmiana) : nr(a) === 3 ? b.od.localeCompare(a.od) : a.od.localeCompare(b.od)) || (a.id < b.id ? -1 : 1));
+}
+// Jednorazowo: odhaczenia i dopiski z tygodni oraz z dawnych „wybranych dni” przechodzą na listy.
+// Id są stałe, więc dwa telefony robiące to osobno dostaną te same listy.
+const PRZENIESIONE = 'm:listy';
+export function przeniesListy(stan, dzis) {
+  if (stan.znane.includes(PRZENIESIONE)) return false;
+  const slady = l => Object.keys(l.kupione).length || l.dopisane.length || l.usuniete.length, kopia = l => structuredClone({ kupione: l.kupione, dopisane: l.dopisane, usuniete: l.usuniete });
+  for (const [d, t] of Object.entries(stan.tygodnie)) {
+    const trwa = d === poniedzialek(dzis) && t.dni.some(x => Object.keys(POSILKI).some(m => x[m]?.przepis));
+    if ((slady(t) || trwa) && !stan.listy.some(l => l.id === 't-' + d)) stan.listy.push({ id: 't-' + d, rodzaj: 'menu', nazwa: '', od: d, doDnia: przesun(d, 6), zmiana: d, ...kopia(t) });
+  }
   const z = stan.zakres;
-  stan.zakres = z && z.od <= doDnia && z.doDnia >= od ? { ...z, od, doDnia } : { od, doDnia, kupione: {}, dopisane: [], usuniete: [] };
+  if (z && slady(z)) stan.listy.push({ id: `z-${z.od}-${z.doDnia}`, rodzaj: 'menu', nazwa: '', od: z.od, doDnia: z.doDnia, zmiana: z.od, ...kopia(z) });
+  delete stan.zakres;
+  stan.znane.push(PRZENIESIONE);
+  return true;
 }
 function sumuj(stan, pary) {
   const suma = new Map();
@@ -373,8 +408,15 @@ export function sprawdzStan(s) {
   const okLista = l => ok(l.kupione && typeof l.kupione === 'object' && Array.isArray(l.dopisane) && l.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string') && Array.isArray(l.usuniete) && l.usuniete.every(id => typeof id === 'string'));
   s.ukryte ??= []; // dane sprzed wprowadzenia ukrywania
   ok(Array.isArray(s.ukryte) && s.ukryte.every(id => typeof id === 'string'));
-  s.zakres ??= null;
-  if (s.zakres) { ok(!sprawdzZakres(String(s.zakres.od), String(s.zakres.doDnia))); okLista(s.zakres); }
+  if (s.zakres) { ok(!sprawdzZakres(String(s.zakres.od), String(s.zakres.doDnia))); okLista(s.zakres); } else delete s.zakres; // dawne „wybrane dni”
+  s.listy ??= []; // dane sprzed wprowadzenia list
+  const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);
+  ok(Array.isArray(s.listy));
+  for (const l of s.listy) {
+    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)));
+    ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
+    okLista(l);
+  }
   for (const [data, t] of Object.entries(s.tygodnie)) {
     ok(/^\d{4}-\d\d-\d\d$/.test(data) && Number.isInteger(t?.porcje) && t.porcje > 0 && Array.isArray(t.dni) && t.dni.length === 7);
     t.usuniete ??= []; // dane sprzed wprowadzenia usuwania

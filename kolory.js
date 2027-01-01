@@ -38,8 +38,8 @@ const DAWNE = { burak: 'fuksja', baklazan: 'lawenda', awokado: 'oliwka', cynamon
 export const ktory = id => Object.hasOwn(WSZYSTKIE, id) ? id : Object.hasOwn(DAWNE, id) ? DAWNE[id] : DOMYSLNY;
 // Dla słabowidzących: czerń, biel i żółty, bez półtonów, takie same w dzień i w nocy
 const KONTRAST = {
-  'kontrast-jasny': { tryb: 'light', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#000000', tlo: '#ffffff', ekran: '#ffffff', tekst: '#000000', jasny: '#ffffff', linia: '#000000', szary: '#000000', blad: '#a00000' },
-  'kontrast-ciemny': { tryb: 'dark', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#ffe600', tlo: '#000000', ekran: '#000000', tekst: '#ffffff', jasny: '#000000', linia: '#ffffff', szary: '#ffffff', blad: '#ffb3a8' },
+  'kontrast-jasny': { tryb: 'light', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#000000', okladka: '#000000', tlo: '#ffffff', ekran: '#ffffff', tekst: '#000000', jasny: '#ffffff', linia: '#000000', szary: '#000000', blad: '#a00000' },
+  'kontrast-ciemny': { tryb: 'dark', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#ffe600', okladka: '#ffffff', tlo: '#000000', ekran: '#000000', tekst: '#ffffff', jasny: '#000000', linia: '#ffffff', szary: '#ffffff', blad: '#ffb3a8' },
 };
 export const nazwa = id => WSZYSTKIE[ktory(id)][0];
 export const glowny = id => WSZYSTKIE[ktory(id)][1];
@@ -60,8 +60,8 @@ export function paleta(id) {
   const noca = wyrazny(glowny, czarny, 2.4), n = (b, ile) => mieszaj(noca, b, ile), tlo = n(czarny, .88); // granat i grafit zlałyby się z ciemnym tłem
   const wspolne = { zolty: akcent, 'na-akcencie': m('#000000', .78) };
   return {
-    jasna: { czerwony: glowny, ...wspolne, zaznaczenie: glowny, tlo: '#ffffff', ekran: mieszaj(jasny, '#ffffff', .45), tekst: m('#000000', .78), jasny, linia: mieszaj(jasny, glowny, .2), szary: mieszaj(m('#000000', .35), '#555555', .45), blad: '#b3200e' },
-    ciemna: { czerwony: noca, ...wspolne, zaznaczenie: wyrazny(noca, tlo, 3), tlo, ekran: n(czarny, .96), tekst: n('#ffffff', .92), jasny: n(czarny, .7), linia: mieszaj(mieszaj(akcent, czarny, .7), noca, .3), szary: mieszaj(akcent, '#dddddd', .6), blad: '#ff9d8c' },
+    jasna: { czerwony: glowny, ...wspolne, zaznaczenie: glowny, okladka: mieszaj(m('#000000', .35), '#555555', .45), tlo: '#ffffff', ekran: mieszaj(jasny, '#ffffff', .45), tekst: m('#000000', .78), jasny, linia: mieszaj(jasny, glowny, .2), szary: mieszaj(m('#000000', .35), '#555555', .45), blad: '#b3200e' },
+    ciemna: { czerwony: noca, ...wspolne, zaznaczenie: wyrazny(noca, tlo, 3), okladka: mieszaj(n(czarny, .35), '#888888', .3), tlo, ekran: n(czarny, .96), tekst: n('#ffffff', .92), jasny: n(czarny, .7), linia: mieszaj(mieszaj(akcent, czarny, .7), noca, .3), szary: mieszaj(akcent, '#dddddd', .6), blad: '#ff9d8c' },
   };
 }
 export function css(id) {

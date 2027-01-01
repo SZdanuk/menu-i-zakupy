@@ -31,9 +31,9 @@ await p.click('[data-zakladka=tydzien]');for(let i=0;i<5;i++)await p.click('#wie
 await p.click('[data-wyczysc]');await p.click('[data-tak]');assert(!/kawa/.test(await p.textContent('#srodek')));
 await p.click('[data-zakladka=przepisy]');
 await p.evaluate(()=>{navigator.canShare=undefined});await p.click('#ustawienia');await p.click('[data-kolor=morze]');await szer('ustawienia');await p.screenshot({path:D+'10.png',fullPage:true});const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-eksport]')]);await d.saveAs(D+'kopia.json');
-await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),30);
-await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),30);
-await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),42);
+await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),61);
+await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),61);
+await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),73);
 await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:360,height:700});await p.click('[data-zakladka=tydzien]');await szer('360');await p.screenshot({path:D+'8.png'});
 await p.click('[data-zakladka=przepisy]');await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});console.log('OK, błędy:',err);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

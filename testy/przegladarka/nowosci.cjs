@@ -14,7 +14,7 @@ const b=await chromium.launch(),err=[];
 const tel=async(data,sw='block')=>{const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,serviceWorkers:sw}),p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>err.push(e.message));if(data)await c.clock.install({time:new Date(data)});
 await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStorage.getItem('menu-i-zakupy-'+k)??localStorage.setItem('menu-i-zakupy-'+k,'od_razu')});await p.goto(U);await p.waitForSelector('.dzien');return p};
 const minione=async()=>{ // piątek
-const p=await tel('2027-01-08T10:00:00'),puste=()=>p.locator('.posilek button:text-is("Wybierz danie")').count();
+const p=await tel('2027-01-08T10:00:00'),puste=()=>p.locator('#srodek>:not(.stary-tydzien) .posilek button:text-is("Wybierz danie")').count();
 await p.click('#losuj');assert.equal(await puste(),12,'poniedziałek-czwartek bez zmian');assert.match(await p.textContent('#dymek'),/od dziś do niedzieli/);
 assert(!await p.isVisible('#w0o'),'minione dni są zwinięte');await p.click('#r-minione');await p.click('#w0o');await p.click('[data-ustaw="0oschabowy"]');await p.click('#lista-tygodnia');await p.click('#okno [data-mimo-to]');await p.click('.notes.nowa');assert.match(await p.textContent('#gora h1'),/8 – 10 sty/);const wWeekend=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('menu-i-zakupy')),m=Object.fromEntries(s.przepisy.map(x=>[x.id,x]));return s.tygodnie['2027-01-04'].dni.slice(4).some(d=>['s','o','k'].some(k=>m[d[k]?.przepis]?.skladniki.some(x=>x.produkt==='schab')))}); // losowanie też może dać schab
 assert.equal(await p.locator('[data-kupione=schab]').count(),wWeekend?1:0,'poniedziałkowy schab nie jest na liście');await p.screenshot({path:D+'n1.png'});

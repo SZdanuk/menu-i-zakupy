@@ -33,7 +33,11 @@ button:active{opacity:.7}
 header button{background:transparent;border-color:#ffffff90}
 header .ustaw{border:0;-webkit-touch-callout:none}
 .przebrany{margin-top:-5px}
+/* w Tygodniu ruch palcem w bok zmienia tydzień, więc przeglądarka ma zostawić sobie tylko przewijanie w pionie */
+:root:not([data-powiekszony]) #srodek[data-widok=tydzien],:root:not([data-powiekszony]) #srodek[data-widok=tydzien] *{touch-action:pan-y pinch-zoom}
 /* animacje.js */
+.slizg{position:relative;overflow-x:hidden;overflow-x:clip}
+.stary-tydzien{position:absolute;left:0;right:0;padding:inherit;padding-top:0;padding-bottom:0;pointer-events:none;will-change:transform}
 #scena{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none}
 #scena>div{position:absolute;will-change:transform;line-height:1}
 #scena svg{display:block;overflow:visible}
@@ -266,6 +270,12 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 .zwijka[data-rozwin][aria-expanded=false] svg{transform:rotate(90deg)}
 .zwijka[aria-expanded=true] svg{transform:rotate(-90deg)}
 .zwijana .tresc{padding-bottom:14px}
+/* Ustawienia: wiersze jednej grupy w jednej karcie */
+.grupa{margin-top:10px;padding:0 14px;border:1px solid var(--linia);border-radius:16px;background:var(--tlo)}
+:root .grupa>.karta{margin:0;padding:0;border-width:0 0 1px;border-radius:0;background:none}
+:root .grupa>.karta:last-child{border-width:0}
+.grupa .zwijka>span:nth-child(2){max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grupa .tresc>:first-child{margin-top:0}
 .tresc h3{margin:16px 0 2px;font-size:calc(16px*var(--t))}
 .tresc h3:first-child{margin-top:0}
 .tresc .wybory{margin-top:8px}
@@ -284,7 +294,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 [data-zestaw=gryffindor] header{background:linear-gradient(#8a0a0a,#5e0001);border-bottom:3px solid #d3a625}
 [data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:calc(25px*var(--t));color:#f3c94b;letter-spacing:.01em}
 [data-zestaw=gryffindor] h2{font-family:Palatino,'Palatino Linotype',Georgia,serif}
-[data-zestaw=gryffindor] :is(.dzien,.karta){border-color:#d3a625}
+[data-zestaw=gryffindor] :is(.dzien,.karta,.grupa){border-color:#d3a625}
 /* w Gryffindorze listy są księgami czarów */
 [data-zestaw=gryffindor] .notes{--ok:#7a0c0c;--grzbiet:#4a0001;padding:7px 7px 7px 22px;border-radius:5px 12px 12px 5px;background:repeating-linear-gradient(#0000 0 30px,#f3c94b 30px 34px) 0 0/16px 100% no-repeat,linear-gradient(90deg,var(--grzbiet) 16px,var(--ok) 16px);color:#fff;box-shadow:0 5px 0 -1px #f5e3b5,0 7px 0 var(--grzbiet)}
 [data-zestaw=gryffindor] .notes.stary{--ok:#6b4a26;--grzbiet:#3b2611}
@@ -321,7 +331,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 [data-zdjecie] #srodek #formularz{margin-top:12px;padding:4px 14px 16px;border-radius:16px;background:var(--ekran)}
 [data-zdjecie] #srodek .pusto{margin:20px auto}
 /* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
-:root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.grupa,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:calc(16px*var(--t))}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(nav button,.ustaw,.zwijka,.pozycja,.posilek .kw,.zakup>.kw){border-color:transparent}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.pozycja,.zakup,.wpis){border-bottom:2px solid var(--linia)}
@@ -339,3 +349,5 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 :root:is([data-kontrast=light],[data-kontrast=dark]) nav{border-top-width:2px}
 [data-kontrast=dark] nav [aria-current=page] svg{background:var(--zolty);color:#000}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root[data-bez-ruchu] *,:root[data-bez-ruchu] ::backdrop{animation:none!important;transition:none!important}
+:root[data-bez-ruchu] #snieg{display:none!important}

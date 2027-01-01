@@ -1,6 +1,6 @@
 // Animacje: sama ozdoba. Dane i ekran zmieniają się od razu, a tu tylko coś po nich przelatuje, więc niczego nie wolno od nich uzależniać.
-// Ruch robi przeglądarka (element.animate), bez liczników czasu. Ograniczenie ruchu w telefonie wyłącza wszystko.
-const wolno = () => !document.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches && !!Element.prototype.animate;
+// Ruch robi przeglądarka (element.animate), bez liczników czasu. Ograniczenie ruchu w telefonie albo ustawienie „Animacje” (data-bez-ruchu) wyłącza wszystko.
+const wolno = () => !document.hidden && !('bezRuchu' in document.documentElement.dataset) && !matchMedia('(prefers-reduced-motion:reduce)').matches && !!Element.prototype.animate;
 const los = (a, b) => a + Math.random() * (b - a);
 const potem = (anim, f) => anim.finished.then(f, f); // także gdy ekran narysował się od nowa
 // Warstwa nad ekranem, przezroczysta dla palca; każdy element sprząta po sobie
@@ -65,11 +65,44 @@ export function przypnij(kafelek) {
   kafelek.animate([{ transform: 'translateY(-70px) rotate(-7deg) scale(1.12)', opacity: 0 }, { transform: 'translateY(6px) rotate(1.500deg) scale(.97)', opacity: 1, offset: .55 }, { transform: 'translateY(-5px) rotate(-.8deg)', offset: .78 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
 }
 
-// Zmiana tygodnia: kartka odwraca się w stronę, w którą idziemy. Obrót jest od patrzącego, więc nic nie wystaje poza ekran.
-export function przewroc(ekran, dalej) {
+// Zmiana tygodnia: stary wyjeżdża w bok, a nowy wjeżdża za nim; przyciski u góry stoją w miejscu, tylko data przesuwa się lekko.
+// Najpierw chwyć ekran, potem (już z nowym tygodniem) podaj kierunek.
+// dx: o ile palec zdążył już przesunąć stary tydzień
+const trescTygodnia = ekran => [...ekran.children].filter(e => e.id !== 'narzedzia' && !e.matches('.stary-tydzien'));
+export function przesunTydzien(ekran, dx = 0) {
+  const tresc = () => trescTygodnia(ekran);
+  if (!wolno()) return () => { };
+  const klony = tresc().map(e => e.cloneNode(true));
+  for (const k of klony) k.style.transform = '';
+  return dalej => {
+    const nowe = tresc();
+    if (!nowe.length) return;
+    const stary = document.createElement('div'), znak = dalej ? 1 : -1, ruch = { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' };
+    stary.className = 'stary-tydzien'; stary.inert = true; stary.setAttribute('aria-hidden', 'true'); stary.append(...klony);
+    for (const e of stary.querySelectorAll('*')) for (const { name } of [...e.attributes]) if (name === 'id' || name === 'name' || name.startsWith('data-')) e.removeAttribute(name);
+    ekran.classList.add('slizg'); // przed liczeniem miejsca, bo zmienia punkt odniesienia
+    stary.style.top = nowe[0].offsetTop - parseFloat(getComputedStyle(nowe[0]).marginTop) + 'px';
+    ekran.append(stary);
+    const obok = `translate3d(calc(${znak * 100}% + ${znak * 24 + dx}px),0,0)`, przed = `translate3d(calc(${-znak * 100}% - ${znak * 24}px),0,0)`;
+    for (const e of nowe) e.animate([{ transform: obok }, { transform: 'translate3d(0,0,0)' }], ruch);
+    ekran.querySelector('.daty b')?.animate([{ transform: `translate3d(${znak * 28}px,0,0)`, opacity: 0 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], ruch);
+    potem(stary.animate([{ transform: `translate3d(${dx}px,0,0)` }, { transform: przed }], { ...ruch, fill: 'forwards' }), () => { stary.remove(); if (!ekran.querySelector('.stary-tydzien')) ekran.classList.remove('slizg'); });
+  };
+}
+
+// Tydzień idzie za palcem, a puszczony za wcześnie wraca na miejsce
+export function ciagnijTydzien(ekran, dx) {
   if (!wolno()) return;
-  const srodek = `${dalej ? 0 : 100}% ${Math.max(0, innerHeight / 2 - ekran.getBoundingClientRect().top)}px`;
-  ekran.animate([{ transform: `perspective(900px) rotateY(${dalej ? 50 : -50}deg)`, opacity: .2, transformOrigin: srodek }, { transform: 'perspective(900px) rotateY(0deg)', opacity: 1, transformOrigin: srodek }], { duration: 300, easing: 'ease-out' });
+  ekran.classList.add('slizg');
+  for (const e of trescTygodnia(ekran)) e.style.transform = `translate3d(${dx}px,0,0)`;
+}
+export function puscTydzien(ekran) {
+  const koniec = () => { if (!ekran.querySelector('.stary-tydzien')) ekran.classList.remove('slizg'); };
+  const ruchy = trescTygodnia(ekran).filter(e => e.style.transform).map(e => {
+    const z = e.style.transform; e.style.transform = '';
+    return wolno() ? e.animate([{ transform: z }, { transform: 'translate3d(0,0,0)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)' }).finished : 0;
+  });
+  Promise.allSettled(ruchy).then(koniec);
 }
 
 // Lista gniecie się w kulkę i wpada do archiwum. Najpierw chwyć kafelek, potem (już po zmianie ekranu) podaj cel.

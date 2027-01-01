@@ -31,7 +31,8 @@ button:active{opacity:.7}
 #gora h1{display:flex;align-items:center;min-height:44px;padding-right:52px}
 .ustaw{position:absolute;top:0;right:-8px}
 header button{background:transparent;border-color:#ffffff90}
-header .ustaw{border:0}
+header .ustaw{border:0;-webkit-touch-callout:none}
+.przebrany{margin-top:-5px}
 .anuluj{position:absolute;top:0;right:0}
 #gora h1:has(~.anuluj){padding-right:100px}
 #narzedzia .rzad{margin-top:10px}

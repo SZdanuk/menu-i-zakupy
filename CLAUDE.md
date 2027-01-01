@@ -24,6 +24,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `ikony.js`: emoji na liście zakupów, dobierane po nazwie (także dopisków), a gdy się nie uda, po dziale. Kolejność reguł ma znaczenie.
+- Niespodzianka: ikonka Ustawień (piekarnik) przytrzymana 7 s dostaje blond włosy i ciemne okulary (`PRZEBRANY` w `app.js`), kolejne 7 s to cofa; osobno na telefonie.
 - Niespodzianki na liście (życzenia użytkownika): dopisek „Leon” ma ikonkę 🔥 (`ikony.js`), a dopiski dodane o 21:37 są żółte (`o2137` w `logika.js`, czas z id dopisku).
 - `notatniki.js`: rysunki kafelków z listami; kolory i układ w `styl.css` (`.notes`).
 - `dzwieki.js`: dźwięki tworzone w telefonie (Web Audio), bez nagrań. Mają być ciepłe i kuchenne: papier, ołówek, młynek do kawy, drewno, szklanka; bez „kosmicznych” pisków (życzenie użytkownika). W `app.js` gra je `zagraj(nazwa, zakupy)`, tylko po działaniu na tym telefonie, nie po zmianach drugiej osoby. Ukryte zestawy kolorów mają własne motywy (klucz = id zestawu); bez melodii z gier i filmów. Nowy ukryty zestaw musi mieć motyw.

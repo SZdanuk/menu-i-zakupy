@@ -8,7 +8,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_PIEKARNIKA = 'menu-i-zakupy-piekarnik', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -214,6 +214,11 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
 const ZNAK = { zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
+// Niespodzianka: piekarnik (ikonka Ustawień) przytrzymany 7 sekund dostaje blond włosy i ciemne okulary, a po następnych 7 wraca do siebie
+let przebrany = false;
+try { przebrany = localStorage.getItem(KLUCZ_PIEKARNIKA) === 'tak'; } catch { }
+const CZAS_PRZEBRANIA = 7000;
+const PRZEBRANY = '<svg class="przebrany" width="32" height="37" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="20" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="17.800" width="10" height="5.800" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M9.800 20.800q2.500 1 4.500-.6" stroke="currentColor" stroke-width="1.3"/><path d="M3.200 11.500C1.800 4.500 5.500 1 12 1s10.200 3.500 8.800 10.500C20 9 19 7.800 17.500 7.200 14 8.300 9 8.200 6.500 7.200 5 7.800 4 9 3.200 11.500z" fill="#f4d160" stroke="#a87a12" stroke-width=".7"/><path d="M7 6.300C7.500 4 9 2.700 11 2.300M11 6.800c.2-2 1-3.400 2.600-4.200M15 6.700c0-1.600.5-2.800 1.600-3.600" stroke="#a87a12" stroke-width=".7"/><path d="M4.300 12.200h7l-.6 3.600q-2.900 1.900-5.300-.2zM12.700 12.200h7l-1.100 3.400q-2.400 2.100-5.300.2z" fill="#0a0a0c" stroke="#fff" stroke-width=".7"/><path d="M11 12.700q1-.7 2 0" stroke="#fff" stroke-width=".9"/><path d="M6 13.300l1.500 1.600M14.500 13.300l1.500 1.600" stroke="#8d95a3" stroke-width=".8"/></svg>';
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
   const opis = { [teraz]: 'Ten tydzień', [L.przesun(teraz, 7)]: 'Następny tydzień', [L.przesun(teraz, -7)]: 'Poprzedni tydzień' }[t] ?? '';
@@ -401,7 +406,7 @@ function rysuj(fokus) {
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s, bok] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
   const koniec = g.indexOf('</h1>') + 5, narzedzia = g.slice(koniec); // na górze zostaje sam tytuł, przyciski przewijają się z treścią
-  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
+  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${przebrany ? PRZEBRANY : znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
   $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + (narzedzia ? `<div id="narzedzia">${narzedzia}</div>` : '') + s;
   $('zakladki').hidden = !!szkic;
   for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -912,6 +917,15 @@ for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e =
 });
 document.addEventListener('pointermove', e => { if (start && e.isPrimary && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) pusc(); });
 document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#ustawienia') || trzymanie || !e.isPrimary || e.button) return;
+  start = [e.clientX, e.clientY];
+  trzymanie = setTimeout(() => {
+    pusc(); pominKlik = true; przebrany = !przebrany;
+    try { localStorage.setItem(KLUCZ_PIEKARNIKA, przebrany ? 'tak' : 'nie'); } catch { }
+    rysuj(); dymek(przebrany ? '😎 Piekarnik przeszedł na ciemną stronę.' : 'Piekarnik wrócił do siebie.');
+  }, CZAS_PRZEBRANIA);
+});
+document.addEventListener('pointerdown', e => {
   const b = doTrzymania(e);
   if (!b || trzymanie || !e.isPrimary || e.button) return;
   const k = Object.keys(AKCJE).find(k => k in b.dataset), v = b.dataset[k];
@@ -924,7 +938,7 @@ document.addEventListener('visibilitychange', () => { pusc(); nadaj(); if (docum
 for (const n of ['pointerup', 'click']) document.addEventListener(n, () => { if (dzwieki !== 'nie') G.obudz(); }, true);
 document.addEventListener('contextmenu', e => { // prawy przycisk myszy, klawiatura, a na Androidzie długie dotknięcie
   const l = trzymanaLista(e);
-  if (l || doTrzymania(e) || $('okno').matches('.przy-liscie[open]')) e.preventDefault();
+  if (l || doTrzymania(e) || e.target.closest('#ustawienia') || $('okno').matches('.przy-liscie[open]')) e.preventDefault();
   if (l && !$('okno').open) otworzMenuListy(l.dataset.otworzListe);
 });
 $('okno').addEventListener('close', () => nadaj());

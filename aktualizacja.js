@@ -1,2 +1,2 @@
 // Czas ostatniej zmiany aplikacji. Wpisuje go: npm run wersja
-export const AKTUALIZACJA = '2027-01-01T21:15:00Z';
+export const AKTUALIZACJA = '2027-01-01T21:18:00Z';

@@ -18,7 +18,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 - `logika.js`: zasady bez interfejsu (losowanie, lista, daty, kontrola danych). `app.js`: widoki, zdarzenia, zapis w localStorage.
 - `synchronizacja.js`: zamiana stanu na dokumenty i liczenie różnic, bez sieci. `chmura.js`: logowanie i Firestore. `firebase/`: biblioteka trzymana lokalnie, żeby działała bez zasięgu.
-- Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Ekran zawsze pracuje na danych z telefonu. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
+- Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Dokumentów jest ok. 620 i tyle odczytów kosztuje otwarcie aplikacji po dłuższej przerwie; darmowy plan ma 50 tys. odczytów dziennie, więc przy dużym powiększaniu bazy trzeba na to uważać. Ekran zawsze pracuje na danych z telefonu. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
 - Logowanie e-mailem i hasłem; konta zakłada się tylko w konsoli Firebase. Dostęp daje lista UID w regułach (wzór: `firestore.rules`). Prawdziwych UID, e-maili i haseł nie wpisuj do repozytorium.
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
@@ -119,6 +119,8 @@ Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
+
+Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artefakt `0ef19016-a072-4d61-81ed-d3772f2b76c8`. Jak działa aplikacja i jak dodać własny przepis.
 
 ## Praca z użytkownikiem
 

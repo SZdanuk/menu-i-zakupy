@@ -1,0 +1,14 @@
+// Telefon z uszkodzonymi danymi nie może skasować wspólnej bazy. Emulator Firebase, uruchamia go uruchom.sh.
+const {chromium,devices}=require('playwright'),assert=require('assert');
+(async()=>{const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-menu/accounts',{method:'POST',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({localId:'uid-a',email:'a@test.pl',password:'haslo123'})});await r.text(); // konto mogło już powstać w innym teście
+const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const konfiguracja={apiKey:'x',projectId:'demo-menu',emulator:true};"}));
+const p=await c.newPage();p.setDefaultTimeout(8000);await p.goto('http://localhost:8124/');await p.waitForSelector('.dzien');
+await p.click('[data-zakladka=zakupy]');await p.click('#nowa-lista');await p.fill('#l-nazwa','Nasza lista');await p.press('#l-nazwa','Enter');
+await p.click('#ustawienia');await p.evaluate(`document.querySelectorAll('[data-rozwin][aria-expanded=false]').forEach(b=>b.click())`);await p.click('[data-logowanie]');await p.fill('#g-email','a@test.pl');await p.fill('#g-haslo','haslo123');await p.click('#g-zaloguj');
+const ile=async()=>{let n=0,t='';do{const r=await(await fetch('http://127.0.0.1:8080/v1/projects/demo-menu/databases/(default)/documents/dom?pageSize=300&mask.fieldPaths=nazwa'+(t&&'&pageToken='+t),{headers:{Authorization:'Bearer owner'}})).json();n+=(r.documents??[]).length;t=r.nextPageToken??''}while(t);return n};
+const aktualna=()=>p.waitForFunction(()=>document.getElementById('chmura')?.textContent.includes('aktualna'),null,{timeout:45000});
+const spokoj=async()=>{let a=-1,b=await ile();while(a!==b||!b){await p.waitForTimeout(1500);a=b;b=await ile()}return b};
+await p.waitForFunction(()=>document.getElementById('chmura')?.textContent.includes('Wysyłam'));await aktualna();const przed=await spokoj();assert(przed>500,'baza wysłana: '+przed);
+await p.evaluate(()=>localStorage.setItem('menu-i-zakupy','{"wersja":1,"prz'));await p.reload();await p.waitForSelector('#ustawienia');assert(await p.evaluate(()=>localStorage.getItem('menu-i-zakupy-uszkodzone')),'awaria odtworzona');await p.click('#ustawienia');await aktualna();await p.waitForTimeout(3000);await aktualna();
+const po=await ile();await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('#srodek'),/Nasza lista/,'własne dane zostały');assert(po>=przed,`wspólna baza: było ${przed} dokumentów, zostało ${po}`);assert((await p.evaluate(()=>JSON.parse(localStorage.getItem('menu-i-zakupy')).przepisy.length))>200);
+console.log('USZK OK',przed,po);await b.close()})().catch(e=>{console.error('USZK',e.message);process.exit(1)});

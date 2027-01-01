@@ -69,17 +69,19 @@ function zapisz(opisz = true) {
   zapiszWTelefonie();
   wyslij(opisz);
 }
+const NIEZAPISANE = 'Nie udało się zapisać zmian w telefonie. Nie zamykaj aplikacji, zrób kopię zapasową w Ustawieniach.';
 function zapiszWTelefonie() {
   try {
     localStorage.setItem(KLUCZ, JSON.stringify({ ...S, wybrany: widok.tydzien }));
     if (szkic) localStorage.setItem(KLUCZ_SZKICU, JSON.stringify(szkic)); else localStorage.removeItem(KLUCZ_SZKICU);
-    widok.komunikat = '';
-  } catch { widok.komunikat = 'Nie udało się zapisać zmian w telefonie. Nie zamykaj aplikacji, zrób kopię zapasową w Ustawieniach.'; }
+    if (widok.komunikat === NIEZAPISANE) widok.komunikat = '';
+  } catch { widok.komunikat = NIEZAPISANE; }
 }
 function wczytaj() {
   let tekst = null;
   try { tekst = localStorage.getItem(KLUCZ); } catch { }
   if (!tekst) return;
+  let dobre = true;
   try {
     const { wybrany, ...dane } = JSON.parse(tekst);
     S = L.sprawdzStan(dane);
@@ -87,9 +89,11 @@ function wczytaj() {
   } catch (e) {
     try { localStorage.setItem(KLUCZ + '-uszkodzone', tekst); } catch { }
     widok.komunikat = 'Nie udało się odczytać zapisanych danych. Ich kopia została w telefonie.';
-    console.error(e);
+    console.error(e); dobre = false;
   }
-  try { baza = konfiguracja && JSON.parse(localStorage.getItem(KLUCZ_BAZY)); } catch { }
+  // Bez dobrych danych nie wolno liczyć różnic: brak wszystkiego wyglądałby jak skasowanie i wyczyścił wspólną bazę
+  if (!dobre) { try { localStorage.removeItem(KLUCZ_BAZY); } catch { } }
+  else try { baza = konfiguracja && JSON.parse(localStorage.getItem(KLUCZ_BAZY)); } catch { }
   try { szkic = JSON.parse(localStorage.getItem(KLUCZ_SZKICU)); } catch { }
 }
 
@@ -195,6 +199,23 @@ async function polaczChmure() {
   } catch (e) { console.error(e); stanChmury('Nie udało się uruchomić wspólnej bazy. Dane zapisują się w tym telefonie.'); }
 }
 
+// Aplikacja leży w tle całymi dniami: po północy trzeba od nowa ustalić, co jest „dziś”. Otwarte okno może dotyczyć dnia z tego tygodnia, więc czekamy, aż się zamknie.
+let dzienEkranu = dzis();
+function sprawdzDzien() {
+  const d = dzis();
+  if (d === dzienEkranu || document.hidden || $('okno').open) return;
+  if (widok.tydzien === L.poniedzialek(dzienEkranu)) widok.tydzien = L.poniedzialek(d);
+  dzienEkranu = d;
+  if (uporzadkujListy()) zapisz(false);
+  if (!szkic) rysuj();
+}
+document.addEventListener('visibilitychange', sprawdzDzien); setInterval(sprawdzDzien, 15e3);
+// Druga karta tej samej przeglądarki: bierzemy jej zmiany, żeby ich nie nadpisać. Przy wspólnej bazie robi to serwer.
+window.addEventListener('storage', e => {
+  if (e.key !== KLUCZ || !e.newValue || konto || szkic) return;
+  try { const { wybrany, ...dane } = JSON.parse(e.newValue); S = L.sprawdzStan(dane); rysuj(); } catch (b) { console.error(b); }
+});
+
 // Tydzień powstaje w danych dopiero przy pierwszej zmianie
 const tydzien = () => S.tygodnie[widok.tydzien] ?? L.nowyTydzien();
 const doZmiany = () => S.tygodnie[widok.tydzien] ??= L.nowyTydzien();
@@ -219,6 +240,8 @@ let przebrany = false;
 try { przebrany = localStorage.getItem(KLUCZ_PIEKARNIKA) === 'tak'; } catch { }
 const CZAS_PRZEBRANIA = 7000;
 const PRZEBRANY = '<svg class="przebrany" width="32" height="37" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="20" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="17.800" width="10" height="5.800" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M9.800 20.800q2.500 1 4.500-.6" stroke="currentColor" stroke-width="1.3"/><path d="M3.200 11.500C1.800 4.500 5.500 1 12 1s10.200 3.500 8.800 10.500C20 9 19 7.800 17.500 7.200 14 8.300 9 8.200 6.500 7.200 5 7.800 4 9 3.200 11.500z" fill="#f4d160" stroke="#a87a12" stroke-width=".7"/><path d="M7 6.300C7.500 4 9 2.700 11 2.300M11 6.800c.2-2 1-3.400 2.600-4.200M15 6.700c0-1.600.5-2.800 1.600-3.600" stroke="#a87a12" stroke-width=".7"/><path d="M4.300 12.200h7l-.6 3.600q-2.900 1.900-5.300-.2zM12.700 12.200h7l-1.100 3.400q-2.400 2.100-5.300.2z" fill="#0a0a0c" stroke="#fff" stroke-width=".7"/><path d="M11 12.700q1-.7 2 0" stroke="#fff" stroke-width=".9"/><path d="M6 13.300l1.500 1.600M14.500 13.300l1.500 1.600" stroke="#8d95a3" stroke-width=".8"/></svg>';
+// W Gryffindorze: rozczochrane czarne włosy, blizna i okrągłe okulary
+const HARRY = '<svg class="przebrany" width="32" height="37" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="20" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="19.300" width="10" height="4.600" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M10 21.300q2 1 4 0" stroke="currentColor" stroke-width="1.2"/><path d="M3 12.500L2.400 8.500 1 7.500 2.800 5.500 2.300 3.300 5 3.200 6 1 8.500 2 11 .4 13 1.800 15.800.6 17 2.600 20 2.200 20 4.600 22.600 5.800 21.400 8 21 12.500 19.300 8.600 17.300 9.400 16.300 7.200 14.600 8.600 12.300 6.800 10.300 8.200 8.400 7.200 7 9.600 5 8.600z" fill="#17120f" stroke="#e8d9b5" stroke-width=".7"/><path d="M14.800 8.800l-1.500 1.700h1.700l-1.400 1.800" stroke="#ffd34d" stroke-width="1"/><g stroke="#e8d9b5" stroke-width="1.1"><circle cx="8.500" cy="15" r="2.700" fill="#fff"/><circle cx="15.500" cy="15" r="2.700" fill="#fff"/><path d="M11.200 14.700q.8-.6 1.600 0"/></g><circle cx="8.700" cy="15.200" r="1" fill="#1e7a3c"/><circle cx="15.300" cy="15.200" r="1" fill="#1e7a3c"/></svg>';
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
   const opis = { [teraz]: 'Ten tydzień', [L.przesun(teraz, 7)]: 'Następny tydzień', [L.przesun(teraz, -7)]: 'Poprzedni tydzień' }[t] ?? '', { rok, numer } = L.numerTygodnia(t);
@@ -407,7 +430,7 @@ function rysuj(fokus) {
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s, bok] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
   const koniec = g.indexOf('</h1>') + 5, narzedzia = g.slice(koniec); // na górze zostaje sam tytuł, przyciski przewijają się z treścią
-  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${przebrany ? PRZEBRANY : znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
+  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${przebrany ? (kolor === 'gryffindor' ? HARRY : PRZEBRANY) : znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
   $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + (narzedzia ? `<div id="narzedzia">${narzedzia}</div>` : '') + s;
   $('zakladki').hidden = !!szkic;
   for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -584,7 +607,7 @@ const KLIK = {
   edytujListe() { widok.edycjaListy = !widok.edycjaListy; rysuj(); },
   zakladka(v) { // dotknięcie Zakupów, gdy już w nich jesteśmy, wraca do kafelków
     if (v === 'zakupy' && widok.zakladka === v) { widok.lista = ''; widok.archiwum = false; }
-    naMiejscu.lista = ''; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = v; zmien(); naGore(); },
+    widok.komunikat = ''; naMiejscu.lista = ''; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = v; zmien(); naGore(); },
   ustawienia() { KLIK.zakladka('ustawienia'); },
   osoba: oknoOsoby,
   usunOsobe() { S.osoby = S.osoby.filter(o => o.id !== osoba); $('okno').close(); zmien(); },
@@ -922,7 +945,7 @@ document.addEventListener('pointerdown', e => {
   trzymanie = setTimeout(() => {
     pusc(); pominKlik = true; przebrany = !przebrany;
     try { localStorage.setItem(KLUCZ_PIEKARNIKA, przebrany ? 'tak' : 'nie'); } catch { }
-    rysuj(); dymek(przebrany ? '😎 7 seconds is all I can spare' : 'Piekarnik wrócił do siebie.');
+    rysuj(); dymek(!przebrany ? 'Piekarnik wrócił do siebie.' : kolor === 'gryffindor' ? '⚡ Jesteś czarodziejem, piekarniku!' : '😎 7 seconds is all I can spare');
   }, CZAS_PRZEBRANIA);
 });
 document.addEventListener('pointerdown', e => {

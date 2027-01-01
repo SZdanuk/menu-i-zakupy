@@ -19,12 +19,12 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 - `logika.js`: zasady bez interfejsu (losowanie, lista, daty, kontrola danych). `app.js`: widoki, zdarzenia, zapis w localStorage.
 - `synchronizacja.js`: zamiana stanu na dokumenty i liczenie różnic, bez sieci. `chmura.js`: logowanie i Firestore. `firebase/`: biblioteka trzymana lokalnie, żeby działała bez zasięgu.
-- Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Dokumentów jest ok. 620 i tyle odczytów kosztuje otwarcie aplikacji po dłuższej przerwie; darmowy plan ma 50 tys. odczytów dziennie, więc przy dużym powiększaniu bazy trzeba na to uważać. Ekran zawsze pracuje na danych z telefonu. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
+- Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Dokumentów jest ok. 620 i tyle odczytów kosztuje otwarcie aplikacji po dłuższej przerwie; darmowy plan ma 50 tys. odczytów dziennie, więc przy dużym powiększaniu bazy trzeba na to uważać. Ekran zawsze pracuje na danych z telefonu. Gdy danych z telefonu nie da się odczytać, `wczytaj` zapomina też `baza`, bo inaczej różnice wyglądałyby jak skasowanie wszystkiego. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
 - Logowanie e-mailem i hasłem; konta zakłada się tylko w konsoli Firebase. Dostęp daje lista UID w regułach (wzór: `firestore.rules`). Prawdziwych UID, e-maili i haseł nie wpisuj do repozytorium.
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `ikony.js`: emoji na liście zakupów, dobierane po nazwie (także dopisków), a gdy się nie uda, po dziale. Kolejność reguł ma znaczenie.
-- Niespodzianka: ikonka Ustawień (piekarnik) przytrzymana 7 s dostaje blond włosy i ciemne okulary (`PRZEBRANY` w `app.js`), kolejne 7 s to cofa; osobno na telefonie.
+- Niespodzianka: ikonka Ustawień (piekarnik) przytrzymana 7 s dostaje blond włosy i ciemne okulary (`PRZEBRANY` w `app.js`), kolejne 7 s to cofa; osobno na telefonie. W zestawie Gryffindor jest wtedy Harrym Potterem (`HARRY`, życzenie użytkownika).
 - Niespodzianki na liście (życzenia użytkownika): dopisek „Leon” ma ikonkę 🔥 (`ikony.js`), a dopiski dodane o 21:37 są żółte (`o2137` w `logika.js`, czas z id dopisku).
 - `notatniki.js`: rysunki kafelków z listami; kolory i układ w `styl.css` (`.notes`).
 - `dzwieki.js`: dźwięki tworzone w telefonie (Web Audio), bez nagrań. Mają być ciepłe i kuchenne: papier, ołówek, młynek do kawy, drewno, szklanka; bez „kosmicznych” pisków (życzenie użytkownika). W `app.js` gra je `zagraj(nazwa, zakupy)`, tylko po działaniu na tym telefonie, nie po zmianach drugiej osoby. Ukryte zestawy kolorów mają własne motywy (klucz = id zestawu); bez melodii z gier i filmów. Nowy ukryty zestaw musi mieć motyw.
@@ -34,7 +34,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
 - `narzedzia/baza.js`: odczyt i zapis `przepisy.json` w stałym układzie (jeden przepis w wierszu) oraz odciski.
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). To samo polecenie wpisuje czas do `aktualizacja.js` (widać go w Ustawieniach). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
-- `testy/przegladarka/uruchom.sh`: testy w przeglądarce (ok. 15 s), w tym dwa telefony na emulatorze Firebase (opis w pliku). Testy udają poniedziałek albo piątek, bo losowanie i lista pomijają minione dni. Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
+- `testy/przegladarka/uruchom.sh`: testy w przeglądarce (ok. 15 s), w tym dwa telefony na emulatorze Firebase (opis w pliku). Testy udają poniedziałek albo piątek, bo losowanie i lista pomijają minione dni. Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych. `scenariusze.cjs` sprawdza nietypowe sytuacje (północ, dwie karty, uszkodzone dane), `uszkodzone.cjs` na emulatorze pilnuje, żeby telefon z uszkodzonymi danymi nie skasował wspólnej bazy, a `malpka.cjs` (poza zestawem) klika losowo. Emulator: `npm i firebase-tools@14` poza repozytorium.
 - `npm test`: testy logiki. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
 
 ## Wymagania od użytkowników
@@ -118,6 +118,7 @@ Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szuka
 Zasady ergonomii (wprowadzone po analizie z 1 stycznia 2027 na prośbę użytkownika; wersja sprzed nich to commit `1d9077a`, gdyby chciał je cofnąć). Pilnuje ich `testy/przegladarka/ergonomia.cjs`:
 - Po losowaniu, kasowaniu, archiwizowaniu i usuwaniu pasek na dole ma przez 7 s „Cofnij”. Takie działanie opakuj w `zCofaniem(tekst, zrob)`; cofa tylko zmienione tygodnie i listy, a następna zmiana kasuje tę możliwość.
 - Nad datami tygodnia jest rok i numer tygodnia (`numerTygodnia`, ISO; na przełomie roku oba lata).
+- Po północy `sprawdzDzien` przestawia „dziś” i tydzień także w aplikacji, która leżała w tle (czeka na zamknięcie okna).
 - W bieżącym tygodniu dzisiejszy dzień jest pierwszy, a minione są zwinięte na dole.
 - Opcje listy (`opcjeListy`) są pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście.
 - Przyciski mają co najmniej 44 × 44, a litery co najmniej 14. Rozmiary liter w `styl.css` zapisuj jako `calc(Npx*var(--t))`, inaczej nie powiększą się z ustawieniem.

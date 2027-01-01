@@ -164,6 +164,7 @@ dialog:has(.szukaj){inset:var(--gora) 0 auto;height:calc(var(--widac,100dvh) - v
 dialog .szukaj{position:sticky;margin-top:20px;top:0;z-index:1;box-shadow:0 0 0 20px var(--tlo);clip-path:inset(-20px -20px -6px)}
 dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
+dialog li,dialog .pozycja>span:first-child{overflow-wrap:anywhere}
 dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
 /* listy zakupów jako notatniki */

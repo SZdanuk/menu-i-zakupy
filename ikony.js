@@ -38,5 +38,6 @@ const gotowe = l => l.map(([w, i]) => [new RegExp(' (' + bezOgonkow(w) + ')'), i
 const [przyprawy, reguly] = [PRZYPRAWY, REGULY].map(gotowe);
 export function ikona(nazwa, dzial = '') {
   const t = ' ' + bezOgonkow(nazwa).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  if (t.trim() === 'leon') return '🔥'; // niespodzianka (życzenie użytkownika)
   return (dzial === 'Przyprawy' ? przyprawy : reguly).find(([w]) => w.test(t))?.[1] ?? DZIALY[dzial] ?? INNE;
 }

@@ -8,7 +8,7 @@ const GWIAZDKA = '<svg class="gwiazdka" width="26" height="26" viewBox="0 0 24 2
 export const OKLADKI = { czerwony: ['Czerwony', '#a8261d'], pomaranczowy: ['Pomarańczowy', '#a1470c'], zielony: ['Zielony', '#2a6b31'], morski: ['Morski', '#0f6a6f'], niebieski: ['Niebieski', '#235a9f'], fioletowy: ['Fioletowy', '#673b9b'], rozowy: ['Różowy', '#a62a67'], grafitowy: ['Grafitowy', '#475061'] };
 const okladka = k => Object.hasOwn(OKLADKI, k ?? '') ? ` data-okladka="${k}" style="--ok:${OKLADKI[k][1]};--grzbiet:${mieszaj(OKLADKI[k][1], '#000000', .45)}"` : '';
 // tytul i opis muszą być już zabezpieczone (esc)
-export function notatnik({ id, tytul, opis, zostalo, razem, rodzaj, teraz, kolor }) {
+export function notatnik({ id, tytul, opis, zostalo, razem, rodzaj, teraz, kolor, nowa }) {
   const gotowa = razem > 0 && !zostalo, procent = razem ? Math.round((razem - zostalo) / razem * 100) : 0;
-  return `<button class="notes${teraz ? ' teraz' : ''}${rodzaj === 'dodatkowa' ? ' stary' : ''}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${GWIAZDKA}<span class="ile">${gotowa ? 'Wszystko kupione' : razem ? `Zostało ${zostalo} z ${razem}` : 'Pusta'}</span><span class="pasek"><i style="width:${procent}%"></i></span></span>${kolko(1)}${kolko(2)}${gotowa ? PTASZEK : OLOWEK}</button>`;
+  return `<button class="notes${teraz ? ' teraz' : ''}${rodzaj === 'dodatkowa' ? ' stary' : ''}${nowa ? ' nowa' : ''}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${GWIAZDKA}<span class="ile">${gotowa ? 'Wszystko kupione' : razem ? `Zostało ${zostalo} z ${razem}` : 'Pusta'}</span><span class="pasek"><i style="width:${procent}%"></i></span></span>${kolko(1)}${kolko(2)}${gotowa ? PTASZEK : OLOWEK}${nowa ? '<span class="new">NEW</span>' : ''}</button>`;
 }

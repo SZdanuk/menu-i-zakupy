@@ -10,5 +10,6 @@ test('ikonki: nazwy złożone i podobne początki słów nie mylą', () => {
   for (const [n, i] of Object.entries(oczekiwane)) { assert.ok(n in poNazwie, n); assert.equal(ikona(n, poNazwie[n]), i, n); }
   for (const p of Object.values(produkty)) assert.notEqual(ikona(p.nazwa, p.dzial), '🛒', p.nazwa);
   for (const [n, i] of Object.entries({ kawa: '☕', 'Papier toaletowy': '🧻', 'płyn do naczyń': '🧼', portki: '🛒', proszek: '🧼', 'Proszek do prania': '🧼', 'proszek do pieczenia': '🧁', '': '🛒', rumianek: '🛒' })) assert.equal(ikona(n), i, n);
+  for (const n of ['Leon', 'leon', ' LEON ']) assert.equal(ikona(n), '🔥'); assert.notEqual(ikona('Leonardo'), '🔥');
   assert.equal(ikona('Coś nowego', 'Ryby'), '🐟');
 });

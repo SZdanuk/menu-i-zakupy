@@ -7,7 +7,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -254,7 +254,7 @@ const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz ari
 function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length;
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + '<div class="rzad"><button class="glowny szeroki" id="nowa-lista" data-nowa-lista>Nowa lista</button></div>',
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opisListy(l)), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opisListy(l)), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, nowa: noweListy.includes(l.id), teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
@@ -637,7 +637,7 @@ const KLIK = {
       const pr = L.produkt(S, s.produkt);
       if (s.ilosc !== null || !pr.wDomu) l.dopisane.push({ id: id + '-' + String(i).padStart(2, '0'), nazwa: [pr.nazwa, L.zapisIlosci(s.ilosc, pr.jednostka)].filter(Boolean).join(', '), odhaczona: false });
     });
-    pokazListe(l.id);
+    if (nowa) pokazNowa(l.id); else pokazListe(l.id);
   },
   usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('dopisek'); },
   usunZListy(v) { listaDoZmiany()?.usuniete.push(v); zmien(); },
@@ -664,7 +664,17 @@ function czytajDaty() {
   $('z-blad').textContent = blad;
   return !blad;
 }
+// Listy utworzone na tym telefonie, do których nikt jeszcze nie wszedł: znacznik NEW na kafelku
+let noweListy = [];
+try { const n = JSON.parse(localStorage.getItem(KLUCZ_NOWYCH)); if (Array.isArray(n)) noweListy = n; } catch { }
+function zapamietajNowe(n) { noweListy = n.filter(id => S.listy.some(l => l.id === id)); try { localStorage.setItem(KLUCZ_NOWYCH, JSON.stringify(noweListy)); } catch { } }
+function pokazNowa(id) { // po utworzeniu listy zostajemy przy kafelkach
+  zapamietajNowe([...noweListy, id]);
+  widok.lista = ''; widok.archiwum = false; widok.edycjaListy = false; widok.zakladka = 'zakupy'; $('okno').close(); zmien(); naGore();
+  document.querySelector('.notes.nowa')?.scrollIntoView({ block: 'nearest' });
+}
 function pokazListe(id) {
+  if (noweListy.includes(id)) zapamietajNowe(noweListy.filter(x => x !== id));
   widok.lista = id; widok.edycjaListy = false; widok.zakladka = 'zakupy'; $('okno').close(); zmien(); naGore();
 }
 const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z-od" type="date" value="${od}"></label>
@@ -697,7 +707,7 @@ function podpowiedzNazwe() {
   $('l-daty').hidden = !menu;
   $('l-nazwa').placeholder = !menu ? 'Np. drogeria' : od && doDnia && od <= doDnia ? L.opisDni(od, doDnia) : '';
 }
-function utworzListe(dane) { const l = L.nowaLista(dane, dzis()); S.listy.push(l); pokazListe(l.id); }
+function utworzListe(dane) { const l = L.nowaLista(dane, dzis()); S.listy.push(l); pokazNowa(l.id); }
 function zrobListe(dane) { // ostrzega, gdy któryś z tych dni jest już na innej liście
   const jest = dane.rodzaj === 'menu' ? L.listyNaDni(S, dane.od, dane.doDnia, dzis()) : [];
   if (!jest.length) return utworzListe(dane);

@@ -22,7 +22,7 @@ await p.click('[data-zmien-przepis]');await p.click('#e-wiecej');await p.click('
 // usuń przykładowe -> zostaje 1
 await p.click('[data-zakladka=tydzien]');await p.click('#w1o');await p.click('#okno [data-ustaw^="1ozupa"]');
 // zakupy
-await p.click('#lista-tygodnia');await p.fill('#dopisek','kawa');await p.press('#dopisek','Enter');await p.fill('#dopisek','herbata');await p.press('#dopisek','Enter');await p.click('#edytuj');await p.click('[aria-label="Usuń z listy: herbata"]');await p.click('#edytuj');assert(!/herbata/.test(await p.textContent('#srodek')));
+await p.click('#lista-tygodnia');await p.click('.notes.nowa');await p.fill('#dopisek','kawa');await p.press('#dopisek','Enter');await p.fill('#dopisek','herbata');await p.press('#dopisek','Enter');await p.click('#edytuj');await p.click('[aria-label="Usuń z listy: herbata"]');await p.click('#edytuj');assert(!/herbata/.test(await p.textContent('#srodek')));
 await p.click('#edytuj');await p.click('[data-usun-z-listy=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),0);await p.screenshot({path:D+'9.png',fullPage:true});await p.reload();await p.click('[data-zakladka=zakupy]');await p.click('.notes');await p.click('#r-usuniete');await p.click('[data-przywroc=cebula]');assert.equal(await p.locator('[data-kupione=cebula]').count(),1);
 await p.check('#srodek [data-kupione=ziemniaki]');await szer('zakupy');await p.screenshot({path:D+'7.png',fullPage:true});
 

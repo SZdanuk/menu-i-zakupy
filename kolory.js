@@ -22,14 +22,21 @@ export const ZESTAWY = {
   'kontrast-jasny': ['Wysoki kontrast, jasny', '#000000', '#ffe600', '#ffffff'],
   'kontrast-ciemny': ['Wysoki kontrast, ciemny', '#000000', '#ffe600', '#000000'],
 };
+// Niespodzianki: pojawiają się na końcu listy po 7 dotknięciach daty aktualizacji w Ustawieniach. Ozdoby są w styl.css pod data-zestaw.
+export const UKRYTE = {
+  'vice-city': ['Vice City', '#b3177a', '#5ff2ee', '#ffe0f4'],
+  gryffindor: ['Gryffindor', '#740001', '#eeba30', '#fbeecb'],
+};
+const WSZYSTKIE = { ...ZESTAWY, ...UKRYTE };
 // Zestawy, których już nie ma: telefon dostaje najbliższy
 const DAWNE = { burak: 'fuksja', baklazan: 'lawenda', awokado: 'oliwka', cynamon: 'kakao' };
-export const ktory = id => Object.hasOwn(ZESTAWY, id) ? id : Object.hasOwn(DAWNE, id) ? DAWNE[id] : DOMYSLNY;
+export const ktory = id => Object.hasOwn(WSZYSTKIE, id) ? id : Object.hasOwn(DAWNE, id) ? DAWNE[id] : DOMYSLNY;
 // Dla słabowidzących: czerń, biel i żółty, bez półtonów, takie same w dzień i w nocy
 const KONTRAST = {
   'kontrast-jasny': { tryb: 'light', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#000000', tlo: '#ffffff', ekran: '#ffffff', tekst: '#000000', jasny: '#ffffff', linia: '#000000', szary: '#000000', blad: '#a00000' },
   'kontrast-ciemny': { tryb: 'dark', czerwony: '#000000', zolty: '#ffe600', 'na-akcencie': '#000000', zaznaczenie: '#ffe600', tlo: '#000000', ekran: '#000000', tekst: '#ffffff', jasny: '#000000', linia: '#ffffff', szary: '#ffffff', blad: '#ffb3a8' },
 };
+export const glowny = id => WSZYSTKIE[ktory(id)][1];
 export const wysokiKontrast = id => KONTRAST[id]?.tryb ?? '';
 export const DOMYSLNY = 'pomidor';
 
@@ -43,7 +50,7 @@ export const kontrast = (a, b) => { const [x, y] = [jasnosc(a), jasnosc(b)].sort
 const wyrazny = (k, tlo, ile) => { let w = k; for (let i = 1; i < 20 && kontrast(w, tlo) < ile; i++) w = mieszaj(k, '#ffffff', i / 20); return w; };
 export function paleta(id) {
   if (KONTRAST[id]) { const { tryb, ...p } = KONTRAST[id]; return { jasna: p, ciemna: p }; }
-  const [, glowny, akcent, jasny] = ZESTAWY[ktory(id)], m = (b, ile) => mieszaj(glowny, b, ile), czarny = '#0c0c0e';
+  const [, glowny, akcent, jasny] = WSZYSTKIE[ktory(id)], m = (b, ile) => mieszaj(glowny, b, ile), czarny = '#0c0c0e';
   const noca = wyrazny(glowny, czarny, 2.4), n = (b, ile) => mieszaj(noca, b, ile), tlo = n(czarny, .88); // granat i grafit zlałyby się z ciemnym tłem
   const wspolne = { zolty: akcent, 'na-akcencie': m('#000000', .78) };
   return {

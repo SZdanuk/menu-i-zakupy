@@ -136,6 +136,16 @@ dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
 dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
+/* ukryte zestawy */
+#aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}
+[data-zestaw=vice-city] header{background:linear-gradient(100deg,#c2187e,#7a2bbf 60%,#0b6f9c)}
+[data-zestaw=vice-city] h1{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:30px;text-shadow:0 0 12px #ff4fd8,0 2px 0 #00000060}
+[data-zestaw=vice-city] nav [aria-current=page] svg{background:linear-gradient(100deg,#c2187e,#7a2bbf)}
+[data-zestaw=vice-city] .glowny{box-shadow:0 0 14px #5ff2ee90}
+[data-zestaw=gryffindor] header{background:linear-gradient(#8a0a0a,#5e0001);border-bottom:3px solid #d3a625}
+[data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:25px;color:#f3c94b;letter-spacing:.01em}
+[data-zestaw=gryffindor] h2{font-family:Palatino,'Palatino Linotype',Georgia,serif}
+[data-zestaw=gryffindor] :is(.dzien,.karta){border-color:#d3a625}
 /* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:16px}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ZESTAWY, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
+import { ZESTAWY, UKRYTE, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
 
 const ids = Object.keys(ZESTAWY), zwykle = ids.slice(0, -2), mocne = ids.slice(-2);
 const TEKST = [['tekst', 'tlo'], ['tekst', 'jasny'], ['tekst', 'ekran'], ['szary', 'tlo'], ['szary', 'ekran'], ['blad', 'tlo'], ['blad', 'ekran'], ['na-akcencie', 'zolty']];
@@ -12,6 +12,12 @@ test('20 zestawów, każdy czytelny w trybie jasnym i ciemnym', () => {
   for (const i of [0, 1, 2, 3]) assert.equal(new Set(zwykle.map(id => ZESTAWY[id][i])).size, 18);
   for (const id of ids) { sprawdz(id, TEKST, 4.5); sprawdz(id, [['zaznaczenie', 'tlo']], 3);
     for (const p of Object.values(paleta(id))) assert.ok(kontrast('#ffffff', p.czerwony) >= 4.5, id); }
+});
+test('ukryte zestawy też są czytelne i nie ma ich na zwykłej liście', () => {
+  assert.deepEqual(Object.keys(UKRYTE), ['vice-city', 'gryffindor']);
+  for (const id in UKRYTE) { assert.ok(!ZESTAWY[id]); assert.equal(ktory(id), id); sprawdz(id, TEKST, 4.5); sprawdz(id, [['zaznaczenie', 'tlo']], 3); }
+  for (const k of ['#c2187e', '#7a2bbf', '#0b6f9c']) assert.ok(kontrast('#ffffff', k) >= 4.5, k); // gradient Vice City
+  for (const k of ['#8a0a0a', '#5e0001']) assert.ok(kontrast('#f3c94b', k) >= 4.5, k); // złoty tytuł Gryffindoru
 });
 test('zestawy różnią się od siebie: kolory główne nie są prawie takie same', () => {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

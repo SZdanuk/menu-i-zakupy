@@ -22,11 +22,16 @@ export const ZESTAWY = {
   'kontrast-jasny': ['Wysoki kontrast, jasny', '#000000', '#ffe600', '#ffffff'],
   'kontrast-ciemny': ['Wysoki kontrast, ciemny', '#000000', '#ffe600', '#000000'],
 };
-// Niespodzianki: pojawiają się na końcu listy po 7 dotknięciach daty aktualizacji w Ustawieniach. Ozdoby są w styl.css pod data-zestaw.
+// Niespodzianki: po 7 dotknięciach daty aktualizacji w Ustawieniach na końcu listy pojawiają się dwie pierwsze, po kolejnych 7 dwie następne. Ozdoby są w styl.css pod data-zestaw.
 export const UKRYTE = {
-  'vice-city': ['Vice City', '#b3177a', '#5ff2ee', '#ffe0f4'],
+  'vice-city': ['Vice City', '#8a2c6d', '#a5e3e0', '#f5e8f1'],
   gryffindor: ['Gryffindor', '#740001', '#eeba30', '#fbeecb'],
+  'epoka-lodowcowa': ['Epoka lodowcowa', '#2b5a73', '#f0c48a', '#e0eff6'],
+  'papugi-faliste': ['Papugi faliste', '#3a7a12', '#ffe84a', '#dff1fb'],
 };
+export const POZIOMY_SEKRETU = 2;
+// Zestawy na liście: zwykłe, odkryte i ten, który jest właśnie wybrany
+export const naLiscie = (poziom, wybrany) => ({ ...ZESTAWY, ...Object.fromEntries(Object.entries(UKRYTE).filter(([id], i) => i < poziom * 2 || id === wybrany)) });
 const WSZYSTKIE = { ...ZESTAWY, ...UKRYTE };
 // Zestawy, których już nie ma: telefon dostaje najbliższy
 const DAWNE = { burak: 'fuksja', baklazan: 'lawenda', awokado: 'oliwka', cynamon: 'kakao' };

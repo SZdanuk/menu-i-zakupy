@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ZESTAWY, UKRYTE, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
+import { ZESTAWY, UKRYTE, naLiscie, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
 
 const ids = Object.keys(ZESTAWY), zwykle = ids.slice(0, -2), mocne = ids.slice(-2);
 const TEKST = [['tekst', 'tlo'], ['tekst', 'jasny'], ['tekst', 'ekran'], ['szary', 'tlo'], ['szary', 'ekran'], ['blad', 'tlo'], ['blad', 'ekran'], ['na-akcencie', 'zolty']];
@@ -14,9 +14,11 @@ test('20 zestawów, każdy czytelny w trybie jasnym i ciemnym', () => {
     for (const p of Object.values(paleta(id))) assert.ok(kontrast('#ffffff', p.czerwony) >= 4.5, id); }
 });
 test('ukryte zestawy też są czytelne i nie ma ich na zwykłej liście', () => {
-  assert.deepEqual(Object.keys(UKRYTE), ['vice-city', 'gryffindor']);
+  assert.deepEqual(Object.keys(UKRYTE), ['vice-city', 'gryffindor', 'epoka-lodowcowa', 'papugi-faliste']);
+  const ile = (p, w) => Object.keys(naLiscie(p, w)).slice(20).join();
+  assert.deepEqual([ile(0), ile(1), ile(2), ile(0, 'papugi-faliste')], ['', 'vice-city,gryffindor', Object.keys(UKRYTE).join(), 'papugi-faliste']);
   for (const id in UKRYTE) { assert.ok(!ZESTAWY[id]); assert.equal(ktory(id), id); sprawdz(id, TEKST, 4.5); sprawdz(id, [['zaznaczenie', 'tlo']], 3); }
-  for (const k of ['#c2187e', '#7a2bbf', '#0b6f9c']) assert.ok(kontrast('#ffffff', k) >= 4.5, k); // gradient Vice City
+  for (const k of ['#55296f', '#9c2c6c', '#3d6f88']) assert.ok(kontrast('#ffffff', k) >= 4.5, k); // gradienty nagłówków
   for (const k of ['#8a0a0a', '#5e0001']) assert.ok(kontrast('#f3c94b', k) >= 4.5, k); // złoty tytuł Gryffindoru
 });
 test('zestawy różnią się od siebie: kolory główne nie są prawie takie same', () => {

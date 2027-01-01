@@ -138,14 +138,27 @@ dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
 /* ukryte zestawy */
 #aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}
-[data-zestaw=vice-city] header{background:linear-gradient(100deg,#c2187e,#7a2bbf 60%,#0b6f9c)}
-[data-zestaw=vice-city] h1{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:30px;text-shadow:0 0 12px #ff4fd8,0 2px 0 #00000060}
-[data-zestaw=vice-city] nav [aria-current=page] svg{background:linear-gradient(100deg,#c2187e,#7a2bbf)}
-[data-zestaw=vice-city] .glowny{box-shadow:0 0 14px #5ff2ee90}
+[data-zestaw=vice-city] header{background:linear-gradient(100deg,#55296f,#9c2c6c)}
+[data-zestaw=vice-city] h1{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:28px}
 [data-zestaw=gryffindor] header{background:linear-gradient(#8a0a0a,#5e0001);border-bottom:3px solid #d3a625}
 [data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:25px;color:#f3c94b;letter-spacing:.01em}
 [data-zestaw=gryffindor] h2{font-family:Palatino,'Palatino Linotype',Georgia,serif}
 [data-zestaw=gryffindor] :is(.dzien,.karta){border-color:#d3a625}
+[data-zestaw=epoka-lodowcowa] header{background:linear-gradient(#2b5a73,#3d6f88);border-bottom:3px solid #cfe8f3}
+[data-zestaw=epoka-lodowcowa] h1::after{content:'🌰';margin-left:10px;font-size:20px}
+/* śnieg: trzy warstwy płatków przesuwane o wysokość kafelka, więc pętla nie ma szwu; porusza nimi sama karta graficzna */
+#snieg{display:none}
+[data-zestaw=epoka-lodowcowa] #snieg{--platek:#8fbdd6;display:block;position:fixed;inset:0;z-index:5;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}
+#snieg i{position:absolute;inset:-260px -20px 0;will-change:transform;animation:snieg 9s linear infinite}
+#snieg i:nth-child(1){--k:160px;opacity:.55;background:radial-gradient(circle at 20px 30px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px,radial-gradient(circle at 95px 70px,var(--platek) 1.2px,transparent 2px) 0 0/160px 160px,radial-gradient(circle at 60px 130px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px,radial-gradient(circle at 140px 15px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px;animation-duration:16s}
+#snieg i:nth-child(2){--k:210px;opacity:.7;background:radial-gradient(circle at 40px 50px,var(--platek) 1.8px,transparent 2.6px) 0 0/210px 210px,radial-gradient(circle at 150px 110px,var(--platek) 1.6px,transparent 2.4px) 0 0/210px 210px,radial-gradient(circle at 85px 180px,var(--platek) 1.8px,transparent 2.6px) 0 0/210px 210px;animation-duration:13s}
+#snieg i:nth-child(3){--k:260px;opacity:.85;background:radial-gradient(circle at 60px 70px,var(--platek) 2.6px,transparent 3.4px) 0 0/260px 260px,radial-gradient(circle at 200px 190px,var(--platek) 2.3px,transparent 3.1px) 0 0/260px 260px;animation-duration:10s}
+@keyframes snieg{50%{transform:translate3d(14px,calc(var(--k)/2),0)}to{transform:translate3d(0,var(--k),0)}}
+@media(prefers-color-scheme:dark){[data-zestaw=epoka-lodowcowa]:not([data-theme=light]) #snieg{--platek:#fff}}
+[data-zestaw=epoka-lodowcowa][data-theme=dark] #snieg{--platek:#fff}
+@media(prefers-reduced-motion:reduce){[data-zestaw=epoka-lodowcowa] #snieg{display:none}}
+[data-zestaw=papugi-faliste] header{background:repeating-radial-gradient(circle at 50% -60px,transparent 0 9px,#0000001c 9px 12px) #3a7a12;border-bottom:3px solid #ffe84a}
+[data-zestaw=papugi-faliste] h1::after{content:'🦜';margin-left:10px;font-size:20px}
 /* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:16px}

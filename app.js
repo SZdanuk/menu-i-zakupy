@@ -18,8 +18,8 @@ let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepad�
 let widok = { zakladka: 'tydzien', tydzien: L.poniedzialek(dzis()), filtr: '', zrodlo: '', fraza: '', komunikat: '' };
 
 // ---- Kolory ----
-let kolor = K.DOMYSLNY, sekret = false, stukniecia = 0; // sekret: odkryte ukryte zestawy
-try { sekret = localStorage.getItem(KLUCZ_SEKRETU) === 'tak'; } catch { }
+let kolor = K.DOMYSLNY, sekret = 0, stukniecia = 0; // sekret: ile razy odkryto ukryte zestawy (0-2)
+try { const s = localStorage.getItem(KLUCZ_SEKRETU); sekret = s === 'tak' ? 1 : Math.min(K.POZIOMY_SEKRETU, +s || 0); } catch { }
 try { kolor = localStorage.getItem(KLUCZ_KOLORU) ?? kolor; } catch { }
 function pokoloruj(id) {
   kolor = K.ktory(id);
@@ -278,7 +278,7 @@ const WIDOKI = {
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
       <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`}
-      <h2>Kolory</h2><p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(sekret || Object.hasOwn(K.UKRYTE, kolor) ? { ...K.ZESTAWY, ...K.UKRYTE } : K.ZESTAWY).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>
+      <h2>Kolory</h2><p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(K.naLiscie(sekret, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>
       <p class="szary" id="aktualizacja" style="margin-top:24px">Ostatnia aktualizacja aplikacji: ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`];
   },
 
@@ -327,11 +327,19 @@ function szukaj(pole) {
 }
 
 // ---- Okna ----
+// Śnieg Epoki lodowcowej ma padać też nad otwartym oknem, a to potrafi tylko element pokazany po nim jako popover.
+// Starsze telefony tego nie znają: tam śnieg pada pod oknem.
+function snieg() {
+  const s = $('snieg');
+  if (!s.showPopover) return;
+  if (s.matches(':popover-open')) s.hidePopover();
+  if (kolor === 'epoka-lodowcowa') s.showPopover();
+}
 let poPotwierdzeniu = null;
 function okno(html, przyciski = '<button data-zamknij>Zamknij</button>') {
   wybor = '';
   $('okno').innerHTML = html + `<div class="rzad">${przyciski}</div>`;
-  if (!$('okno').open) $('okno').showModal();
+  if (!$('okno').open) { $('okno').showModal(); snieg(); }
   $('okno').scrollTop = 0;
 }
 function potwierdz(pytanie, przycisk, akcja) {
@@ -369,10 +377,11 @@ function oknoUkrytych() {
 }
 function oknoWyboru(gdzie) {
   const i = +gdzie[0], m = gdzie[1], t = tydzien(), p = L.znajdz(S, t.dni[i][m]?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m)));
+  const przyciski = `${t.dni[i][m] ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`; // nad listą i pod nią
   okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
     ${p ? `<div class="rzad"><button data-pokaz="${gdzie}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
-    ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
-    `${t.dni[i][m] ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
+    ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.length ? `<div class="rzad">${przyciski}</div>` : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
+    przyciski);
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {
@@ -575,13 +584,13 @@ for (const k in AKCJE) KLIK[k] = (v, e) => {
 let chowanie;
 function dymek(tekst) { clearTimeout(chowanie); $('dymek').textContent = tekst; chowanie = setTimeout(() => { $('dymek').textContent = ''; }, 2500); }
 
-// 7 dotknięć daty aktualizacji odkrywa (albo znów chowa) ukryte zestawy kolorów
+// Każde 7 dotknięć daty aktualizacji odkrywa dwa ukryte zestawy kolorów, a gdy są już wszystkie, chowa je
 document.addEventListener('click', e => {
   if (!e.target.closest('#aktualizacja')) { stukniecia = 0; return; }
   if (++stukniecia < 7) return;
-  stukniecia = 0; sekret = !sekret;
-  try { localStorage.setItem(KLUCZ_SEKRETU, sekret ? 'tak' : 'nie'); } catch { }
-  rysuj(); dymek(sekret ? '🌴⚡ Odkryte! Dwa tajne zestawy kolorów.' : 'Tajne zestawy znów ukryte.');
+  stukniecia = 0; sekret = (sekret + 1) % (K.POZIOMY_SEKRETU + 1);
+  try { localStorage.setItem(KLUCZ_SEKRETU, sekret); } catch { }
+  rysuj(); dymek(['Tajne zestawy znów ukryte.', '🌴⚡ Odkryte! Dwa tajne zestawy kolorów.', '🌰🦜 Odkryte! Jeszcze dwa tajne zestawy.'][sekret]);
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button');

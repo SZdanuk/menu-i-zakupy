@@ -6,7 +6,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- W `dane/przepisy.json` jest 116 prawdziwych przepisów (58 ze źródłem „Zeszyt”, głównie z zeszytu po babci, 8 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- W `dane/przepisy.json` jest 129 prawdziwych przepisów (58 ze źródłem „Zeszyt”, głównie z zeszytu po babci, 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
@@ -104,8 +104,9 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - **Smoothie ze szpinakiem (4 wersje):** dodane jako śniadania, 1 porcja i kalorie to założenie.
 - **Gofry z drukowanej książki (6 przepisów, `gofry-*`, s. 164-174):** mają źródło „Zeszyt”, to inna książka niż „Czas na obiad” (te same numery stron), tytuł do podania.
 - **Wpisy z bloga okiemdietetyka.pl (19, dodane 1 stycznia 2027):** „garść”, „szklanka” itp. przeliczone na gramy (opisane w przepisach); kalorie z wpisu, a gdy ich brak, szacunek. Na blogu zostały jeszcze desery, śniadania, koktajle i dania z rzadkich składników.
-- **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.
-- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 22.
+- **Pomidorowe curry z ciecierzycy i kalafiora („Czas na obiad”, s. 101):** książka podaje te same wartości co przy quinotto (s. 97). Z naszego wyliczenia wychodzi ok. 350 kcal zamiast 431; wpisane jest 431 z uwagą w opisie. Do decyzji użytkownika.
+- **Węgierskie leczo z soczewicą („Czas na obiad”):** brak dołu strony na zdjęciu, więc brak numeru strony, a kalorie to szacunek.
+- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 29.
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.

@@ -108,7 +108,7 @@ Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odh
 
 Kalendarz w Tygodniu służy do losowania na wybrane dni i do zrobienia z nich listy; dni nie są zapamiętywane.
 
-Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach filtr posiłku i filtr po źródle (pod przyciskiem „Filtry”) mają wielokrotny wybór: w grupie wystarczy jedno pasujące zaznaczenie, a grupy i szukanie działają razem. „Wyczyść filtry” kasuje oba.
+Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. „Wysokobiałkowe” znajduje dania z co najmniej 20 g białka i 20% energii z białka. W Przepisach filtr posiłku oraz pod przyciskiem „Filtry” pracochłonność, wysokobiałkowe i źródło mają wielokrotny wybór (wybory nie są zapamiętywane po zamknięciu): w grupie wystarczy jedno pasujące zaznaczenie, a grupy i szukanie działają razem. „Wyczyść filtry” kasuje wszystkie.
 
 Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, „Dodaj nowy” (z wpisaną nazwą) i „Anuluj” są nad listą i pod nią, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
 

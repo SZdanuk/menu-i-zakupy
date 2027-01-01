@@ -258,7 +258,8 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 .szukanie{display:flex;gap:8px;margin-top:10px}
 .szukanie .szukaj{flex:1;margin:0}
 .szukanie button{flex:none}
-#zrodla{margin-top:10px}
+#panel .pole{margin-top:14px}
+#panel .pole:last-child{margin-bottom:4px}
 .stan{justify-content:space-between;margin-top:14px}
 /* ukryte zestawy */
 #aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}

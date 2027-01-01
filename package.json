@@ -1,0 +1,10 @@
+{
+  "name": "menu-i-zakupy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test testy/logika.test.js",
+    "wersja": "node narzedzia/wersja.js",
+    "start": "python3 -m http.server 8000"
+  }
+}

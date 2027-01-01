@@ -1,0 +1,22 @@
+// Wpisuje do sw.js listę plików i ich odcisk. Dzięki temu telefon wie, że jest nowa wersja.
+// Uruchom po każdej zmianie: npm run wersja
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+const baza = new URL('../', import.meta.url);
+export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'manifest.webmanifest', 'dane/przepisy.json',
+  'czcionki/figtree-latin-wght-normal.woff2', 'czcionki/figtree-latin-ext-wght-normal.woff2',
+  'ikony/180.png', 'ikony/192.png', 'ikony/512.png'];
+export function odcisk() {
+  const h = createHash('sha256');
+  for (const p of PLIKI) h.update(p).update(fs.readFileSync(new URL(p, baza)));
+  return h.digest('hex').slice(0, 12);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const sw = new URL('sw.js', baza);
+  fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
+    .replace(/const WERSJA = .*;/, `const WERSJA = '${odcisk()}';`)
+    .replace(/const PLIKI = .*;/, `const PLIKI = ${JSON.stringify(['./', ...PLIKI])};`));
+  console.log('Wersja', odcisk());
+}

@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as L from '../logika.js';
+import { odcisk } from '../narzedzia/wersja.js';
+
+const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
+const stan = () => { const s = L.nowyStan(); L.dolacz(s, plik()); return s; };
+const przepis = (id, posilki, poziom = 1, skladniki = []) => ({ id, nazwa: id, posilki, poziom, porcje: 2, skladniki, opis: '' });
+const reczny = id => ({ przepis: id, reczny: true });
+
+test('plik z przepisami jest poprawny', () => { L.sprawdzBaze(plik()); L.sprawdzStan(stan()); });
+
+test('wersja w sw.js zgadza się z plikami (npm run wersja)', () => {
+  assert.ok(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes(`'${odcisk()}'`));
+});
+
+test('tydzień zaczyna się w poniedziałek, także na przełomie roku i przy zmianie czasu', () => {
+  assert.equal(L.poniedzialek('2027-01-01'), '2026-12-28');
+  assert.equal(L.poniedzialek('2026-12-28'), '2026-12-28');
+  assert.equal(L.poniedzialek('2027-01-03'), '2026-12-28');
+  assert.equal(L.przesun('2027-03-22', 7), '2027-03-29');
+});
+
+test('w dzień pracy losowane są tylko szybkie, w wolny dowolne', () => {
+  const s = stan(), wolne = new Set();
+  for (let i = 0; i < 200; i++) {
+    const t = L.nowyTydzien(); L.losujTydzien(s.przepisy, t);
+    for (const d of t.dni) for (const m in L.POSILKI) {
+      const p = L.znajdz(s, d[m].przepis);
+      assert.ok(p.posilki.includes(m));
+      if (d.praca) assert.equal(p.poziom, 1); else wolne.add(p.poziom);
+    }
+  }
+  assert.deepEqual([...wolne].sort(), [1, 2, 3]);
+});
+
+test('losowanie tygodnia nie rusza wybranych ręcznie, także celowo pustych', () => {
+  const s = stan(), t = L.nowyTydzien();
+  t.dni[0].o = reczny('schabowy'); t.dni[1].k = reczny(null);
+  L.losujTydzien(s.przepisy, t);
+  assert.deepEqual(t.dni[0].o, reczny('schabowy'));
+  assert.deepEqual(t.dni[1].k, reczny(null));
+});
+
+test('ponowne losowanie zmienia danie, a jedyne pasujące zostawia', () => {
+  const t = L.nowyTydzien(), a = przepis('a', ['o']), b = przepis('b', ['o']);
+  t.dni[0].o = reczny('a');
+  L.losujPosilek([a, b], t, 0, 'o'); assert.deepEqual(t.dni[0].o, { przepis: 'b', reczny: false });
+  L.losujPosilek([b], t, 0, 'o'); assert.equal(t.dni[0].o.przepis, 'b');
+  L.losujPosilek([], t, 0, 'o'); assert.equal(t.dni[0].o, null);
+});
+
+test('najpierw bez powtórki w dniu, potem najrzadziej użyte', () => {
+  const t = L.nowyTydzien(), p = [przepis('a', ['o', 'k']), przepis('b', ['o', 'k']), przepis('c', ['o', 'k'])];
+  t.dni[0].o = reczny('a');
+  for (const i of [1, 2, 3]) t.dni[i].o = reczny('b');
+  t.dni[4].o = reczny('c');
+  L.losujPosilek(p, t, 0, 'k'); assert.equal(t.dni[0].k.przepis, 'c');
+});
+
+test('lista: sumuje po produkcie i dopiero wtedy zaokrągla', () => {
+  const s = L.nowyStan();
+  s.produkty = { cebula: { nazwa: 'Cebula', jednostka: 'szt.', dzial: 'Warzywa i owoce', wDomu: false }, ser: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false }, sol: { nazwa: 'Sól', jednostka: 'g', dzial: 'Przyprawy', wDomu: true } };
+  s.przepisy = [przepis('a', ['o'], 1, [{ produkt: 'cebula', ilosc: 0.25 }, { produkt: 'ser', ilosc: 33 }, { produkt: 'sol', ilosc: null }])];
+  const t = L.nowyTydzien(); t.porcje = 2;
+  t.dni[0].o = reczny('a'); t.dni[1].o = reczny('a');
+  const l = L.listaZakupow(s, t), il = Object.fromEntries(l.map(p => [p.id, p.ilosc]));
+  assert.deepEqual(il, { cebula: 1, ser: 70, sol: null });
+  t.porcje = 3; assert.equal(L.listaZakupow(s, t).find(p => p.id === 'ser').ilosc, 100);
+  assert.deepEqual(L.pogrupuj(l).map(g => g.nazwa), ['Warzywa i owoce', 'Nabiał', 'Sprawdź, czy jest w domu']);
+});
+
+test('odhaczony produkt wraca, gdy potrzeba go więcej', () => {
+  const t = L.nowyTydzien(); t.kupione.ser = 100;
+  assert.ok(L.czyKupione(t, { id: 'ser', ilosc: 80 }));
+  assert.ok(!L.czyKupione(t, { id: 'ser', ilosc: 200 }));
+  assert.ok(!L.czyKupione(t, { id: 'chleb', ilosc: null }));
+});
+
+test('usunięte z listy znikają tylko w tym tygodniu, starsze dane dają się wczytać', () => {
+  const s = stan(), t = s.tygodnie['2026-12-28'] = L.nowyTydzien(); t.dni[0].o = reczny('schabowy');
+  t.usuniete.push('schab');
+  const l = L.listaZakupow(s, t);
+  assert.ok(l.some(p => p.id === 'schab')); assert.ok(!L.naLiscie(t, l).some(p => p.id === 'schab'));
+  delete t.usuniete; L.sprawdzStan(s); assert.deepEqual(t.usuniete, []);
+});
+
+test('dołączanie pliku nie przywraca usuniętych i nie nadpisuje zmian', () => {
+  const s = stan(); L.usunPrzepisy(s, ['omlet']); s.przepisy[0].nazwa = 'Zmieniona';
+  const p = plik(); p.przepisy.push({ ...przepis('nowy', ['o'], 1, [{ produkt: 'ryz', ilosc: 100 }]) });
+  assert.equal(L.dolacz(s, p), 1);
+  assert.ok(!L.znajdz(s, 'omlet')); assert.equal(s.przepisy[0].nazwa, 'Zmieniona'); assert.ok(L.znajdz(s, 'nowy'));
+});
+
+test('usunięcie przepisu czyści plan', () => {
+  const s = stan(), t = s.tygodnie['2026-12-28'] = L.nowyTydzien(); t.dni[2].k = reczny('omlet');
+  assert.equal(L.ileRazyWPlanie(s, 'omlet'), 1); L.usunPrzepisy(s, ['omlet']); assert.equal(t.dni[2].k, null);
+});
+
+test('ilości', () => {
+  assert.equal(L.czytajIlosc('1,5'), 1.5); assert.equal(L.czytajIlosc(' '), null);
+  for (const x of ['0', '-2', 'dwa', '1,2,3']) assert.ok(Number.isNaN(L.czytajIlosc(x)));
+  assert.equal(L.zapisIlosci(1250, 'g'), '1,25 kg'); assert.equal(L.zapisIlosci(0.5, 'szt.'), '0,5 szt.'); assert.equal(L.zapisIlosci(null, 'g'), '');
+});
+
+test('formularz przepisu i błędne dane', () => {
+  const sz = { id: 'x', nazwa: ' Zupa ', posilki: ['k', 'o'], poziom: 1, porcje: 4, opis: '', skladniki: [{ produkt: 'ryz', ilosc: '0,5' }, { produkt: '', ilosc: '' }] };
+  const w = L.sprawdzPrzepis(sz).przepis;
+  assert.equal(w.nazwa, 'Zupa'); assert.deepEqual(w.posilki, ['o', 'k']); assert.deepEqual(w.skladniki, [{ produkt: 'ryz', ilosc: 0.5 }]);
+  assert.equal(L.sprawdzPrzepis({ ...sz, nazwa: '', posilki: [], skladniki: [] }).bledy.length, 3);
+  const s = stan(); s.przepisy[0].skladniki[0].produkt = 'brak'; assert.throws(() => L.sprawdzStan(s));
+  assert.throws(() => L.sprawdzBaze({}));
+});

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Menu i zakupy</title>
+<meta name="claude:search" content="Prototyp aplikacji na telefon do planowania posiłków. Użytkownik układa tydzień śniadań, obiadów i kolacji ręcznie lub losowo, oznacza dni pracy i wolne, a aplikacja sumuje składniki w listę zakupów według działów sklepu. Biało-pomidorowy wygląd, trzy zakładki na dole. Planer posiłków, jadłospis, lista zakupów.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#2b0f0a;--red:#c92a17;--soft:#ffe9e4;--line:#e7c3bb;--mut:#7a4a41;--yel:#ffd34d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d0d0a;--ink:#ffeee9;--red:#b92714;--soft:#3a1a14;--line:#6b372d;--mut:#dba99e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d0d0a;--ink:#ffeee9;--red:#b92714;--soft:#3a1a14;--line:#6b372d;--mut:#dba99e}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 14px;font-weight:600}
+.go{background:var(--yel);color:#2b0f0a;border-color:var(--yel)}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:800}h2{font-size:20px;line-height:1.2}
+h1:focus{outline:0}:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding:22px 16px}
+header>div,main{max-width:720px;margin:auto}
+header .row{margin-top:16px}header p{margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.step{display:flex;align-items:center;gap:4px;margin-left:auto}
+.step button{width:44px;padding:0;background:transparent;border-color:#ffffff90}
+main{padding:8px 16px 110px}
+.day{padding:16px 0;border-bottom:1px solid var(--line)}
+.day>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.day .free{background:var(--yel);color:#2b0f0a;border-color:var(--yel)}
+.slot{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:6px}
+.slot button{text-align:left;background:var(--soft);border-color:transparent}
+.slot .re{padding:0;display:grid;place-items:center;background:transparent}
+.slot .pin{border-color:var(--red)}
+.pin small{display:block;font-weight:400}
+.item{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+main h2{margin:22px 0 4px}.day h2{margin:0}
+label.item{min-height:52px;cursor:pointer;justify-content:flex-start}
+label.item b{margin-left:auto;white-space:nowrap}
+label.item input{width:24px;height:24px;accent-color:var(--red);flex:none}
+label.item:has(:checked) span{text-decoration:line-through;color:var(--mut)}
+#add{display:flex;gap:8px;margin-top:16px}#add input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px 14px}
+nav button{border:0}nav [aria-current=page]{background:var(--red);color:#fff}
+dialog{width:min(520px,calc(100% - 24px));max-height:80vh;overflow:auto;border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:20px}
+dialog::backdrop{background:#000a}dialog ul{padding-left:20px}dialog .row{margin-top:16px}
+</style>
+<header><div id="head"><h1>Menu na tydzień</h1></div></header>
+<main id="app"></main>
+<nav id="nav" aria-label="Zakładki"><button data-tab="week">Tydzień</button><button data-tab="recipes">Przepisy</button><button data-tab="shop">Zakupy</button></nav>
+<dialog id="dlg"></dialog>
+<script>
+{
+// ---- DANE PRZYKŁADOWE: do podmiany na prawdziwą bazę ----
+// produkt: [nazwa, jednostka, dział, czy zwykle jest w domu]
+const P={jajka:['Jajka','szt.','Nabiał'],mleko:['Mleko','ml','Nabiał'],twarog:['Twaróg','g','Nabiał'],ser:['Ser żółty','g','Nabiał'],smietana:['Śmietana 18%','g','Nabiał'],maslo:['Masło','g','Nabiał',1],chleb:['Chleb','kromki','Pieczywo'],tortilla:['Tortilla','szt.','Pieczywo'],platki:['Płatki owsiane','g','Suche'],makaron:['Makaron','g','Suche'],ryz:['Ryż','g','Suche'],maka:['Mąka','g','Suche',1],passata:['Passata pomidorowa','g','Suche'],kurczak:['Filet z kurczaka','g','Mięso'],mielone:['Mięso mielone','g','Mięso'],schab:['Schab','g','Mięso'],cebula:['Cebula','szt.','Warzywa i owoce'],pomidor:['Pomidory','szt.','Warzywa i owoce'],ogorek:['Ogórki','szt.','Warzywa i owoce'],ziemniaki:['Ziemniaki','g','Warzywa i owoce'],papryka:['Papryka','szt.','Warzywa i owoce'],salata:['Sałata','szt.','Warzywa i owoce'],banan:['Banany','szt.','Warzywa i owoce'],olej:['Olej','ml','Suche',1]};
+// przepis: posiłki (s/o/k), poziom 1 szybkie, 2 normalne, 3 pracochłonne; składniki na "na" porcji
+const R=[
+{id:'jajecznica',n:'Jajecznica z pomidorem',m:'sk',l:1,na:2,i:{jajka:5,pomidor:1,maslo:15,chleb:4}},
+{id:'owsianka',n:'Owsianka z bananem',m:'s',l:1,na:2,i:{platki:100,mleko:400,banan:2}},
+{id:'kanapki',n:'Kanapki z serem i ogórkiem',m:'sk',l:1,na:2,i:{chleb:6,ser:100,ogorek:1,maslo:20}},
+{id:'nalesniki',n:'Naleśniki z twarogiem',m:'sk',l:2,na:4,i:{maka:250,mleko:500,jajka:2,twarog:400,olej:30}},
+{id:'twarozek',n:'Twarożek z warzywami',m:'sk',l:1,na:2,i:{twarog:250,smietana:50,ogorek:1,chleb:4}},
+{id:'makaron',n:'Makaron z sosem pomidorowym',m:'o',l:1,na:4,i:{makaron:400,passata:500,cebula:1,ser:80}},
+{id:'kurczakryz',n:'Kurczak z ryżem i papryką',m:'o',l:1,na:4,i:{kurczak:600,ryz:300,papryka:2,cebula:1,olej:30}},
+{id:'omlet',n:'Omlet z papryką i serem',m:'sok',l:1,na:2,i:{jajka:6,papryka:1,ser:60,olej:15}},
+{id:'spaghetti',n:'Spaghetti bolognese',m:'o',l:2,na:4,i:{makaron:400,mielone:500,passata:500,cebula:2}},
+{id:'schabowy',n:'Schabowy z ziemniakami',m:'o',l:3,na:4,i:{schab:600,ziemniaki:1000,jajka:2,maka:60,olej:100}},
+{id:'placki',n:'Placki ziemniaczane',m:'o',l:3,na:4,i:{ziemniaki:1200,cebula:1,jajka:2,maka:60,smietana:200,olej:80}},
+{id:'tortilla',n:'Tortilla z kurczakiem',m:'ok',l:2,na:4,i:{tortilla:4,kurczak:400,salata:1,pomidor:2,smietana:100}}];
+// ---------------------------------------------------------
+const DAYS=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'],M={s:'Śniadanie',o:'Obiad',k:'Kolacja'},L=['','Szybkie','Normalne','Pracochłonne'],KEY='menu-proto-1';
+const $=i=>document.getElementById(i),by=id=>R.find(r=>r.id===id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={tab:'week',ppl:3,filter:'',done:{},extra:[],week:DAYS.map((d,i)=>({free:i>4,s:null,o:null,k:null,pin:{}}))};
+// Losowanie: dzień pracy = tylko szybkie; wybiera danie najrzadziej użyte w tygodniu
+function draw1(d,m){
+  const day=S.week[d],old=day[m];let c=R.filter(r=>r.m.includes(m)&&(day.free||r.l===1));
+  if(c.length>1)c=c.filter(r=>r.id!==old);
+  const used=r=>S.week.reduce((n,w,i)=>n+['s','o','k'].filter(x=>!(i===d&&x===m)&&w[x]===r.id).length*(i===d?9:1),0);
+  const min=Math.min(...c.map(used));c=c.filter(r=>used(r)===min);
+  day[m]=c[Math.floor(Math.random()*c.length)]?.id||null;day.pin[m]=false;
+}
+function drawAll(){S.week.forEach(w=>{for(const m in M)if(!w.pin[m])w[m]=null});S.week.forEach((w,d)=>{for(const m in M)if(!w.pin[m])draw1(d,m)})}
+function list(){const t={};for(const w of S.week)for(const m in M){const r=by(w[m]);if(r)for(const p in r.i)t[p]=(t[p]||0)+r.i[p]/r.na*S.ppl}return t}
+const qty=(v,u)=>{if(u==='g'||u==='ml'){v=Math.ceil(v/10-1e-9)*10;return v>=1000?(v/1000).toLocaleString('pl',{maximumFractionDigits:2})+(u==='g'?' kg':' l'):v+' '+u}return Math.ceil(v-1e-9)+' '+u};
+const V={
+week:()=>[`<h1 tabindex="-1">Menu na tydzień</h1><p>Przykładowe przepisy, do podmiany na Wasze</p><div class="row"><button class="go" data-all>Losuj tydzień</button><div class="step"><button data-ppl="-1" aria-label="Mniej porcji">−</button><b>Porcje: ${S.ppl}</b><button data-ppl="1" aria-label="Więcej porcji">+</button></div></div>`,
+ S.week.map((w,d)=>`<section class="day"><div><h2>${DAYS[d]}</h2><button data-free="${d}" class="${w.free?'free':''}" aria-label="${DAYS[d]}: ${w.free?'wolne':'praca'}, zmień">${w.free?'Wolne':'Praca'}</button></div>${Object.keys(M).map(m=>{const r=by(w[m]);return `<div class="slot"><span class="mut">${M[m]}</span><button data-slot="${d}${m}" class="${w.pin[m]?'pin':''}">${r?esc(r.n):'Wybierz danie'}${w.pin[m]?'<small>Wybrane ręcznie</small>':''}</button><button class="re" data-re="${d}${m}" aria-label="Losuj: ${DAYS[d]}, ${M[m]}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button></div>`}).join('')}</section>`).join('')],
+recipes:()=>[`<h1 tabindex="-1">Przepisy</h1><div class="row">${[['','Wszystkie'],...Object.entries(M)].map(([k,n])=>`<button data-f="${k}" aria-pressed="${S.filter===k}" class="${S.filter===k?'go':''}" style="${S.filter===k?'':'background:transparent'}">${n}</button>`).join('')}</div>`,
+ R.filter(r=>r.m.includes(S.filter)).map(r=>`<button class="item" data-rec="${r.id}"><span>${esc(r.n)}</span><span class="mut">${L[r.l]}</span></button>`).join('')],
+shop:()=>{const t=list(),ids=Object.keys(t),need=ids.filter(p=>!P[p][3]),home=ids.filter(p=>P[p][3]);
+ const row=(k,n,q)=>`<label class="item"><input type="checkbox" id="c-${esc(k)}" data-done="${esc(k)}" ${S.done[k]?'checked':''}><span>${esc(n)}</span><b>${q}</b></label>`,pr=p=>row(p,P[p][0],qty(t[p],P[p][1]));
+ return [`<h1 tabindex="-1">Lista zakupów</h1><p>Na cały tydzień, liczba porcji: ${S.ppl}</p>`,
+ `<form id="add"><input id="ex" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off"><button class="go">Dodaj</button></form>`+
+ (S.extra.length?'<h2>Dopisane</h2>'+S.extra.map(e=>row('x'+e.id,e.n,'')).join(''):'')+
+ [...new Set(need.map(p=>P[p][2]))].sort((a,b)=>a.localeCompare(b,'pl')).map(g=>`<h2>${g}</h2>`+need.filter(p=>P[p][2]===g).map(pr).join('')).join('')+
+ (home.length?'<h2>Sprawdź, czy jest w domu</h2>'+home.map(pr).join(''):'')+
+ `<div class="row" style="margin-top:20px"><button data-clear>Odznacz wszystko i usuń dopisane</button></div>`]}};
+function render(){const [h,b]=V[S.tab]();$('head').innerHTML=h;$('app').innerHTML=b;for(const x of $('nav').children)x.dataset.tab===S.tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current');try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function show(html){$('dlg').innerHTML=html+'<div class="row"><button data-close>Zamknij</button></div>';$('dlg').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('close' in d)return $('dlg').close();
+ if(d.tab){S.tab=d.tab;render();scrollTo(0,0);$('head').querySelector('h1').focus({preventScroll:true});return}
+ if('all' in d)drawAll();
+ else if(d.ppl)S.ppl=Math.min(12,Math.max(1,S.ppl+ +d.ppl));
+ else if(d.free)S.week[d.free].free=!S.week[d.free].free;
+ else if(d.re)draw1(+d.re[0],d.re[1]);
+ else if('f' in d)S.filter=d.f;
+ else if('clear' in d){S.done={};S.extra=[]}
+ else if(d.slot){const m=d.slot[1];return show(`<h2>${DAYS[d.slot[0]]}, ${M[m].toLowerCase()}</h2>${R.filter(r=>r.m.includes(m)).map(r=>`<button class="item" data-set="${d.slot}${r.id}"><span>${esc(r.n)}</span><span class="mut">${L[r.l]}</span></button>`).join('')}<div class="row"><button data-set="${d.slot}">Zostaw puste</button></div>`)}
+ else if(d.set){const w=S.week[d.set[0]],m=d.set[1];w[m]=d.set.slice(2)||null;w.pin[m]=true;$('dlg').close()}
+ else if(d.rec){const r=by(d.rec);return show(`<h2>${esc(r.n)}</h2><p class="mut">${L[r.l]}, porcje: ${r.na}. ${[...r.m].map(x=>M[x]).join(', ')}</p><ul>${Object.entries(r.i).map(([p,v])=>`<li>${P[p][0]}: ${qty(v,P[p][1])}</li>`).join('')}</ul>`)}
+ else return;
+ render();
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.done;if(k){S.done[k]=e.target.checked;render();$(e.target.id)?.focus({preventScroll:true})}});
+document.addEventListener('submit',e=>{e.preventDefault();const n=$('ex').value.trim();if(n){S.extra.push({id:Date.now(),n});render()}$('ex').focus()});
+function start(d){let o=d;if(!o?.week)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o?.week)S={...S,...o};else drawAll();render()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

@@ -1,0 +1,288 @@
+import * as L from './logika.js';
+
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic';
+const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const dzis = () => L.dataIso(new Date());
+const noweId = nazwa => nazwa.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 7);
+const probna = !!window.claude; // podgląd na claude.ai: bez pobierania plików i działania offline
+
+let S = L.nowyStan();
+let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepadł po przełączeniu aplikacji
+let widok = { zakladka: 'tydzien', tydzien: L.poniedzialek(dzis()), filtr: '', fraza: '', komunikat: '' };
+
+// ---- Zapis w telefonie ----
+function zapisz() {
+  try {
+    localStorage.setItem(KLUCZ, JSON.stringify({ ...S, wybrany: widok.tydzien }));
+    if (szkic) localStorage.setItem(KLUCZ_SZKICU, JSON.stringify(szkic)); else localStorage.removeItem(KLUCZ_SZKICU);
+    widok.komunikat = '';
+  } catch { widok.komunikat = 'Nie udało się zapisać zmian w telefonie. Nie zamykaj aplikacji, zrób kopię zapasową w zakładce Przepisy.'; }
+}
+function wczytaj() {
+  let tekst = null;
+  try { tekst = localStorage.getItem(KLUCZ); } catch { }
+  if (!tekst) return;
+  try {
+    const { wybrany, ...dane } = JSON.parse(tekst);
+    S = L.sprawdzStan(dane);
+    if (/^\d{4}-\d\d-\d\d$/.test(wybrany) && wybrany > widok.tydzien) widok.tydzien = L.poniedzialek(wybrany);
+  } catch (e) {
+    try { localStorage.setItem(KLUCZ + '-uszkodzone', tekst); } catch { }
+    widok.komunikat = 'Nie udało się odczytać zapisanych danych. Ich kopia została w telefonie.';
+    console.error(e);
+  }
+  try { szkic = JSON.parse(localStorage.getItem(KLUCZ_SZKICU)); } catch { }
+}
+// Tydzień powstaje w danych dopiero przy pierwszej zmianie
+const tydzien = () => S.tygodnie[widok.tydzien] ?? L.nowyTydzien();
+const doZmiany = () => S.tygodnie[widok.tydzien] ??= L.nowyTydzien();
+
+// ---- Widoki ----
+const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
+const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18' };
+const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
+function zmianaTygodnia() {
+  const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
+  const opis = { [teraz]: 'Ten tydzień', [L.przesun(teraz, 7)]: 'Następny tydzień', [L.przesun(teraz, -7)]: 'Poprzedni tydzień' }[t] ?? '';
+  return `<div class="rzad daty"><button class="kw" id="wstecz" data-tydzien="-7" aria-label="Poprzedni tydzień">${znak('wstecz')}</button><b>${data(t)} – ${data(L.przesun(t, 6))}<small>${opis}</small></b><button class="kw" id="dalej" data-tydzien="7" aria-label="Następny tydzień">${znak('dalej')}</button></div>`;
+}
+const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(p.nazwa.toLowerCase())}"><span>${esc(p.nazwa)}</span><span class="szary">${L.POZIOMY[p.poziom]}</span></button>`;
+const poNazwie = l => [...l].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+const szukajka = (id, v = '') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="Szukaj przepisu" placeholder="Szukaj przepisu" autocomplete="off" value="${esc(v)}">`;
+
+const WIDOKI = {
+  tydzien() {
+    const t = tydzien();
+    return [`<h1 tabindex="-1">Menu na tydzień</h1>${zmianaTygodnia()}
+      <div class="rzad"><button class="glowny" id="losuj" data-losuj-tydzien>Losuj tydzień</button>
+      <div class="licznik"><button class="kw" id="mniej" data-porcje="-1" aria-label="Mniej porcji">−</button><b>Porcje: ${t.porcje}</b><button class="kw" id="wiecej" data-porcje="1" aria-label="Więcej porcji">+</button></div></div>`,
+    t.dni.map((d, i) => {
+      const dzien = L.przesun(widok.tydzien, i);
+      return `<section class="dzien"><div><h2>${DNI[i]} <small>${data(dzien)}${dzien === dzis() ? ', dziś' : ''}</small></h2>
+        <button id="praca${i}" data-praca="${i}" class="${d.praca ? '' : 'wolne'}" aria-label="${DNI[i]}: ${d.praca ? 'praca' : 'wolne'}, zmień">${d.praca ? 'Praca' : 'Wolne'}</button></div>
+        ${Object.entries(L.POSILKI).map(([m, n]) => {
+          const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny;
+          return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}</button>
+            <button class="kw" id="l${i}${m}" data-losuj="${i}${m}" aria-label="Losuj: ${DNI[i]}, ${n}">${znak('losuj')}</button></div>`;
+        }).join('')}</section>`;
+    }).join('')];
+  },
+
+  przepisy() {
+    const lista = poNazwie(S.przepisy.filter(p => !widok.filtr || p.posilki.includes(widok.filtr))), przyklady = S.przepisy.filter(p => p.przyklad).length;
+    return [`<h1 tabindex="-1">Przepisy</h1><div class="rzad">${[['', 'Wszystkie'], ...Object.entries(L.POSILKI)].map(([k, n]) => `<button id="f${k}" data-filtr="${k}" aria-pressed="${widok.filtr === k}" class="${widok.filtr === k ? 'glowny' : ''}">${n}</button>`).join('')}</div>`,
+    `<div class="rzad" style="margin-top:16px"><button class="glowny" data-nowy>Dodaj przepis</button><button data-produkty>Produkty</button></div>
+      ${szukajka('szukaj', widok.fraza)}
+      ${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}<p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
+      <div class="stopka">${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}
+      ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">Przepisy i plan są zapisane tylko w tym telefonie. Co jakiś czas zapisz kopię w Plikach.</p>
+      <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`}</div>`];
+  },
+
+  zakupy() {
+    const t = tydzien(), lista = L.listaZakupow(S, t), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
+    const poz = (id, atr, nazwa, ilosc, tak, usun) => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}><span>${esc(nazwa)}</span><b>${esc(ilosc)}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
+    return [`<h1 tabindex="-1">Lista zakupów</h1>${zmianaTygodnia()}<p>Liczba porcji: ${t.porcje}</p>`,
+    `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
+      ${t.dopisane.length ? '<h2>Dopisane</h2>' + t.dopisane.map(d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`)).join('') : ''}
+      ${L.pogrupuj(widoczne).map(g => `<h2>${esc(g.nazwa)}</h2>` + g.pozycje.map(p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`)).join('')).join('')}
+      ${lista.length ? '' : '<p class="pusto szary">Najpierw wybierz dania w zakładce Tydzień.</p>'}
+      ${usuniete.length ? `<h2>Usunięte z listy</h2>${usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}` : ''}
+      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}`];
+  },
+
+  edycja() {
+    const dzialy = L.pogrupuj(poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p, wDomu: false }))));
+    const opcje = w => `<option value="">Produkt…</option><option value="+">+ Nowy produkt</option>` + dzialy.map(g => `<optgroup label="${esc(g.nazwa)}">${g.pozycje.map(p => `<option value="${esc(p.id)}" ${p.id === w ? 'selected' : ''}>${esc(p.nazwa)}</option>`).join('')}</optgroup>`).join('');
+    return [`<h1 tabindex="-1">${szkic.id ? 'Zmień przepis' : 'Nowy przepis'}</h1>`,
+    `<form id="formularz" novalidate>
+      <label class="pole"><span>Nazwa</span><input id="e-nazwa" maxlength="80" autocomplete="off" value="${esc(szkic.nazwa)}"></label>
+      <fieldset class="pole"><legend>Posiłek</legend><div class="wybory">${Object.entries(L.POSILKI).map(([m, n]) => `<label><input type="checkbox" name="posilek" value="${m}" ${szkic.posilki.includes(m) ? 'checked' : ''}>${n}</label>`).join('')}</div></fieldset>
+      <fieldset class="pole"><legend>Ile pracy</legend><div class="wybory">${Object.entries(L.POZIOMY).map(([k, n]) => `<label><input type="radio" name="poziom" value="${k}" ${szkic.poziom === +k ? 'checked' : ''}>${n}</label>`).join('')}</div></fieldset>
+      <div class="pole"><span>Ilości podane na tyle porcji</span><div class="licznik"><button type="button" class="kw" id="e-mniej" data-e-porcje="-1" aria-label="Mniej porcji">−</button><b>${szkic.porcje}</b><button type="button" class="kw" id="e-wiecej" data-e-porcje="1" aria-label="Więcej porcji">+</button></div></div>
+      <fieldset class="pole"><legend>Składniki</legend><p class="szary" style="margin-bottom:10px">Puste pole ilości oznacza „do smaku”.</p>
+      ${szkic.skladniki.map((s, i) => `<div class="skladnik"><select id="sp${i}" data-sp="${i}" aria-label="Produkt ${i + 1}">${opcje(s.produkt)}</select><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}"><span class="szary">${esc(S.produkty[s.produkt]?.jednostka ?? '')}</span><button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
+      <button type="button" id="e-dodaj" data-dodaj-skladnik>Dodaj składnik</button></fieldset>
+      <label class="pole"><span>Przygotowanie</span><textarea id="e-opis" rows="6">${esc(szkic.opis)}</textarea></label>
+      <p class="blad pole" id="bledy" role="alert"></p>
+      <div class="rzad pole"><button class="glowny">Zapisz przepis</button><button type="button" data-anuluj>Anuluj</button></div></form>`];
+  },
+};
+
+function rysuj(fokus) {
+  const aktywny = fokus ?? document.activeElement?.id;
+  const [g, s] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
+  $('gora').innerHTML = g;
+  $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + s;
+  $('zakladki').hidden = !!szkic;
+  for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if ($('szukaj')) szukaj($('szukaj'));
+  if (aktywny) $(aktywny)?.focus({ preventScroll: true });
+}
+const zmien = fokus => { zapisz(); rysuj(fokus); };
+function naGore() { scrollTo(0, 0); $('gora').querySelector('h1').focus({ preventScroll: true }); }
+function szukaj(pole) {
+  const f = pole.value.trim().toLowerCase(), wiersze = [...pole.parentElement.querySelectorAll('[data-nazwa]')];
+  for (const w of wiersze) w.hidden = !w.dataset.nazwa.includes(f);
+  const brak = pole.parentElement.querySelector('#brak');
+  if (brak) brak.hidden = wiersze.some(w => !w.hidden);
+}
+
+// ---- Okna ----
+let poPotwierdzeniu = null;
+function okno(html, przyciski = '<button data-zamknij>Zamknij</button>') {
+  $('okno').innerHTML = html + `<div class="rzad">${przyciski}</div>`;
+  if (!$('okno').open) $('okno').showModal();
+  $('okno').scrollTop = 0;
+}
+function potwierdz(pytanie, przycisk, akcja) {
+  poPotwierdzeniu = akcja;
+  okno(`<h2>${esc(pytanie)}</h2>`, `<button class="glowny" data-tak>${esc(przycisk)}</button><button data-zamknij>Anuluj</button>`);
+}
+function oknoPrzepisu(p, porcje = p.porcje) {
+  okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.POSILKI[m]).join(', ')}. Porcje: ${porcje}</p>
+    <ul>${p.skladniki.map(s => { const pr = S.produkty[s.produkt]; return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(L.zapisIlosci(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}`,
+    `<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button><button data-usun-przepis="${esc(p.id)}">Usuń</button>`);
+}
+function oknoWyboru(gdzie) {
+  const i = +gdzie[0], m = gdzie[1], t = tydzien(), p = L.znajdz(S, t.dni[i][m]?.przepis), lista = poNazwie(S.przepisy.filter(x => x.posilki.includes(m)));
+  okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
+    ${p ? `<div class="rzad"><button data-pokaz="${esc(p.id)}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
+    ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
+    `<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
+}
+function oknoProduktow() {
+  okno(`<h2>Produkty</h2>${poNazwie(Object.entries(S.produkty).map(([id, p]) => ({ id, ...p }))).map(p => `<button class="pozycja" data-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('')}`,
+    '<button class="glowny" data-produkt="">Dodaj produkt</button><button data-zamknij>Zamknij</button>');
+}
+let edytowany = { id: '', skladnik: null }; // produkt w oknie i wiersz przepisu, do którego trafi
+function oknoProduktu(id, skladnik = null) {
+  edytowany = { id, skladnik };
+  const p = S.produkty[id] ?? { nazwa: '', jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0;
+  const dzialy = L.DZIALY.includes(p.dzial) ? L.DZIALY : [...L.DZIALY, p.dzial], op = (l, w) => l.map(x => `<option ${x === w ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  okno(`<h2>${id ? 'Zmień produkt' : 'Nowy produkt'}</h2><form id="produkt" novalidate>
+    <label class="pole"><span>Nazwa</span><input id="p-nazwa" maxlength="60" autocomplete="off" value="${esc(p.nazwa)}"></label>
+    <label class="pole"><span>Jednostka</span><select id="p-jednostka" ${uzyty ? 'disabled' : ''}>${op(L.JEDNOSTKI, p.jednostka)}</select></label>
+    ${uzyty ? `<p class="szary">Jednostki nie można zmienić, bo produkt jest w przepisach (${uzyty}).</p>` : ''}
+    <label class="pole"><span>Dział sklepu</span><select id="p-dzial">${op(dzialy, p.dzial)}</select></label>
+    <div class="pole wybory"><label><input type="checkbox" id="p-dom" ${p.wDomu ? 'checked' : ''}>Zwykle jest w domu</label></div>
+    <p class="blad pole" id="p-blad" role="alert"></p></form>`,
+    `<button class="glowny" form="produkt">Zapisz produkt</button>${id && !uzyty ? '<button data-usun-produkt>Usuń</button>' : ''}<button data-zamknij>Anuluj</button>`);
+}
+
+// ---- Kopia zapasowa ----
+async function eksport() {
+  const nazwa = `menu-i-zakupy-${dzis()}.json`, plik = new File([JSON.stringify(S, null, 1)], nazwa, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [plik] })) {
+    try { await navigator.share({ files: [plik] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(plik); a.download = nazwa; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function wczytajKopie(plik) {
+  try {
+    const nowy = L.sprawdzStan(JSON.parse(await plik.text()));
+    potwierdz(`Zastąpić wszystko w telefonie danymi z kopii? Przepisów w kopii: ${nowy.przepisy.length}, teraz: ${S.przepisy.length}.`, 'Zastąp', () => { S = nowy; });
+  } catch (e) { okno(`<h2>Nie udało się wczytać kopii</h2><p>${esc(e instanceof SyntaxError ? 'To nie jest plik z kopią.' : e.message)}</p>`); }
+}
+
+// ---- Zdarzenia ----
+function edytuj(p) {
+  szkic = p ? { ...structuredClone(p), skladniki: p.skladniki.map(s => ({ produkt: s.produkt, ilosc: s.ilosc === null ? '' : String(s.ilosc).replace('.', ',') })) }
+    : { id: '', nazwa: '', posilki: widok.filtr ? [widok.filtr] : [], poziom: 1, porcje: L.PORCJE, opis: '', skladniki: [{ produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }] };
+  zmien(); naGore();
+}
+const KLIK = {
+  zakladka(v) { widok.zakladka = v; zmien(); naGore(); },
+  tydzien(v) { widok.tydzien = L.przesun(widok.tydzien, +v); zmien(); },
+  losujTydzien() { L.losujTydzien(S.przepisy, doZmiany()); zmien(); },
+  porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
+  praca(v) { const d = doZmiany().dni[v]; d.praca = !d.praca; zmien(); },
+  losuj(v) { L.losujPosilek(S.przepisy, doZmiany(), +v[0], v[1]); zmien(); },
+  wybierz: oknoWyboru,
+  ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
+  pokaz(v) { oknoPrzepisu(L.znajdz(S, v), tydzien().porcje); },
+  filtr(v) { widok.filtr = v; rysuj(); },
+  przepis(v) { oknoPrzepisu(L.znajdz(S, v)); },
+  nowy() { edytuj(null); },
+  zmienPrzepis(v) { $('okno').close(); edytuj(L.znajdz(S, v)); },
+  usunPrzepis(v) {
+    const n = L.ileRazyWPlanie(S, v);
+    potwierdz(`Usunąć przepis „${L.znajdz(S, v).nazwa}”?${n ? ` Zniknie też z planu (wpisów: ${n}).` : ''}`, 'Usuń przepis', () => L.usunPrzepisy(S, [v]));
+  },
+  usunPrzyklady() { potwierdz('Usunąć wszystkie przykładowe przepisy? Znikną też z planu.', 'Usuń przykładowe', () => L.usunPrzepisy(S, S.przepisy.filter(p => p.przyklad).map(p => p.id))); },
+  produkty: oknoProduktow,
+  produkt(v) { oknoProduktu(v); },
+  usunProdukt() { delete S.produkty[edytowany.id]; zmien(); oknoProduktow(); },
+  ePorcje(v) { szkic.porcje = Math.min(50, Math.max(1, szkic.porcje + +v)); zmien(); },
+  dodajSkladnik() { szkic.skladniki.push({ produkt: '', ilosc: '' }); zmien('sp' + (szkic.skladniki.length - 1)); },
+  usunSkladnik(v) { szkic.skladniki.splice(v, 1); zmien('e-dodaj'); },
+  anuluj() { potwierdz('Porzucić zmiany w przepisie?', 'Porzuć zmiany', () => { szkic = null; widok.zakladka = 'przepisy'; }); },
+  usunDopisane(v) { const t = doZmiany(); t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('dopisek'); },
+  usunZListy(v) { doZmiany().usuniete.push(v); zmien(); },
+  przywroc(v) { const t = doZmiany(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
+  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć dopisane produkty?', 'Wyczyść', () => { const t = doZmiany(); t.kupione = {}; t.dopisane = []; }); },
+  eksport, import() { $('plik').click(); },
+  tak() { const a = poPotwierdzeniu; poPotwierdzeniu = null; $('okno').close(); a?.(); zmien(); },
+  zamknij() { $('okno').close(); },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) for (const k in b.dataset) if (Object.hasOwn(KLIK, k)) return KLIK[k](b.dataset[k]);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if ('szukaj' in t.dataset) { if (t.id === 'szukaj') widok.fraza = t.value; return szukaj(t); }
+  if (!szkic || $('okno').open) return;
+  if (t.id === 'e-nazwa') szkic.nazwa = t.value;
+  else if (t.id === 'e-opis') szkic.opis = t.value;
+  else if (t.dataset.si) szkic.skladniki[t.dataset.si].ilosc = t.value;
+  else return;
+  zapisz();
+});
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.kupione) {
+    const w = doZmiany();
+    if (t.checked) w.kupione[d.kupione] = L.listaZakupow(S, w).find(p => p.id === d.kupione).ilosc ?? 0; else delete w.kupione[d.kupione];
+    zmien();
+  } else if (d.dopisane) { doZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); }
+  else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
+  else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
+  else if (d.sp) {
+    if (t.value === '+') { rysuj(); oknoProduktu('', +d.sp); }
+    else { szkic.skladniki[d.sp].produkt = t.value; zmien(); }
+  } else if (t.id === 'plik' && t.files[0]) { wczytajKopie(t.files[0]); t.value = ''; }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'dopisz') {
+    const nazwa = $('dopisek').value.trim();
+    if (nazwa) { doZmiany().dopisane.push({ id: Date.now().toString(36), nazwa, odhaczona: false }); zmien('dopisek'); }
+  } else if (e.target.id === 'formularz') {
+    const { bledy, przepis } = L.sprawdzPrzepis(szkic);
+    if (bledy.length) { $('bledy').textContent = bledy.join(' '); $('bledy').scrollIntoView({ block: 'center' }); return; }
+    const i = S.przepisy.findIndex(p => p.id === przepis.id);
+    if (i < 0) S.przepisy.push({ ...przepis, id: noweId(przepis.nazwa) }); else S.przepisy[i] = przepis;
+    szkic = null; widok.zakladka = 'przepisy'; zmien(); naGore();
+  } else if (e.target.id === 'produkt') {
+    const nazwa = $('p-nazwa').value.trim(), { id, skladnik } = edytowany;
+    const taki = Object.entries(S.produkty).some(([k, p]) => k !== id && p.nazwa.toLowerCase() === nazwa.toLowerCase());
+    if (!nazwa || taki) { $('p-blad').textContent = taki ? 'Taki produkt już jest na liście.' : 'Wpisz nazwę produktu.'; $('p-nazwa').focus(); return; }
+    const nowe = id || noweId(nazwa);
+    S.produkty[nowe] = { nazwa, jednostka: $('p-jednostka').value, dzial: $('p-dzial').value, wDomu: $('p-dom').checked };
+    if (skladnik !== null) { szkic.skladniki[skladnik].produkt = nowe; $('okno').close(); zmien('si' + skladnik); }
+    else { zmien(); oknoProduktow(); }
+  }
+});
+
+// ---- Start ----
+wczytaj();
+try { L.dolacz(S, L.sprawdzBaze(await (await fetch('dane/przepisy.json')).json())); }
+catch (e) { console.error(e); if (!S.przepisy.length) widok.komunikat = 'Nie udało się wczytać przepisów z pliku.'; }
+rysuj();
+navigator.storage?.persist?.().catch(() => { });
+if (!probna && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);

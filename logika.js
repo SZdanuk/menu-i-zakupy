@@ -1,0 +1,169 @@
+// Zasady działania aplikacji: bez interfejsu, zapisu i sieci. Testy: testy/logika.test.js
+
+export const POSILKI = { s: 'Śniadanie', o: 'Obiad', k: 'Kolacja' };
+export const POZIOMY = { 1: 'Szybkie', 2: 'Normalne', 3: 'Pracochłonne' };
+export const JEDNOSTKI = ['g', 'ml', 'szt.', 'kromki'];
+// Kolejność działów na liście zakupów
+export const DZIALY = ['Warzywa i owoce', 'Pieczywo', 'Mięso', 'Ryby', 'Nabiał', 'Suche', 'Przyprawy', 'Mrożonki', 'Napoje', 'Inne'];
+export const PORCJE = 3;
+export const WERSJA = 1;
+
+// ---- Daty: zawsze lokalne, zapis RRRR-MM-DD ----
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const naDate = s => { const [r, m, d] = s.split('-').map(Number); return new Date(r, m - 1, d); };
+export const dataIso = iso;
+export function przesun(data, dni) { const d = naDate(data); d.setDate(d.getDate() + dni); return iso(d); }
+export const poniedzialek = data => przesun(data, -((naDate(data).getDay() + 6) % 7));
+
+// ---- Stan ----
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [] });
+export const nowyTydzien = () => ({
+  porcje: PORCJE,
+  dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, s: null, o: null, k: null })),
+  kupione: {},
+  dopisane: [],
+  usuniete: [], // produkty z przepisów, których w tym tygodniu nie kupujemy
+});
+export const znajdz = (stan, id) => stan.przepisy.find(p => p.id === id);
+
+// Dokłada przepisy z pliku. To, co już raz dodano, nie wraca po usunięciu ani nie nadpisuje zmian z telefonu.
+export function dolacz(stan, plik) {
+  const znane = new Set(stan.znane);
+  const nowe = plik.przepisy.filter(p => !znane.has(p.id) && !znajdz(stan, p.id));
+  const potrzebne = new Set(nowe.flatMap(p => p.skladniki.map(s => s.produkt)));
+  for (const [id, p] of Object.entries(plik.produkty))
+    if (!Object.hasOwn(stan.produkty, id) && (potrzebne.has(id) || !znane.has('p:' + id))) stan.produkty[id] = { ...p };
+  stan.przepisy.push(...structuredClone(nowe));
+  for (const p of plik.przepisy) znane.add(p.id);
+  for (const id of Object.keys(plik.produkty)) znane.add('p:' + id);
+  stan.znane = [...znane];
+  return nowe.length;
+}
+
+export function usunPrzepisy(stan, ids) {
+  const usun = new Set(ids);
+  stan.przepisy = stan.przepisy.filter(p => !usun.has(p.id));
+  for (const t of Object.values(stan.tygodnie))
+    for (const d of t.dni) for (const m in POSILKI) if (d[m] && usun.has(d[m].przepis)) d[m] = null;
+}
+export const ileRazyWPlanie = (stan, id) =>
+  Object.values(stan.tygodnie).reduce((n, t) => n + t.dni.reduce((k, d) => k + Object.keys(POSILKI).filter(m => d[m]?.przepis === id).length, 0), 0);
+export const gdzieUzyty = (stan, produkt) => stan.przepisy.filter(p => p.skladniki.some(s => s.produkt === produkt));
+
+// ---- Losowanie ----
+export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
+  const dzien = tydzien.dni[nr], teraz = dzien[m]?.przepis;
+  let pula = przepisy.filter(p => p.posilki.includes(m) && (!dzien.praca || p.poziom === 1));
+  if (pula.length > 1) pula = pula.filter(p => p.id !== teraz);
+  const wDniu = id => Object.keys(POSILKI).some(x => x !== m && dzien[x]?.przepis === id);
+  const bezPowtorki = pula.filter(p => !wDniu(p.id));
+  if (bezPowtorki.length) pula = bezPowtorki;
+  const uzycia = id => tydzien.dni.reduce((n, d, i) => n + Object.keys(POSILKI).filter(x => !(i === nr && x === m) && d[x]?.przepis === id).length, 0);
+  const min = Math.min(...pula.map(p => uzycia(p.id)));
+  pula = pula.filter(p => uzycia(p.id) === min);
+  const wybor = pula[Math.floor(los() * pula.length)];
+  dzien[m] = wybor ? { przepis: wybor.id, reczny: false } : null;
+}
+export function losujTydzien(przepisy, tydzien, los = Math.random) {
+  for (const d of tydzien.dni) for (const m in POSILKI) if (!d[m]?.reczny) d[m] = null;
+  tydzien.dni.forEach((d, i) => { for (const m in POSILKI) if (!d[m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los); });
+}
+
+// ---- Lista zakupów ----
+const wGore = (v, j) => (j === 'g' || j === 'ml') ? Math.ceil(v / 10 - 1e-9) * 10 : Math.ceil(v - 1e-9);
+
+// Zwraca [{id, nazwa, jednostka, dzial, wDomu, ilosc}]. ilosc = null: "do smaku", bez liczby.
+export function listaZakupow(stan, tydzien) {
+  const suma = new Map();
+  for (const d of tydzien.dni) for (const m in POSILKI) {
+    const p = d[m]?.przepis && znajdz(stan, d[m].przepis);
+    if (p) for (const s of p.skladniki) {
+      const porcja = s.ilosc === null ? null : s.ilosc / p.porcje * tydzien.porcje;
+      const dotad = suma.get(s.produkt) ?? null;
+      suma.set(s.produkt, porcja === null ? dotad : (dotad ?? 0) + porcja);
+    }
+  }
+  return [...suma].map(([id, v]) => {
+    const p = stan.produkty[id];
+    return { id, ...p, ilosc: v === null ? null : wGore(v, p.jednostka) };
+  }).sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+export function pogrupuj(lista) {
+  const nr = d => { const i = DZIALY.indexOf(d); return i < 0 ? DZIALY.length : i; };
+  const dzialy = [...new Set(lista.filter(p => !p.wDomu).map(p => p.dzial))].sort((a, b) => nr(a) - nr(b) || a.localeCompare(b, 'pl'));
+  const grupy = dzialy.map(d => ({ nazwa: d, pozycje: lista.filter(p => !p.wDomu && p.dzial === d) }));
+  const dom = lista.filter(p => p.wDomu);
+  if (dom.length) grupy.push({ nazwa: 'Sprawdź, czy jest w domu', pozycje: dom });
+  return grupy;
+}
+// Pozycja jest kupiona, dopóki potrzebna ilość nie przekroczy tej, przy której ją odhaczono.
+export const czyKupione = (tydzien, p) => Object.hasOwn(tydzien.kupione, p.id) && tydzien.kupione[p.id] >= (p.ilosc ?? 0);
+
+export const naLiscie = (tydzien, lista) => lista.filter(p => !tydzien.usuniete.includes(p.id));
+
+// ---- Liczby ----
+const liczba = v => v.toLocaleString('pl', { maximumFractionDigits: 2, useGrouping: false });
+export function zapisIlosci(v, j) {
+  if (v === null) return '';
+  if ((j === 'g' || j === 'ml') && v >= 1000) return `${liczba(v / 1000)} ${j === 'g' ? 'kg' : 'l'}`;
+  return `${liczba(v)} ${j}`;
+}
+// "1,5" -> 1.5; puste -> null (do smaku); coś innego -> NaN
+export function czytajIlosc(tekst) {
+  const t = String(tekst ?? '').trim().replace(',', '.');
+  if (!t) return null;
+  const v = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  return v > 0 ? v : NaN;
+}
+
+// ---- Przepis z formularza ----
+export function sprawdzPrzepis(szkic) {
+  const bledy = [];
+  const skladniki = szkic.skladniki.filter(s => s.produkt || String(s.ilosc).trim());
+  if (!szkic.nazwa.trim()) bledy.push('Wpisz nazwę przepisu.');
+  if (!szkic.posilki.length) bledy.push('Zaznacz co najmniej jeden posiłek.');
+  if (!skladniki.length) bledy.push('Dodaj co najmniej jeden składnik.');
+  if (skladniki.some(s => !s.produkt)) bledy.push('Przy jednej z ilości nie wybrano produktu.');
+  if (skladniki.some(s => Number.isNaN(czytajIlosc(s.ilosc)))) bledy.push('Ilość musi być liczbą większą od zera, np. 250 albo 0,5. Puste pole oznacza „do smaku”.');
+  if (bledy.length) return { bledy };
+  return { bledy, przepis: {
+    id: szkic.id, nazwa: szkic.nazwa.trim(), posilki: Object.keys(POSILKI).filter(m => szkic.posilki.includes(m)),
+    poziom: szkic.poziom, porcje: szkic.porcje, opis: szkic.opis.trim(),
+    skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: czytajIlosc(s.ilosc) })),
+  } };
+}
+
+// ---- Kontrola danych z pliku lub pamięci telefonu. Rzuca błąd, gdy coś się nie zgadza. ----
+export function sprawdzBaze(b) {
+  const ok = (w, co) => { if (!w) throw new Error(co); };
+  const tekst = v => typeof v === 'string' && v.trim() !== '';
+  const calk = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  ok(b && typeof b.produkty === 'object' && b.produkty && Array.isArray(b.przepisy), 'To nie jest plik z bazą przepisów.');
+  for (const [id, p] of Object.entries(b.produkty))
+    ok(tekst(p?.nazwa) && JEDNOSTKI.includes(p.jednostka) && tekst(p.dzial) && typeof p.wDomu === 'boolean', `Błędny produkt: ${id}`);
+  const ids = new Set();
+  for (const p of b.przepisy) {
+    ok(tekst(p?.id) && tekst(p.nazwa) && !ids.has(p.id), `Błędny lub powtórzony przepis: ${p?.nazwa ?? p?.id}`);
+    ids.add(p.id);
+    ok(Array.isArray(p.posilki) && p.posilki.length && p.posilki.every(m => Object.hasOwn(POSILKI, m)), `Błędne posiłki: ${p.nazwa}`);
+    ok(calk(p.poziom, 1, 3) && calk(p.porcje, 1, 50) && typeof p.opis === 'string', `Błędny poziom, porcje lub opis: ${p.nazwa}`);
+    ok(Array.isArray(p.skladniki) && p.skladniki.length, `Brak składników: ${p.nazwa}`);
+    for (const s of p.skladniki)
+      ok(Object.hasOwn(b.produkty, s?.produkt) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);
+  }
+  return b;
+}
+export function sprawdzStan(s) {
+  sprawdzBaze(s);
+  const ok = w => { if (!w) throw new Error('Plan tygodnia w danych jest uszkodzony.'); };
+  if (s.wersja !== WERSJA) throw new Error('Dane pochodzą z innej wersji aplikacji.');
+  ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');
+  for (const [data, t] of Object.entries(s.tygodnie)) {
+    ok(/^\d{4}-\d\d-\d\d$/.test(data) && Number.isInteger(t?.porcje) && t.porcje > 0 && Array.isArray(t.dni) && t.dni.length === 7);
+    ok(t.kupione && typeof t.kupione === 'object' && Array.isArray(t.dopisane) && t.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string'));
+    t.usuniete ??= []; // dane sprzed wprowadzenia usuwania
+    ok(Array.isArray(t.usuniete) && t.usuniete.every(id => typeof id === 'string'));
+    for (const d of t.dni) for (const m in POSILKI) ok(d && (d[m] === null || (d[m] && (d[m].przepis === null || typeof d[m].przepis === 'string'))));
+  }
+  return s;
+}

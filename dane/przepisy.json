@@ -1,0 +1,42 @@
+{
+  "produkty": {
+    "jajka": {"nazwa":"Jajka","jednostka":"szt.","dzial":"Nabiał","wDomu":false},
+    "mleko": {"nazwa":"Mleko","jednostka":"ml","dzial":"Nabiał","wDomu":false},
+    "twarog": {"nazwa":"Twaróg","jednostka":"g","dzial":"Nabiał","wDomu":false},
+    "ser": {"nazwa":"Ser żółty","jednostka":"g","dzial":"Nabiał","wDomu":false},
+    "smietana": {"nazwa":"Śmietana 18%","jednostka":"g","dzial":"Nabiał","wDomu":false},
+    "maslo": {"nazwa":"Masło","jednostka":"g","dzial":"Nabiał","wDomu":true},
+    "chleb": {"nazwa":"Chleb","jednostka":"kromki","dzial":"Pieczywo","wDomu":false},
+    "tortilla": {"nazwa":"Tortilla","jednostka":"szt.","dzial":"Pieczywo","wDomu":false},
+    "platki": {"nazwa":"Płatki owsiane","jednostka":"g","dzial":"Suche","wDomu":false},
+    "makaron": {"nazwa":"Makaron","jednostka":"g","dzial":"Suche","wDomu":false},
+    "ryz": {"nazwa":"Ryż","jednostka":"g","dzial":"Suche","wDomu":false},
+    "maka": {"nazwa":"Mąka","jednostka":"g","dzial":"Suche","wDomu":true},
+    "passata": {"nazwa":"Passata pomidorowa","jednostka":"g","dzial":"Suche","wDomu":false},
+    "kurczak": {"nazwa":"Filet z kurczaka","jednostka":"g","dzial":"Mięso","wDomu":false},
+    "mielone": {"nazwa":"Mięso mielone","jednostka":"g","dzial":"Mięso","wDomu":false},
+    "schab": {"nazwa":"Schab","jednostka":"g","dzial":"Mięso","wDomu":false},
+    "cebula": {"nazwa":"Cebula","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "pomidor": {"nazwa":"Pomidory","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "ogorek": {"nazwa":"Ogórki","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "ziemniaki": {"nazwa":"Ziemniaki","jednostka":"g","dzial":"Warzywa i owoce","wDomu":false},
+    "papryka": {"nazwa":"Papryka","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "salata": {"nazwa":"Sałata","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "banan": {"nazwa":"Banany","jednostka":"szt.","dzial":"Warzywa i owoce","wDomu":false},
+    "olej": {"nazwa":"Olej","jednostka":"ml","dzial":"Suche","wDomu":true}
+  },
+  "przepisy": [
+    {"id":"jajecznica","nazwa":"Jajecznica z pomidorem","posilki":["s","k"],"poziom":1,"porcje":2,"skladniki":[{"produkt":"jajka","ilosc":5},{"produkt":"pomidor","ilosc":1},{"produkt":"maslo","ilosc":15},{"produkt":"chleb","ilosc":4}],"opis":"","przyklad":true},
+    {"id":"owsianka","nazwa":"Owsianka z bananem","posilki":["s"],"poziom":1,"porcje":2,"skladniki":[{"produkt":"platki","ilosc":100},{"produkt":"mleko","ilosc":400},{"produkt":"banan","ilosc":2}],"opis":"","przyklad":true},
+    {"id":"kanapki","nazwa":"Kanapki z serem i ogórkiem","posilki":["s","k"],"poziom":1,"porcje":2,"skladniki":[{"produkt":"chleb","ilosc":6},{"produkt":"ser","ilosc":100},{"produkt":"ogorek","ilosc":1},{"produkt":"maslo","ilosc":20}],"opis":"","przyklad":true},
+    {"id":"nalesniki","nazwa":"Naleśniki z twarogiem","posilki":["s","k"],"poziom":2,"porcje":4,"skladniki":[{"produkt":"maka","ilosc":250},{"produkt":"mleko","ilosc":500},{"produkt":"jajka","ilosc":2},{"produkt":"twarog","ilosc":400},{"produkt":"olej","ilosc":30}],"opis":"","przyklad":true},
+    {"id":"twarozek","nazwa":"Twarożek z warzywami","posilki":["s","k"],"poziom":1,"porcje":2,"skladniki":[{"produkt":"twarog","ilosc":250},{"produkt":"smietana","ilosc":50},{"produkt":"ogorek","ilosc":1},{"produkt":"chleb","ilosc":4}],"opis":"","przyklad":true},
+    {"id":"makaron","nazwa":"Makaron z sosem pomidorowym","posilki":["o"],"poziom":1,"porcje":4,"skladniki":[{"produkt":"makaron","ilosc":400},{"produkt":"passata","ilosc":500},{"produkt":"cebula","ilosc":1},{"produkt":"ser","ilosc":80}],"opis":"","przyklad":true},
+    {"id":"kurczakryz","nazwa":"Kurczak z ryżem i papryką","posilki":["o"],"poziom":1,"porcje":4,"skladniki":[{"produkt":"kurczak","ilosc":600},{"produkt":"ryz","ilosc":300},{"produkt":"papryka","ilosc":2},{"produkt":"cebula","ilosc":1},{"produkt":"olej","ilosc":30}],"opis":"","przyklad":true},
+    {"id":"omlet","nazwa":"Omlet z papryką i serem","posilki":["s","o","k"],"poziom":1,"porcje":2,"skladniki":[{"produkt":"jajka","ilosc":6},{"produkt":"papryka","ilosc":1},{"produkt":"ser","ilosc":60},{"produkt":"olej","ilosc":15}],"opis":"","przyklad":true},
+    {"id":"spaghetti","nazwa":"Spaghetti bolognese","posilki":["o"],"poziom":2,"porcje":4,"skladniki":[{"produkt":"makaron","ilosc":400},{"produkt":"mielone","ilosc":500},{"produkt":"passata","ilosc":500},{"produkt":"cebula","ilosc":2}],"opis":"","przyklad":true},
+    {"id":"schabowy","nazwa":"Schabowy z ziemniakami","posilki":["o"],"poziom":3,"porcje":4,"skladniki":[{"produkt":"schab","ilosc":600},{"produkt":"ziemniaki","ilosc":1000},{"produkt":"jajka","ilosc":2},{"produkt":"maka","ilosc":60},{"produkt":"olej","ilosc":100}],"opis":"","przyklad":true},
+    {"id":"placki","nazwa":"Placki ziemniaczane","posilki":["o"],"poziom":3,"porcje":4,"skladniki":[{"produkt":"ziemniaki","ilosc":1200},{"produkt":"cebula","ilosc":1},{"produkt":"jajka","ilosc":2},{"produkt":"maka","ilosc":60},{"produkt":"smietana","ilosc":200},{"produkt":"olej","ilosc":80}],"opis":"","przyklad":true},
+    {"id":"tortilla","nazwa":"Tortilla z kurczakiem","posilki":["o","k"],"poziom":2,"porcje":4,"skladniki":[{"produkt":"tortilla","ilosc":4},{"produkt":"kurczak","ilosc":400},{"produkt":"salata","ilosc":1},{"produkt":"pomidor","ilosc":2},{"produkt":"smietana","ilosc":100}],"opis":"","przyklad":true}
+  ]
+}

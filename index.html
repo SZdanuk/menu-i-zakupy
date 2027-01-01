@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Menu i zakupy</title>
+<meta name="claude:search" content="Aplikacja na telefon do planowania posiłków. Użytkownik dodaje i edytuje przepisy, układa tydzień śniadań, obiadów i kolacji ręcznie lub losowo, a aplikacja sumuje składniki w listę zakupów według działów sklepu. Biało-pomidorowy wygląd, trzy zakładki na dole. Planer posiłków, jadłospis, lista zakupów.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c92a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Menu">
+<link rel="apple-touch-icon" href="ikony/180.png">
+<link rel="icon" href="ikony/192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<header><div id="gora"><h1>Menu na tydzień</h1></div></header>
+<main id="srodek"></main>
+<nav id="zakladki" aria-label="Zakładki">
+  <button data-zakladka="tydzien">Tydzień</button>
+  <button data-zakladka="przepisy">Przepisy</button>
+  <button data-zakladka="zakupy">Zakupy</button>
+</nav>
+<dialog id="okno"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

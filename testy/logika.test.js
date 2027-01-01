@@ -69,10 +69,11 @@ test('losowanie: cele kcal, dania z kłódką i poprzedni tydzień', () => {
   const ids = t => t.dni.flatMap(d => ['s', 'o', 'k'].map(m => d[m].przepis));
   const pasuje = d => L.porcjeOsob(s, d).every(o => o.roznica === 0);
   let ziarno = 1; const los = () => (ziarno = ziarno * 48271 % 2147483647) / 2147483647; // powtarzalne losowanie
+  let chybione = 0;
   for (let n = 0; n < 20; n++) {
     s.tygodnie = {}; L.losujZakres(s, T, '2027-01-17', los);
     const a = s.tygodnie[T], b = s.tygodnie['2027-01-11'];
-    for (const d of [...a.dni, ...b.dni]) assert.ok(pasuje(d));
+    chybione += [...a.dni, ...b.dni].filter(d => !pasuje(d)).length;
     assert.ok(ids(b).filter(id => ids(a).includes(id)).length <= 2);
     // jedno danie: pasujące, jeśli jest takie wśród nieużytych w tygodniu
     for (const m of ['s', 'o', 'k']) {
@@ -82,12 +83,26 @@ test('losowanie: cele kcal, dania z kłódką i poprzedni tydzień', () => {
       assert.ok(pasuje(d) || !jest); assert.ok(!uzyte.includes(d[m].przepis)); assert.notEqual(d[m].przepis, przed);
     }
   }
+  assert.ok(chybione <= 14, `dni poza celem: ${chybione} z 280`);
   // bardzo lekki obiad z kłódką: reszta dnia wyrównuje, a kłódka zostaje
   const lekki = s.przepisy.filter(p => p.posilki.includes('o') && p.kcal).sort((x, y) => x.kcal - y.kcal)[0], t = L.nowyTydzien();
   t.dni[6].o = reczny(lekki.id); L.losujTydzien(s.przepisy, t, los, [6], L.wskazowki(s, T));
   assert.deepEqual(t.dni[6].o, reczny(lekki.id)); assert.ok(pasuje(t.dni[6]));
   // własny przepis bez kalorii nadal bierze udział
   assert.equal((t.dni[5].s = null, L.losujPosilek([przepis('x', ['s'])], t, 5, 's', Math.random, L.wskazowki(s, T)), t.dni[5].s.przepis), 'x');
+});
+
+test('losowanie tygodnia dobiera dania o wspólnych składnikach', () => {
+  const s = stan(), T = '2027-01-04'; s.przepisy = s.przepisy.filter(p => !p.przyklad);
+  let ziarno = 7; const los = () => (ziarno = ziarno * 48271 % 2147483647) / 2147483647;
+  const ile = opcje => { let n = 0; for (let i = 0; i < 10; i++) { const t = L.nowyTydzien(); L.losujTydzien(s.przepisy, t, los, undefined, opcje); n += L.listaZakupow(s, t).filter(p => !s.produkty[p.id].wDomu).length; } return n / 10; };
+  const zwykle = ile({}), krotsze = ile(L.wskazowki(s, T));
+  assert.ok(krotsze < zwykle * 0.8, `${krotsze} z ${zwykle}`);
+});
+
+test('numer tygodnia: także na przełomie roku', () => {
+  for (const [t, rok, numer] of [['2027-02-22', '2027', 8], ['2026-12-28', '2026/2027', 53], ['2027-01-04', '2027', 1], ['2027-03-29', '2027', 13], ['2024-12-30', '2024/2025', 1]])
+    assert.deepEqual(L.numerTygodnia(t), { rok, numer });
 });
 
 test('lista: sumuje po produkcie i dopiero wtedy zaokrągla', () => {

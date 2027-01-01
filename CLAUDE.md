@@ -74,7 +74,7 @@ Losowanie jednego posiłku:
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 4. Omijaj dania z poprzedniego tygodnia, a z pozostałych wybierz takie, żeby dzień pasował do celów kcal (gdy żadne nie pasuje, jedno z pięciu najbliższych).
 
-Losowanie tygodnia i zakresu dobiera naraz wszystkie wolne posiłki dnia (`losujDzien` w `logika.js`, 80 prób, najniższy koszt: kcal poza celem, 300 za powtórkę w tygodniu, 100 za danie z poprzedniego tygodnia). „Pasuje” znaczy: porcje 0,7-1,5 wystarczają, żeby każda osoba z celem trafiła w swój cel. Bez celów działa samo unikanie powtórek. Cele i poprzedni tydzień podaje `wskazowki(stan, tydzień)`. Symulacja z 1 stycznia 2027 (bez kłódek): przy celach 2000 i 1600 poza celem jest 0% dni (wcześniej 58%), przy 2600 i 1500 40%, ale średnio tylko o 22 kcal na dzień (wcześniej 99% i 715 kcal).
+Losowanie tygodnia i zakresu dobiera naraz wszystkie wolne posiłki dnia (`losujDzien` w `logika.js`, 80 prób, najniższy koszt: kcal poza celem, 300 za powtórkę w tygodniu, 100 za danie z poprzedniego tygodnia, 10 za danie sprzed dwóch tygodni, 3 za każdy nowy produkt do kupienia, czyli bez produktów „zwykle w domu”). Losowanie jednego dania nie patrzy na wspólne produkty. „Pasuje” znaczy: porcje 0,7-1,5 wystarczają, żeby każda osoba z celem trafiła w swój cel. Bez celów działa samo unikanie powtórek. Cele i poprzedni tydzień podaje `wskazowki(stan, tydzień)`. Symulacja z 1 stycznia 2027 (bez kłódek), cele 2000 i 1600: poza celem 1% dni (przed zmianami 58%), ok. 59 produktów do kupienia na tydzień (wcześniej 84); cele 2400 i 1600: 5% dni i ok. 75 produktów. Wyższy koszt produktu albo brak kosztu za dania sprzed dwóch tygodni skraca listę do ok. 54, ale te same dania wracają wtedy co drugi tydzień.
 
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
 Chronione danie (`reczny: true` w planie) ma w Tygodniu kłódkę. Włącza ją wybór ręczny, a przełącza „Nie zmieniaj przy losowaniu” w oknie dania, także dla dań z losowania (decyzja użytkownika).
@@ -117,6 +117,7 @@ Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szuka
 
 Zasady ergonomii (wprowadzone po analizie z 1 stycznia 2027 na prośbę użytkownika; wersja sprzed nich to commit `1d9077a`, gdyby chciał je cofnąć). Pilnuje ich `testy/przegladarka/ergonomia.cjs`:
 - Po losowaniu, kasowaniu, archiwizowaniu i usuwaniu pasek na dole ma przez 7 s „Cofnij”. Takie działanie opakuj w `zCofaniem(tekst, zrob)`; cofa tylko zmienione tygodnie i listy, a następna zmiana kasuje tę możliwość.
+- Nad datami tygodnia jest rok i numer tygodnia (`numerTygodnia`, ISO; na przełomie roku oba lata).
 - W bieżącym tygodniu dzisiejszy dzień jest pierwszy, a minione są zwinięte na dole.
 - Opcje listy (`opcjeListy`) są pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście.
 - Przyciski mają co najmniej 44 × 44, a litery co najmniej 14. Rozmiary liter w `styl.css` zapisuj jako `calc(Npx*var(--t))`, inaczej nie powiększą się z ustawieniem.
@@ -168,9 +169,9 @@ Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artef
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 
-Numery z rozmowy z 1 stycznia 2027; punkty 1-4, 6 i 7 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.
+Numery z rozmowy z 1 stycznia 2027; punkty 1-7 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.
 
-5. Krótsza lista zakupów: losowanie dobiera dania o wspólnych składnikach (ok. 79 produktów na tydzień, mogłoby być ok. 58, a ze śniadaniami i obiadami na dwa dni ok. 47).
+5. Krótsza lista zakupów dzięki wspólnym składnikom: zrobione (bez obiadów na dwa dni i powtarzania śniadań).
 6. Losowanie pilnuje kalorii: zrobione.
 7. Mniej powtórek z poprzedniego tygodnia: zrobione.
 8. Przekąska lub deser jako czwarty posiłek.

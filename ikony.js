@@ -17,7 +17,7 @@ const PRZYPRAWY = [['chili|papryka', '🌶️'], ['czosnek', '🧄'], ['cukier',
 const REGULY = [
   // nazwy złożone
   ['proszek do piecz', '🧁'],
-  ['papier|ręcznik|chustecz', '🧻'], ['mydł|płyn|proszek|tabletk|kapsułki|zmywak|gąbk', '🧼'], ['szampon|żel ', '🧴'], ['pasta do zęb|szczotecz', '🪥'], ['karma|żwirek', '🐾'], ['kwiat', '💐'],
+  ['papier|ręcznik|chustecz|serwet', '🧻'], ['mydł|płyn|proszek|tabletk|kapsułki|zmywak|gąbk', '🧼'], ['szampon|żel ', '🧴'], ['pasta do zęb|szczotecz', '🪥'], ['karma|żwirek', '🐾'], ['kwiat', '💐'],
   ['masło orzech|masło migdał|krem pistac|orzech|migdał|pistacj|bakalie|nerkow', '🥜'], ['olej kokos|wiórki kokos|mleczko kokos|kokos', '🥥'],
   ['krewetk|owoców morza', '🦐'], ['łosoś|pstrąg|dorsz|tuńczyk|anchois|śledź|ryba |ryby ', '🐟'], ['kiełki|trawa', '🌿'], ['serek śmiet|kremowy twar', '🧀'], ['olej sez', '🌻'], ['ocet', '🥣'],
   ['śmietan', '🥛'], ['kremówk|tort |sernik|ciastko', '🍰'],

@@ -1,7 +1,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');const D=(process.env.ROBOCZY||'/tmp')+'/';
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,defaultBrowserType:undefined});
-const p=await c.newPage();p.setDefaultTimeout(5000);const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
-const U='http://localhost:8123/';await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStorage.getItem('menu-i-zakupy-'+k)??localStorage.setItem('menu-i-zakupy-'+k,'od_razu')});await p.goto(U);await p.waitForSelector('.dzien');
+const p=await c.newPage();p.setDefaultTimeout(5000);await c.clock.install({time:new Date('2027-01-04T10:00:00')});const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
+const U='http://localhost:8126/';await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStorage.getItem('menu-i-zakupy-'+k)??localStorage.setItem('menu-i-zakupy-'+k,'od_razu')});await p.goto(U);await p.waitForSelector('.dzien');
 const szer=async n=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(w<=0,n+' za szeroko '+w)};
 // ręczny wybór
 await p.click('#w0o');await p.screenshot({path:D+'1.png'});await p.click('[data-ustaw="0oschabowy"]');assert.match(await p.textContent('#w0o'),/Schabowy.*ręcznie/s);
@@ -14,7 +14,7 @@ await p.selectOption('#sp0','+');await p.fill('#p-nazwa','Koperek');await p.sele
 assert.match(await p.$eval('#sp0',s=>s.selectedOptions[0].text),/Koperek/);await p.fill('#si0','1,5');
 await p.selectOption('#sp1','ziemniaki');await p.fill('#si1','500');await p.fill('#e-opis','Ugotuj.\nPodaj.');await szer('edycja');
 await p.reload();await p.waitForSelector('#formularz');assert.equal(await p.inputValue('#si0'),'1,5');await p.screenshot({path:D+'5.png',fullPage:true});
-await p.click('#formularz .glowny');await p.fill('#szukaj','koper');assert.equal(await p.locator('.pozycja:visible').count(),1);
+await p.click('#formularz .glowny');await p.fill('#szukaj','Koperkowa');assert.equal(await p.locator('.pozycja:visible').count(),1);
 await p.click('.pozycja:visible');assert.match(await p.textContent('#okno'),/Koperek: 1,5 szt/);await p.screenshot({path:D+'6.png'});
 await p.click('[data-zmien-przepis]');await p.click('#e-wiecej');await p.click('#formularz .glowny');await p.fill('#szukaj','');
 // usuń przykładowe -> zostaje 1

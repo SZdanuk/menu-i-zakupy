@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');const D=(process.env.ROBOCZY||'/tmp')+'/';
-(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1}),p=await c.newPage();p.setDefaultTimeout(5000);const err=[];p.on('pageerror',e=>err.push(e.message));
+(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1}),p=await c.newPage();await c.clock.install({time:new Date('2027-01-04T10:00:00')});p.setDefaultTimeout(5000);const err=[];p.on('pageerror',e=>err.push(e.message));
 await p.goto('http://localhost:8123/');await p.click('#ustawienia');
 for(const [n,k] of [['Ala','1800'],['Olek','2600']]){await p.click('#srodek [data-osoba=""]');await p.fill('#o-nazwa',n);await p.fill('#o-kcal','5');await p.click('[form=osoba]');assert.match(await p.textContent('#o-blad'),/500/);await p.fill('#o-kcal',k);await p.click('[form=osoba]')}
 await p.screenshot({path:D+'k1.png'});await p.click('[data-zakladka=tydzien]');

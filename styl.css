@@ -51,6 +51,14 @@ main h2{margin:22px 0 4px}
 [data-tryb].trzymany::after{transform:scaleX(1);transition:transform 1s linear}
 #dymek{position:fixed;pointer-events:none;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:var(--tekst);color:var(--tlo);font-weight:600;text-align:center}
 #dymek:empty{display:none}
+#nowa{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:520px;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--tekst);color:var(--tlo);font-weight:600}
+#nowa span{flex:1}
+#nowa .kw{border:0;background:transparent;font-size:24px;line-height:1}
+.szczegoly{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--jasny);font-size:14px}
+.szczegoly div+div{margin-top:4px}
+.szczegoly dt{display:inline;font-weight:700}
+.szczegoly dt::after{content:': '}
+.szczegoly dd{display:inline;margin:0}
 #obecnosc{display:block;width:100%;margin-top:12px;font-size:14px;font-weight:400;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #obecnosc.teraz{font-weight:700;border-color:#fff}
 .posilek .kto:not(:empty){font-weight:600}

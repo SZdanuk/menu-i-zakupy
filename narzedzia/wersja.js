@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { wczytaj, zapisz, naTekst, zapamietaj, zGita } from './baza.js';
 
 const baza = new URL('../', import.meta.url);
 export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'kolory.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js', 'aktualizacja.js',
@@ -16,6 +17,9 @@ export function odcisk() {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sw = new URL('sw.js', baza), czas = new URL('aktualizacja.js', baza);
+  // poprawki w przepisach: zostaw odciski dawnych wartości, żeby telefony mogły się odświeżyć
+  const b = wczytaj(), przed = naTekst(b), stara = zGita();
+  if (stara && naTekst(zapamietaj(b, stara)) !== przed) zapisz(b);
   // nowy czas tylko wtedy, gdy coś się zmieniło
   if (!fs.readFileSync(sw, 'utf8').includes(`const WERSJA = '${odcisk()}';`))
     fs.writeFileSync(czas, fs.readFileSync(czas, 'utf8').replace(/AKTUALIZACJA = .*;/, `AKTUALIZACJA = '${new Date().toISOString().slice(0, 16)}:00Z';`));

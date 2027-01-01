@@ -2,7 +2,7 @@ const {chromium,devices}=require('playwright'),assert=require('assert');
 (async()=>{for(const u of ['a','b','c']){const r=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-menu/accounts',{method:'POST',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({localId:'uid-'+u,email:u+'@test.pl',password:'haslo123'})});assert(r.ok,await r.text())}
 const b=await chromium.launch(),err=[];
 const tel=async n=>{const c=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const konfiguracja={apiKey:'x',projectId:'demo-menu',emulator:true};"}));
-const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(n+e.message));await p.goto('http://localhost:8124/');await p.waitForSelector('.dzien');return p};
+const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(n+e.message));await p.goto('http://localhost:8124/');await p.waitForSelector('.dzien');await p.click('#dalej');return p};
 const tab=(p,z)=>p.click(`[data-zakladka=${z}]`);
 const login=async(p,u,h='haslo123')=>{await p.click('#ustawienia');await p.click('[data-logowanie]');await p.fill('#g-email',u+'@test.pl');await p.fill('#g-haslo',h);await p.click('#g-zaloguj')};
 const stan=(p,t)=>p.waitForFunction(t=>document.getElementById('chmura')?.textContent.includes(t),t);

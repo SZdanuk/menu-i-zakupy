@@ -7,6 +7,12 @@ export const POZIOMY = { 1: 'Szybkie', 2: 'Normalne', 3: 'Pracochłonne' };
 export const JEDNOSTKI = ['g', 'ml', 'szt.', 'kromki'];
 // Kolejność działów na liście zakupów
 export const DZIALY = ['Warzywa i owoce', 'Pieczywo', 'Mięso', 'Ryby', 'Nabiał', 'Suche', 'Przyprawy', 'Mrożonki', 'Napoje', 'Inne'];
+// 14 alergenów, które w Unii trzeba podawać na etykietach
+export const ALERGENY = ['gluten', 'skorupiaki', 'jaja', 'ryby', 'orzeszki ziemne', 'soja', 'mleko', 'orzechy', 'seler', 'gorczyca', 'sezam', 'siarczyny', 'łubin', 'mięczaki'];
+// Skąd są kalorie i makroskładniki nowych przepisów
+export const WARTOSCI = { strona: 'ze strony z przepisem', przeliczone: 'przeliczone z wartości na 100 g podanych na stronie', wyliczone: 'wyliczone ze składników' };
+// Dodatkowe pola przepisu, których nie ma w formularzu; przy edycji zostają
+const DODATKOWE = ['krotkiOpis', 'kategoria', 'podkategoria', 'czas', 'makro', 'wartosci', 'temperatura', 'zamienniki'];
 export const PORCJE = 2;
 export const WERSJA = 1;
 
@@ -16,6 +22,10 @@ export const naDate = s => { const [r, m, d] = s.split('-').map(Number); return 
 export const dataIso = iso;
 export function przesun(data, dni) { const d = naDate(data); d.setDate(d.getDate() + dni); return iso(d); }
 export const poniedzialek = data => przesun(data, -((naDate(data).getDay() + 6) % 7));
+
+// Numery dni tygodnia, które jeszcze nie minęły (dziś też się liczy); dla minionego tygodnia pusta lista
+const DNI_TYGODNIA = [0, 1, 2, 3, 4, 5, 6];
+export const dniOd = (tydzien, dzis) => DNI_TYGODNIA.filter(i => przesun(tydzien, i) >= dzis);
 
 // ---- Stan ----
 export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], osoby: [], zakres: null });
@@ -30,21 +40,50 @@ export const nowyTydzien = () => ({
 export const produkt = (stan, id) => stan.produkty[id] ?? { nazwa: 'Usunięty produkt', jednostka: 'szt.', dzial: 'Inne', wDomu: false };
 export const znajdz = (stan, id) => stan.przepisy.find(p => p.id === id);
 
-// Dokłada przepisy z pliku. To, co już raz dodano, nie wraca po usunięciu ani nie nadpisuje zmian z telefonu.
+// Krótki odcisk wartości, taki sam niezależnie od kolejności pól
+const kanon = v => Array.isArray(v) ? v.map(kanon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, kanon(v[k])])) : v;
+export function skrot(v) {
+  let a = 0x811c9dc5, b = 0x1b873593;
+  for (const z of JSON.stringify(kanon(v))) { const k = z.codePointAt(0); a = Math.imul(a ^ k, 0x01000193); b = Math.imul(b ^ k, 0x85ebca6b); }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+// Pola, które można zmienić w telefonie. Po nich poznajemy, czy ktoś zmienił przepis albo produkt z pliku.
+export const POLA_PRZEPISU = ['nazwa', 'posilki', 'poziom', 'porcje', 'skladniki', 'opis', 'kcal', 'kcalSzacunek', 'zrodlo'], POLA_PRODUKTU = ['nazwa', 'dzial', 'wDomu'];
+const bezZrodla = opis => opis.replace(/\n\nŹródło: okiemdietetyka\.pl[^\n]*$/, ''); // dopisek z czasów, gdy źródło było w opisie
+export const wartoscPola = (r, pole) => pole === 'posilki' ? [...r.posilki].sort() : pole === 'opis' ? bezZrodla(r.opis) : r[pole];
+// Plik pamięta odciski poprzednich wartości (poprzednie). Wartość, której w pliku nigdy nie było, wpisał człowiek.
+function zPliku(moj, nowy, stare, pole) {
+  const v = wartoscPola(moj, pole);
+  return v === undefined || skrot(v) === skrot(wartoscPola(nowy, pole) ?? null) || !!stare?.[pole]?.includes(skrot(v));
+}
+// Dokłada przepisy z pliku i odświeża te, których nikt nie zmienił w telefonie. Usunięte nie wracają, zmiany z telefonu zostają.
 export function dolacz(stan, plik) {
-  const znane = new Set(stan.znane);
-  const nowe = plik.przepisy.filter(p => !znane.has(p.id) && !znajdz(stan, p.id));
-  const potrzebne = new Set(nowe.flatMap(p => p.skladniki.map(s => s.produkt)));
-  for (const [id, p] of Object.entries(plik.produkty))
-    if (!Object.hasOwn(stan.produkty, id) && (potrzebne.has(id) || !znane.has('p:' + id))) stan.produkty[id] = { ...p };
-  // przepisy wczytane, zanim aplikacja znała kalorie (po edycji w telefonie kcal jest liczbą albo null)
+  const znane = new Set(stan.znane), stare = plik.poprzednie ?? {};
+  const nowe = plik.przepisy.filter(p => !znane.has(p.id) && !znajdz(stan, p.id)), potrzebne = new Set();
+  for (const p of nowe) for (const s of p.skladniki) potrzebne.add(s.produkt);
   for (const p of plik.przepisy) {
     const moj = znajdz(stan, p.id);
-    if (moj && moj.kcal === undefined && p.kcal) { moj.kcal = p.kcal; if (p.kcalSzacunek) moj.kcalSzacunek = true; }
-    // źródło z pliku, także poprawione; zmienione w telefonie (wlasne) zostaje
-    if (moj && p.zrodlo && !moj.zrodlo?.wlasne) moj.zrodlo = { ...p.zrodlo };
-    // dopisek z czasów, gdy źródło było w opisie
-    if (moj?.zrodlo) moj.opis = moj.opis.replace(/\n\nŹródło: okiemdietetyka\.pl[^\n]*$/, '');
+    if (!moj) continue;
+    const wlasneZrodlo = !!moj.zrodlo?.wlasne;
+    if (POLA_PRZEPISU.every(pole => (pole === 'zrodlo' && wlasneZrodlo) || zPliku(moj, p, stare[p.id], pole))) {
+      const zrodlo = moj.zrodlo, przyklad = moj.przyklad;
+      for (const k of Object.keys(moj)) delete moj[k];
+      Object.assign(moj, structuredClone(p));
+      if (wlasneZrodlo) moj.zrodlo = zrodlo;
+      if (!przyklad) delete moj.przyklad; // przykład zapisany w telefonie jako własny nim zostaje
+      for (const s of p.skladniki) potrzebne.add(s.produkt);
+    } else { // zmieniony w telefonie: uzupełniamy tylko źródło i kalorie sprzed czasów, gdy je wprowadzono
+      if (p.zrodlo && !wlasneZrodlo && zPliku(moj, p, stare[p.id], 'zrodlo')) moj.zrodlo = { ...p.zrodlo };
+      if (moj.zrodlo) moj.opis = bezZrodla(moj.opis);
+      if (moj.kcal === undefined && p.kcal) { moj.kcal = p.kcal; if (p.kcalSzacunek) moj.kcalSzacunek = true; }
+    }
+  }
+  for (const [id, p] of Object.entries(plik.produkty)) {
+    const moj = Object.hasOwn(stan.produkty, id) ? stan.produkty[id] : null;
+    if (moj) {
+      for (const pole of POLA_PRODUKTU) if (zPliku(moj, p, stare['p:' + id], pole)) moj[pole] = p[pole];
+      if (p.alergeny && moj.nazwa === p.nazwa) moj.alergeny = [...p.alergeny];
+    } else if (potrzebne.has(id) || !znane.has('p:' + id)) stan.produkty[id] = structuredClone(p);
   }
   stan.przepisy.push(...structuredClone(nowe));
   for (const p of plik.przepisy) znane.add(p.id);
@@ -64,6 +103,21 @@ export const ileRazyWPlanie = (stan, id) =>
   Object.values(stan.tygodnie).reduce((n, t) => n + t.dni.reduce((k, d) => k + Object.keys(POSILKI).filter(m => d[m]?.przepis === id).length, 0), 0);
 export const gdzieUzyty = (stan, produkt) => stan.przepisy.filter(p => p.skladniki.some(s => s.produkt === produkt));
 
+// ---- Szukanie ----
+export const bezOgonkow = t => t.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const tekstPrzepisu = (stan, p) => bezOgonkow([p.nazwa, p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa, p.kategoria, p.podkategoria, ...p.skladniki.map(s => produkt(stan, s.produkt).nazwa)].filter(Boolean).join(' ')).replace(/[^a-z0-9]+/g, ' ');
+// Każde wpisane słowo musi zaczynać jakieś słowo przepisu. Końcówka może być inna: „dynią” i „jajko” znajdą „Dynia” i „Jajka”.
+export function pasuje(tekst, fraza) {
+  const t = ' ' + tekst;
+  return bezOgonkow(fraza).split(/[^a-z0-9]+/).filter(Boolean).every(s => t.includes(' ' + s) || (s.length > 4 && t.includes(' ' + s.slice(0, -1))) || (s.length > 6 && t.includes(' ' + s.slice(0, -2))));
+}
+// Alergeny ze składników: {lista, nieznane: nazwy produktów, o których nic nie wiemy}
+export function alergeny(stan, p) {
+  const lista = new Set(), nieznane = [];
+  for (const s of p.skladniki) { const pr = produkt(stan, s.produkt); if (pr.alergeny) for (const a of pr.alergeny) lista.add(a); else nieznane.push(pr.nazwa); }
+  return { lista: ALERGENY.filter(a => lista.has(a)), nieznane };
+}
+
 // ---- Losowanie ----
 // Pusty dzień: nic nie gotujemy. Dania zostają zapamiętane, ale nie liczą się nigdzie, dopóki dzień jest pusty.
 export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
@@ -79,7 +133,7 @@ export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random) {
   const wybor = pula[Math.floor(los() * pula.length)];
   dzien[m] = wybor ? { przepis: wybor.id, reczny: false } : null;
 }
-export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = [0, 1, 2, 3, 4, 5, 6]) {
+export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = DNI_TYGODNIA) {
   const numery = ktore.filter(i => !tydzien.dni[i].pusty);
   for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) tydzien.dni[i][m] = null;
   for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los);
@@ -96,7 +150,7 @@ export function sprawdzZakres(od, doDnia) {
 // Dowolny zakres dat, także przez kilka tygodni
 export function losujZakres(stan, od, doDnia, los = Math.random) {
   for (let t = poniedzialek(od); t <= doDnia; t = przesun(t, 7)) {
-    const ktore = [0, 1, 2, 3, 4, 5, 6].filter(i => { const d = przesun(t, i); return d >= od && d <= doDnia; });
+    const ktore = dniOd(t, od).filter(i => przesun(t, i) <= doDnia);
     losujTydzien(stan.przepisy, stan.tygodnie[t] ??= nowyTydzien(), los, ktore);
   }
 }
@@ -131,7 +185,7 @@ export function sprawdzOsobe(nazwa, kcal) {
 const wGore = (v, j) => (j === 'g' || j === 'ml') ? Math.ceil(v / 10 - 1e-9) * 10 : Math.ceil(v - 1e-9);
 
 // Zwraca [{id, nazwa, jednostka, dzial, wDomu, ilosc}]. ilosc = null: "do smaku", bez liczby.
-export const listaZakupow = (stan, tydzien) => sumuj(stan, tydzien.dni.map(d => [tydzien, d]));
+export const listaZakupow = (stan, tydzien, ktore = DNI_TYGODNIA) => sumuj(stan, ktore.map(i => [tydzien, tydzien.dni[i]]));
 // Dowolny zakres dat; każdy dzień liczy się z liczbą porcji swojego tygodnia
 export function listaZakresu(stan, od, doDnia) {
   const pary = [];
@@ -207,6 +261,7 @@ export function sprawdzPrzepis(szkic) {
     poziom: szkic.poziom, porcje: szkic.porcje, opis: szkic.opis.trim(),
     kcal: kcal === null ? null : Math.max(1, Math.round(kcal)), ...(kcal !== null && szkic.kcalSzacunek ? { kcalSzacunek: true } : {}),
     ...(szkic.zrodlo ? { zrodlo: { ...szkic.zrodlo, nazwa: szkic.zrodlo.nazwa.trim() } } : {}),
+    ...Object.fromEntries(DODATKOWE.filter(k => szkic[k] !== undefined).map(k => [k, szkic[k]])),
     skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: czytajIlosc(s.ilosc) })),
   } };
 }
@@ -218,7 +273,7 @@ export function sprawdzBaze(b, wszystkieProdukty = true) {
   const calk = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   ok(b && typeof b.produkty === 'object' && b.produkty && Array.isArray(b.przepisy), 'To nie jest plik z bazą przepisów.');
   for (const [id, p] of Object.entries(b.produkty))
-    ok(tekst(p?.nazwa) && JEDNOSTKI.includes(p.jednostka) && tekst(p.dzial) && typeof p.wDomu === 'boolean', `Błędny produkt: ${id}`);
+    ok(tekst(p?.nazwa) && JEDNOSTKI.includes(p.jednostka) && tekst(p.dzial) && typeof p.wDomu === 'boolean' && (p.alergeny === undefined || (Array.isArray(p.alergeny) && p.alergeny.every(a => ALERGENY.includes(a)))), `Błędny produkt: ${id}`);
   const ids = new Set();
   for (const p of b.przepisy) {
     ok(tekst(p?.id) && tekst(p.nazwa) && !ids.has(p.id), `Błędny lub powtórzony przepis: ${p?.nazwa ?? p?.id}`);
@@ -228,6 +283,12 @@ export function sprawdzBaze(b, wszystkieProdukty = true) {
     ok(p.kcal === undefined || p.kcal === null || (Number.isFinite(p.kcal) && p.kcal > 0), `Błędne kalorie: ${p.nazwa}`);
     const z = p.zrodlo;
     ok(z === undefined || (z && typeof z.nazwa === 'string' && (z.miejsce === undefined || typeof z.miejsce === 'string') && (z.link === undefined || /^https:\/\//.test(z.link))), `Błędne źródło: ${p.nazwa}`);
+    for (const k of ['krotkiOpis', 'kategoria', 'podkategoria', 'zamienniki']) ok(p[k] === undefined || tekst(p[k]), `Błędne pole ${k}: ${p.nazwa}`);
+    const min = v => v === undefined || calk(v, 1, 2880), gramy = v => Number.isFinite(v) && v >= 0;
+    ok(p.czas === undefined || (p.czas && min(p.czas.razem) && min(p.czas.przygotowanie) && min(p.czas.gotowanie)), `Błędny czas: ${p.nazwa}`);
+    ok(p.temperatura === undefined || calk(p.temperatura, 50, 300), `Błędna temperatura: ${p.nazwa}`);
+    ok(p.makro === undefined || (p.makro && gramy(p.makro.bialko) && gramy(p.makro.tluszcze) && gramy(p.makro.weglowodany)), `Błędne makroskładniki: ${p.nazwa}`);
+    ok(p.wartosci === undefined || Object.hasOwn(WARTOSCI, p.wartosci), `Błędne pochodzenie wartości: ${p.nazwa}`);
     ok(Array.isArray(p.skladniki) && p.skladniki.length, `Brak składników: ${p.nazwa}`);
     for (const s of p.skladniki)
       ok(tekst(s?.produkt) && (!wszystkieProdukty || Object.hasOwn(b.produkty, s.produkt)) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);

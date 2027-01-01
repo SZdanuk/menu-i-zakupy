@@ -22,9 +22,10 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
-- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu; wyjątek: `zrodlo`, o ile nie zmieniono go w telefonie).
+- `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają. Poprawka w pliku dociera do telefonów, o ile nikt nie zmienił tam tego przepisu; zmienione w telefonie zostają. Aplikacja poznaje to po odciskach dawnych wartości (klucz `poprzednie`), które dopisuje `npm run wersja`, porównując plik z ostatnim commitem: uruchom je przed każdym commitem. Jednostki istniejącego produktu nie wolno zmieniać.
+- `narzedzia/baza.js`: odczyt i zapis `przepisy.json` w stałym układzie (jeden przepis w wierszu) oraz odciski.
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). To samo polecenie wpisuje czas do `aktualizacja.js` (widać go w Ustawieniach). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
-- `testy/przegladarka/uruchom.sh`: testy w przeglądarce, w tym dwa telefony na emulatorze Firebase (opis w pliku). Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
+- `testy/przegladarka/uruchom.sh`: testy w przeglądarce (ok. 15 s), w tym dwa telefony na emulatorze Firebase (opis w pliku). Testy udają poniedziałek albo piątek, bo losowanie i lista pomijają minione dni. Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
 - `npm test`: testy logiki. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
 
 ## Wymagania od użytkowników
@@ -47,8 +48,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 ## Model danych
 
-- Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu.
-- Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek), źródło (`zrodlo`: nazwa, opcjonalnie miejsce i link https; `wlasne: true` = zmienione w telefonie). Każdy nowy prawdziwy przepis w pliku musi mieć źródło (pilnuje tego test).
+- Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu, `alergeny` (lista z 14 unijnych; pusta = żaden, brak pola = nie wiemy). Alergeny przepisu liczą się ze składników.
+- Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek), źródło (`zrodlo`: nazwa, opcjonalnie miejsce i link https; `wlasne: true` = zmienione w telefonie). Każdy nowy prawdziwy przepis w pliku musi mieć źródło (pilnuje tego test). Pola dodatkowe, bez formularza, zostają przy edycji: `krotkiOpis`, `kategoria` i `podkategoria`, `czas` (minuty: `razem`, `przygotowanie`, `gotowanie`), `temperatura` pieczenia, `zamienniki`, `makro` (gramy na porcję: `bialko`, `tluszcze`, `weglowodany`), `wartosci` (skąd kalorie i makro: `strona`, `przeliczone` ze 100 g, `wyliczone` ze składników). Trudność to `poziom`.
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
 - Pozycja dopisana ręcznie: nazwa, czy odhaczona. Osobno dla każdego tygodnia.
@@ -61,7 +62,7 @@ Losowanie jednego posiłku:
 2. Pomiń danie, które jest tam teraz, o ile zostaje inne.
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 
-Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne i puste dni zostają.
+Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
 „Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i odhaczone zakupy zostają.
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
@@ -77,7 +78,11 @@ Lista zakupów:
 3. Pomiń produkty usunięte ręcznie z listy w tym tygodniu (można je przywrócić).
 4. Pogrupuj według działów.
 
-Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień.
+Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w stanie, synchronizowany). Lista na zakres ma własne odhaczenia, dopiski i usunięcia; zmiana dat na zachodzące je zachowuje. Bez zakresu albo gdy minął, lista obejmuje oglądany tydzień. Bieżący tydzień i zakres liczą się od dziś, miniony tydzień widać w całości.
+
+Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez polskich znaków i z inną końcówką słowa. W Przepisach jest też filtr po źródle, działa razem z filtrem posiłku.
+
+Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
 
 ## Etapy
 

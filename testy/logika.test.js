@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as L from '../logika.js';
 import { odcisk } from '../narzedzia/wersja.js';
+import { naTekst, zapamietaj, zGita } from '../narzedzia/baza.js';
 import { AKTUALIZACJA } from '../aktualizacja.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
@@ -189,7 +190,8 @@ test('źródło: ma je każdy prawdziwy przepis, dociera do wczytanych, zmienion
   const s = stan(), [a, b, c] = s.przepisy.filter(p => p.zrodlo), wzor = id => plik().przepisy.find(p => p.id === id).zrodlo;
   delete a.zrodlo; b.zrodlo = { nazwa: 'Od babci', wlasne: true }; c.zrodlo = { nazwa: 'Stara nazwa' };
   a.opis = 'Mój opis'; b.opis = 'Gotuj.\n\nŹródło: okiemdietetyka.pl, „Dieta 2000 kcal” (Viola Urban).';
-  L.dolacz(s, plik());
+  const p = plik(); (p.poprzednie ??= {})[c.id] = { zrodlo: [L.skrot({ nazwa: 'Stara nazwa' })] };
+  L.dolacz(s, p);
   assert.deepEqual(a.zrodlo, wzor(a.id)); assert.equal(a.opis, 'Mój opis');
   assert.equal(b.zrodlo.nazwa, 'Od babci'); assert.equal(b.opis, 'Gotuj.'); assert.deepEqual(c.zrodlo, wzor(c.id));
   const { przepis } = L.sprawdzPrzepis({ ...b, kcal: '', skladniki: b.skladniki.map(x => ({ produkt: x.produkt, ilosc: '' })) });
@@ -197,3 +199,66 @@ test('źródło: ma je każdy prawdziwy przepis, dociera do wczytanych, zmienion
   b.zrodlo = { nazwa: 'x', link: 'javascript:alert(1)' };
   assert.throws(() => L.sprawdzBaze(s), /źródło/);
 });
+
+test('przepis z pliku odświeża się w telefonie, o ile nikt go nie zmienił', () => {
+  const s = stan(), p = plik(), stary = plik(), x = (id, b = p) => b.przepisy.find(q => q.id === id);
+  // dwie kolejne poprawki w pliku; telefon pamięta wersję sprzed obu
+  x('bigos', stary).opis = 'Bardzo stary'; x('bigos', stary).kcal = 1; L.znajdz(s, 'bigos').opis = 'Bardzo stary'; L.znajdz(s, 'bigos').kcal = 1;
+  zapamietaj(p, stary);
+  x('bigos').skladniki.push({ produkt: 'nowy-produkt', ilosc: 5 }); p.produkty['nowy-produkt'] = { nazwa: 'Nowy', jednostka: 'g', dzial: 'Suche', wDomu: false };
+  zapamietaj(p, plik()); p.produkty.ryz = { ...p.produkty.ryz, dzial: 'Inne', alergeny: [] }; zapamietaj(p, plik());
+  x('gyros').opis = 'Z pliku'; L.znajdz(s, 'gyros').porcje = 7; L.znajdz(s, 'keks').zrodlo = { nazwa: 'Ciocia', wlasne: true }; x('keks').opis = 'Nowy keks'; zapamietaj(p, plik());
+  s.produkty.makaron.nazwa = 'Mój makaron'; p.produkty.makaron = { ...p.produkty.makaron, dzial: 'Inne', alergeny: ['gluten'] }; zapamietaj(p, plik());
+  assert.equal(L.dolacz(s, p), 0);
+  assert.deepEqual(L.znajdz(s, 'bigos'), x('bigos')); assert.ok(s.produkty['nowy-produkt']);
+  assert.equal(L.znajdz(s, 'gyros').porcje, 7); assert.notEqual(L.znajdz(s, 'gyros').opis, 'Z pliku');
+  assert.equal(L.znajdz(s, 'keks').opis, 'Nowy keks'); assert.equal(L.znajdz(s, 'keks').zrodlo.nazwa, 'Ciocia');
+  assert.equal(s.produkty.ryz.dzial, 'Inne'); assert.deepEqual(s.produkty.ryz.alergeny, []);
+  assert.equal(s.produkty.makaron.nazwa, 'Mój makaron'); assert.equal(s.produkty.makaron.dzial, 'Inne'); assert.equal(s.produkty.makaron.alergeny, undefined);
+});
+
+test('telefon ze starszym plikiem nie cofa nowszych przepisów', () => {
+  const s = stan(), nowy = plik(), b = nowy.przepisy.find(p => p.id === 'bigos'); b.opis = 'Nowszy'; b.zrodlo = { nazwa: 'Zeszyt', miejsce: 's. 5' }; zapamietaj(nowy, plik());
+  L.dolacz(s, nowy); L.dolacz(s, plik());
+  assert.equal(L.znajdz(s, 'bigos').opis, 'Nowszy'); assert.equal(L.znajdz(s, 'bigos').zrodlo.miejsce, 's. 5');
+});
+
+const poprzedni = zGita();
+test('każda poprawka w pliku dociera do telefonów z ostatnio wysłaną wersją', { skip: !poprzedni }, () => {
+  const s = L.nowyStan(), wzor = stan(); L.dolacz(s, poprzedni); L.dolacz(s, plik());
+  for (const p of poprzedni.przepisy) assert.deepEqual(L.znajdz(s, p.id), L.znajdz(wzor, p.id), p.nazwa);
+  for (const id in poprzedni.produkty) { assert.deepEqual(s.produkty[id], wzor.produkty[id], id); assert.equal(plik().produkty[id].jednostka, poprzedni.produkty[id].jednostka, `${id}: jednostki nie wolno zmieniać`); }
+  assert.equal(naTekst(plik()), fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url), 'utf8'));
+});
+
+test('minione dni: bez losowania i bez zakupów, miniony tydzień nie ma czego losować', () => {
+  assert.deepEqual(L.dniOd('2027-01-04', '2027-01-08'), [4, 5, 6]); assert.equal(L.dniOd('2027-01-11', '2027-01-08').length, 7); assert.equal(L.dniOd('2026-12-28', '2027-01-08').length, 0);
+  const s = stan(), t = L.nowyTydzien(), dni = L.dniOd('2027-01-04', '2027-01-08');
+  L.losujTydzien(s.przepisy, t, Math.random, dni);
+  assert.ok(t.dni.slice(0, 4).every(d => !d.s && !d.o && !d.k)); assert.ok(t.dni.slice(4).every(d => d.s && d.o && d.k));
+  const w = L.nowyTydzien(); w.dni[0].o = reczny('schabowy'); w.dni[5].o = reczny('bigos');
+  assert.ok(L.listaZakupow(s, w).some(p => p.id === 'schab')); assert.ok(!L.listaZakupow(s, w, dni).some(p => p.id === 'schab')); assert.ok(L.listaZakupow(s, w, dni).some(p => p.id === 'kapusta-kiszona'));
+});
+
+test('szukanie: po składnikach, bez polskich znaków i z inną końcówką', () => {
+  const s = stan(), ile = f => s.przepisy.filter(p => L.pasuje(L.tekstPrzepisu(s, p), f)).map(p => p.id);
+  const zeSkladnikiem = (...ids) => s.przepisy.filter(p => p.skladniki.some(x => ids.includes(x.produkt))).map(p => p.id);
+  for (const id of zeSkladnikiem('dynia', 'puree-dynia')) assert.ok(ile('dynia').includes(id), id);
+  for (const id of zeSkladnikiem('losos', 'losos-wedzony')) for (const f of ['łosoś', 'LOSOS']) assert.ok(ile(f).includes(id), id);
+  for (const id of zeSkladnikiem('jajka')) assert.ok(ile('jajko').includes(id), id);
+  assert.deepEqual(ile('dynią'), ile('dynia')); assert.equal(ile('').length, s.przepisy.length); assert.equal(ile('zzz').length, 0);
+  assert.ok(ile('makaron szpinak').length < ile('makaron').length); assert.ok(ile('okiem diet').length >= 50);
+  assert.ok(!L.pasuje(L.bezOgonkow('Papryka'), 'ryż'));
+});
+
+test('dodatkowe pola przepisu i alergeny: kontrola, edycja, wyliczanie ze składników', () => {
+  const s = stan(), p = { ...structuredClone(L.znajdz(s, 'bigos')), id: 'x', krotkiOpis: 'Opis', kategoria: 'Zupy', podkategoria: 'kremy', czas: { razem: 30, gotowanie: 20 }, temperatura: 180, makro: { bialko: 10, tluszcze: 0, weglowodany: 5.5 }, wartosci: 'strona', zamienniki: 'Tofu.' };
+  s.przepisy.push(p); L.sprawdzBaze(s);
+  const { przepis } = L.sprawdzPrzepis({ ...p, skladniki: p.skladniki.map(x => ({ produkt: x.produkt, ilosc: x.ilosc ?? '' })) });
+  assert.deepEqual(przepis, p);
+  for (const zle of [{ czas: { razem: 0 } }, { temperatura: '180' }, { makro: { bialko: 1 } }, { wartosci: 'inne' }, { kategoria: '' }, { zamienniki: 5 }]) { const t = stan(); t.przepisy.push({ ...p, ...zle }); assert.throws(() => L.sprawdzBaze(t), JSON.stringify(zle)); }
+  const m = L.nowyStan(); m.produkty = { a: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false, alergeny: ['mleko'] }, b: { nazwa: 'Chleb', jednostka: 'g', dzial: 'Pieczywo', wDomu: false, alergeny: ['gluten'] }, c: { nazwa: 'Moje', jednostka: 'g', dzial: 'Inne', wDomu: false } };
+  assert.deepEqual(L.alergeny(m, przepis_('a', 'b')), { lista: ['gluten', 'mleko'], nieznane: [] }); assert.deepEqual(L.alergeny(m, przepis_('a', 'c')), { lista: ['mleko'], nieznane: ['Moje'] });
+  m.produkty.a.alergeny = ['laktoza']; assert.throws(() => L.sprawdzBaze(m), /produkt/);
+});
+const przepis_ = (...ids) => przepis('y', ['o'], 1, ids.map(produkt => ({ produkt, ilosc: 1 })));

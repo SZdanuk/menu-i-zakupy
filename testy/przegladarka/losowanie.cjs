@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');const D=(process.env.ROBOCZY||'/tmp')+'/';
-(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1}),p=await c.newPage();p.setDefaultTimeout(5000);const err=[];p.on('pageerror',e=>err.push(e.message));
+(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1}),p=await c.newPage();p.setDefaultTimeout(5000);await c.clock.install({time:new Date('2027-01-04T10:00:00')});const err=[];p.on('pageerror',e=>err.push(e.message));
 await p.goto('http://localhost:8123/');const puste=()=>p.locator('.posilek button:text-is("Wybierz danie")').count();
 const tryb=async(t,co='losowanie')=>{await p.click('#ustawienia');await p.check(`[name=${co}][value=${t}]`);if(t==='pytaj')await p.screenshot({path:D+'l1.png'});await p.click('[data-zakladka=tydzien]')};
 await p.selectOption('#typ2','Pusty');assert.equal(await puste(),18);

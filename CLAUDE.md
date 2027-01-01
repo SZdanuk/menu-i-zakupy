@@ -9,7 +9,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - W `dane/przepisy.json` jest 15 prawdziwych przepisów (12 z książki, 3 z domowego zeszytu) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
+- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 

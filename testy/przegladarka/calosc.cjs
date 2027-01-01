@@ -7,7 +7,7 @@ const szer=async n=>{const w=await p.evaluate(()=>document.documentElement.scrol
 await p.click('#w0o');await p.screenshot({path:D+'1.png'});await p.click('[data-ustaw="0oschabowy"]');assert.match(await p.textContent('#w0o'),/Schabowy.*ręcznie/s);
 await p.click('#losuj');assert.match(await p.textContent('#w0o'),/Schabowy/);await szer('tydzien');await p.screenshot({path:D+'2.png'});
 // nowy przepis z nowym produktem
-await p.click('[data-zakladka=przepisy]');await p.screenshot({path:D+'3.png'});await p.click('[data-nowy]');
+await p.click('[data-zakladka=przepisy]');await p.screenshot({path:D+'3.png'});assert.equal(await p.locator('[data-nowy]').count(),0);await p.click('#ustawienia');await p.check('#dodawanie');await p.reload();await p.waitForSelector('#dodawanie:checked').catch(()=>{});await p.click('[data-zakladka=przepisy]');await p.click('[data-nowy]');
 await p.click('#formularz .glowny');assert.match(await p.textContent('#bledy'),/nazwę/);
 await p.fill('#e-nazwa','Zupa <b>koperkowa</b>');await p.check('[name=posilek][value=o]');
 await p.selectOption('#sp0','+');await p.fill('#p-nazwa','Koperek');await p.selectOption('#p-jednostka','szt.');await p.screenshot({path:D+'4.png'});await p.click('[form=produkt]');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ikona } from '../ikony.js';
+import { ikona, kremowka, kremowkaTekst } from '../ikony.js';
 
 test('ikonki: nazwy złożone i podobne początki słów nie mylą', () => {
   const { produkty } = JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
@@ -11,5 +11,7 @@ test('ikonki: nazwy złożone i podobne początki słów nie mylą', () => {
   for (const p of Object.values(produkty)) assert.notEqual(ikona(p.nazwa, p.dzial), '🛒', p.nazwa);
   for (const [n, i] of Object.entries({ kawa: '☕', 'Papier toaletowy': '🧻', 'płyn do naczyń': '🧼', portki: '🛒', proszek: '🧼', 'Proszek do prania': '🧼', 'proszek do pieczenia': '🧁', '': '🛒', rumianek: '🛒' })) assert.equal(ikona(n), i, n);
   for (const n of ['Leon', 'leon', ' LEON ']) assert.equal(ikona(n), '🔥'); assert.notEqual(ikona('Leonardo'), '🔥');
+  for (const n of ['Leon', ' leon ']) { assert.match(kremowka(n), /plomien/); assert.equal(kremowkaTekst(n), '🔥🍰'); }
+  for (const n of ['Leonardo', 'mleko']) { assert.doesNotMatch(kremowka(n), /plomien/); assert.equal(kremowkaTekst(n), '🍰'); }
   assert.equal(ikona('Coś nowego', 'Ryby'), '🐟');
 });

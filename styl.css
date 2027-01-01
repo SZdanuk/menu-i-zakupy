@@ -112,6 +112,10 @@ label.pozycja{cursor:pointer;justify-content:flex-start}
 label.pozycja .ikona{flex:none;width:26px;font-size:calc(22px*var(--t));line-height:1;font-style:normal;text-align:center}
 label.pozycja .ikona svg{display:block;margin:auto}
 label.pozycja:has(:checked) .ikona{opacity:.45}
+.plomien{transform-box:fill-box;transform-origin:50% 100%;animation:plomien .7s ease-in-out infinite alternate}
+.plomien+.plomien{animation-duration:.5s}
+label.pozycja:has(:checked) .plomien{animation:none}
+@keyframes plomien{to{transform:scaleY(.82) skewX(5deg)}}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}

@@ -340,10 +340,10 @@ export function daniaListy(stan, l, dzis) {
 }
 export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsce; l.przywrocona = dzis; zamrozListy(stan, dzis); };
 // Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
-export function tekstListy(stan, l, dzis, { opis = '', ikona = null, kremowka = '' } = {}) {
+export function tekstListy(stan, l, dzis, { opis = '', ikona = null, kremowka = () => '' } = {}) {
   const produkty = naLiscie(l, produktyListy(stan, l, dzis)), doKupienia = produkty.filter(p => !czyKupione(l, p)), kreska = '━'.repeat(22);
   const wiersz = (znak, nazwa, ilosc = '', druga = '', dzial = '', obrazek = '') => `${znak} ${ikona ? (obrazek || ikona(nazwa, dzial)) + ' ' : ''}${nazwa}${ilosc ? ` – ${ilosc}` : ''}${druga ? ` (${druga})` : ''}`;
-  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, '', '', '', o2137(d.id) ? kremowka : '');
+  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, '', '', '', o2137(d.id) ? kremowka(d.nazwa) : '');
   const dopisane = l.dopisane.filter(d => !d.odhaczona).map(zDopisku('☐'));
   const kupione = [...l.dopisane.filter(d => d.odhaczona).map(zDopisku('☑')), ...produkty.filter(p => czyKupione(l, p)).map(zProduktu('☑'))];
   const grupy = [...(dopisane.length ? [['Dopisane', dopisane]] : []), ...pogrupuj(doKupienia).map(g => [g.nazwa, g.pozycje.map(zProduktu('☐'))])];

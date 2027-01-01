@@ -1,6 +1,6 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
-import { ikona, KREMOWKA, KREMOWKA_TEKST } from './ikony.js';
+import { ikona, kremowka, kremowkaTekst } from './ikony.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
@@ -371,7 +371,7 @@ const WIDOKI = {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa === 'zolte' ? KREMOWKA : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa === 'zolte' ? kremowka(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
     const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', L.o2137(d.id) ? 'zolte' : ''), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
@@ -666,7 +666,7 @@ const KLIK = {
     if (!l) return;
     if (!L.naLiscie(l, L.produktyListy(S, l, dzis())).length && !l.dopisane.length) return dymek('Ta lista jest pusta.');
     // znacznik na początku: bez niego podgląd pliku na iPhonie potrafi zepsuć polskie znaki
-    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null, kremowka: KREMOWKA_TEKST }), 'text/plain');
+    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null, kremowka: kremowkaTekst }), 'text/plain');
   },
   kolorListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();

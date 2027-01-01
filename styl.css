@@ -1,8 +1,8 @@
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-:root{color-scheme:light dark;--tlo:#fff;--ekran:#fcf2f1;--tekst:#2b0f0a;--czerwony:#c92a17;--jasny:#ffe9e4;--linia:#e7c3bb;--szary:#7a4a41;--zolty:#ffd34d;--blad:#b3200e;--na-akcencie:#2b0f0a}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--tlo:#1d0d0a;--ekran:#140d0e;--tekst:#ffeee9;--czerwony:#b92714;--jasny:#3a1a14;--linia:#6b372d;--szary:#dba99e;--blad:#ff9d8c}}
-:root[data-theme=dark]{color-scheme:dark;--tlo:#1d0d0a;--ekran:#140d0e;--tekst:#ffeee9;--czerwony:#b92714;--jasny:#3a1a14;--linia:#6b372d;--szary:#dba99e;--blad:#ff9d8c}
+:root{color-scheme:light dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#ffffff;--ekran:#fff3f0;--tekst:#2c0905;--jasny:#ffe9e4;--linia:#f4c3bb;--szary:#6e352f;--blad:#b3200e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}}
+:root[data-theme=dark]{color-scheme:dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--ekran);overscroll-behavior-y:none;color:var(--tekst);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -11,7 +11,7 @@ button,input:not([type=checkbox],[type=radio]),select,textarea{min-height:44px;b
 button{cursor:pointer;font-weight:600}
 input:not([type=checkbox],[type=radio]),select,textarea{width:100%}
 textarea{min-height:120px;resize:vertical}
-input[type=checkbox],input[type=radio]{width:24px;height:24px;margin:0;accent-color:var(--czerwony);flex:none}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;margin:0;accent-color:var(--zaznaczenie);flex:none}
 h1,h2,h3,p{margin:0}
 h1{font-size:22px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
 h2{font-size:20px;line-height:1.2;overflow-wrap:anywhere}
@@ -75,7 +75,7 @@ main h2{margin:22px 0 4px}
 .posilek button{text-align:left;background:var(--jasny);border-color:transparent}
 .posilek .kw{width:40px;background:transparent}
 .posilek .puste{grid-column:span 2}
-.posilek .reczny{border-color:var(--czerwony)}
+.posilek .reczny{border-color:var(--zaznaczenie)}
 .posilek small{display:block;font-weight:400}
 .kalorie{margin-top:10px}
 .pozycja{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--linia);border-radius:0;padding:12px 0;min-height:52px}
@@ -104,7 +104,7 @@ label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)
 .pole>span:first-child,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
 .wybory{display:flex;flex-wrap:wrap;gap:8px}
 .wybory label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--linia);border-radius:12px;cursor:pointer}
-.wybory label:has(:checked){background:var(--jasny);border-color:var(--czerwony)}
+.wybory label:has(:checked){background:var(--jasny);border-color:var(--zaznaczenie)}
 .skladnik{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px 44px;gap:6px;align-items:center;margin-bottom:8px}
 .skladnik input{text-align:right}
 .skladnik select{padding:8px 4px}
@@ -136,4 +136,22 @@ dialog::backdrop{background:#000a}
 dialog ul{padding-left:20px}
 dialog .rzad{margin-top:16px}
 .opis{white-space:pre-line;overflow-wrap:anywhere}
+/* zestawy dla słabowidzących: grubsze linie, większy drobny tekst, bez przezroczystości */
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,.karta,.dzien,.wybory label,.posilek button){border-width:2px;border-color:var(--linia)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szary,.zrodlo,small,.szczegoly,#obecnosc,nav button){font-size:16px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(nav button,.ustaw,.pozycja,.posilek .kw,.zakup>.kw){border-color:transparent}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(.pozycja,.zakup,.wpis){border-bottom:2px solid var(--linia)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(.zakup .pozycja,.karta>:last-child){border-bottom:0}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(.szczegoly,dialog){border:2px solid var(--linia)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) ::placeholder{color:var(--szary);opacity:1}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :focus-visible{outline:4px solid var(--zaznaczenie);outline-offset:3px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .posilek .reczny{border-width:4px;border-color:var(--zaznaczenie)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .posilek{grid-template-columns:76px minmax(0,1fr) 40px 40px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) input:is([type=checkbox],[type=radio]){outline:2px solid var(--linia);border-radius:4px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) input[type=radio]{border-radius:50%}
+:root:is([data-kontrast=light],[data-kontrast=dark]) :is(header button){border-color:#fff}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .wybory label:has(:checked){box-shadow:inset 0 0 0 2px var(--zaznaczenie)}
+[data-kontrast=dark] header{border-bottom:2px solid #fff}
+:root:is([data-kontrast=light],[data-kontrast=dark]) nav{border-top-width:2px}
+[data-kontrast=dark] nav [aria-current=page] svg{background:var(--zolty);color:#000}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

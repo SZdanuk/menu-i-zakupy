@@ -1,13 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ZESTAWY, paleta, kontrast } from '../kolory.js';
+import fs from 'node:fs';
+import { ZESTAWY, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
 
-test('20 różnych zestawów, każdy czytelny w trybie jasnym i ciemnym', () => {
-  const w = Object.values(ZESTAWY);
-  assert.equal(w.length, 20);
-  for (const i of [0, 1]) assert.equal(new Set(w.map(z => z[i])).size, 20);
-  for (const id in ZESTAWY) for (const [tryb, p] of Object.entries(paleta(id)))
-    for (const [a, b] of [['tekst', 'tlo'], ['tekst', 'jasny'], ['szary', 'tlo'], ['tekst', 'ekran'], ['szary', 'ekran'], ['blad', 'ekran'], ['blad', 'tlo'], ['na-akcencie', 'zolty']])
-      assert.ok(kontrast(p[a], p[b]) >= 4.5, `${id} ${tryb}: ${a} na ${b} = ${kontrast(p[a], p[b]).toFixed(2)}`);
-  for (const id in ZESTAWY) assert.ok(kontrast('#ffffff', ZESTAWY[id][1]) >= 4.5, id);
+const ids = Object.keys(ZESTAWY), zwykle = ids.slice(0, -2), mocne = ids.slice(-2);
+const TEKST = [['tekst', 'tlo'], ['tekst', 'jasny'], ['tekst', 'ekran'], ['szary', 'tlo'], ['szary', 'ekran'], ['blad', 'tlo'], ['blad', 'ekran'], ['na-akcencie', 'zolty']];
+const sprawdz = (id, pary, ile) => { for (const [tryb, p] of Object.entries(paleta(id))) for (const [a, b] of pary) assert.ok(kontrast(p[a], p[b]) >= ile, `${id} ${tryb}: ${a} na ${b} = ${kontrast(p[a], p[b]).toFixed(2)}`); };
+
+test('20 zestawów, każdy czytelny w trybie jasnym i ciemnym', () => {
+  assert.equal(ids.length, 20);
+  for (const i of [0, 1, 2, 3]) assert.equal(new Set(zwykle.map(id => ZESTAWY[id][i])).size, 18);
+  for (const id of ids) { sprawdz(id, TEKST, 4.5); sprawdz(id, [['zaznaczenie', 'tlo']], 3);
+    for (const p of Object.values(paleta(id))) assert.ok(kontrast('#ffffff', p.czerwony) >= 4.5, id); }
+});
+test('zestawy różnią się od siebie: kolory główne nie są prawie takie same', () => {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  for (const a of zwykle) for (const b of zwykle) if (a < b) {
+    const d = [1, 2, 3].reduce((s, i) => s + Math.hypot(...rgb(ZESTAWY[a][i]).map((v, k) => v - rgb(ZESTAWY[b][i])[k])), 0);
+    assert.ok(d > 70, `${a} i ${b}: ${Math.round(d)}`);
+  }
+});
+test('dwa ostatnie to wysoki kontrast (co najmniej 7:1), jeden jasny i jeden ciemny, niezależnie od trybu telefonu', () => {
+  assert.deepEqual(mocne.map(wysokiKontrast), ['light', 'dark']); assert.ok(zwykle.every(id => !wysokiKontrast(id)));
+  for (const id of mocne) { sprawdz(id, [...TEKST, ['linia', 'tlo'], ['zaznaczenie', 'tlo']], 7); assert.deepEqual(paleta(id).jasna, paleta(id).ciemna); }
+});
+test('dawny wybór przechodzi na najbliższy zestaw, a domyślny w styl.css zgadza się z kolory.js', () => {
+  assert.equal(ktory('burak'), 'fuksja'); assert.equal(ktory('morze'), 'morze'); assert.equal(ktory('xyz'), DOMYSLNY); assert.equal(ktory('toString'), DOMYSLNY);
+  const css = fs.readFileSync(new URL('../styl.css', import.meta.url), 'utf8');
+  for (const p of Object.values(paleta(DOMYSLNY))) assert.ok(css.includes(Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';')));
 });

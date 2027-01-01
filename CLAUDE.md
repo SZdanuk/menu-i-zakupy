@@ -139,7 +139,9 @@ Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artef
 
 ## Listy zakupów jako kafelki (czeka na zatwierdzenie wizualizacji)
 
-Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (5 ekranów). Kafelki mają wyglądać jak notatniki (gruba okładka, kartka w linie, dwa kółka u góry, ołówek; nie jak kartka z kalendarza), a w zestawie Gryffindor jak księgi czarów (pomysł użytkownika).
+Użytkownik chce w Zakupach osobnych list zamiast podziału na tygodnie: kafelki, tytuł domyślnie z zakresu dni albo własna nazwa, archiwum po miesiącu. Prosił, żeby najpierw pokazać wizualizację i nic nie zmieniać bez zgody. Wizualizacja: artefakt `69374970-55b2-4995-8c45-ae4a9bbe1b74` (6 ekranów). Kafelki mają wyglądać jak notatniki (gruba okładka, kartka w linie, dwa kółka u góry, ołówek; nie jak kartka z kalendarza), a w zestawie Gryffindor jak księgi czarów (pomysł użytkownika). Przy tworzeniu wybiera się „Lista z menu” (daty) albo „Lista dodatkowa” (bez dat, notatnik w kolorze starego, pożółkłego zeszytu; pomysł użytkownika).
+
+Proponowane zasady, jeszcze niepotwierdzone: lista z menu zmienia się razem z menu, a odhaczenia zostają; listy nie powstają same; archiwum miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie; w Tygodniu przycisk „Zrób listę zakupów”; ostrzeżenie, gdy jest już lista na te same dni; obecne odhaczenia i dopiski przechodzą na pierwszą listę.
 
 ## Pomysły z analizy (czekają na decyzję użytkownika)
 

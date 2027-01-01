@@ -22,7 +22,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu).
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
-- `npm test`: testy. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
+- `testy/przegladarka/uruchom.sh`: testy w przeglądarce, w tym dwa telefony na emulatorze Firebase (opis w pliku). Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych.
+- `npm test`: testy logiki. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
 
 ## Wymagania od użytkowników
 
@@ -88,6 +89,21 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - Dwie osoby na dwóch telefonach: tak, przez Firebase w darmowym planie.
 - Lista zakupów musi działać bez zasięgu.
 - Domyślnie 3 porcje, tyle samo dla każdego posiłku.
+
+## Czeka na użytkownika
+
+- **Firebase:** fragment `firebaseConfig` z konsoli. Po otrzymaniu: wklej do `firebase-config.js`, `npm run wersja`, testy, wysyłka. Użytkownik sam zakłada dwa konta, bazę Firestore (`europe-central2`) i wkleja reguły z UID.
+- **GitHub Pages:** nie wiadomo, czy włączone (Settings > Pages > `main`, `/ (root)`).
+- **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
+- **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.
+- **Więcej szybkich obiadów:** z prawdziwych przepisów szybkie jest tylko spaghetti z tuńczykiem. Przykładowe użytkownik usunie sam, przyciskiem w Przepisach.
+- **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
+
+Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
+
+## Praca z użytkownikiem
+
+- Pisz po polsku, prosto. Zmiany wysyłaj od razu na `main`, bez pull requestów.
 
 ## Do ustalenia
 

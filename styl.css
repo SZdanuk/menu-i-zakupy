@@ -176,9 +176,12 @@ header .cofnij{border:0}
 .miniatury{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:22px 14px;padding:10px 4px 0}
 .miniatury .notes{--stary:#e9e0c8;--kreska:#c9bda0;--szary:#54401f;--zaznaczenie:#6b4a1f;min-height:116px;padding:6px 5px;border-radius:11px;color:#2c1a08;filter:saturate(.72)}
 .miniatury .notes.stary{--stary:#e2cd98;--kreska:#c4aa72}
-.miniatury .kartka{--plama:radial-gradient(circle at 82% 30%,#0000 0 12px,#7a4a1c3d 13px 15px,#7a4a1c14 16px,#0000 17px),radial-gradient(ellipse 26px 15px at 18% 88%,#7a4a1c33,#0000);position:relative;padding:11px 7px 7px;border-radius:5px 6px 6px 3px;background:var(--plama),linear-gradient(160deg,#0000 55%,#7a4a1c2b),repeating-linear-gradient(var(--stary) 0 14px,var(--kreska) 14px 15px);box-shadow:inset 0 0 13px #7a4a1c66}
-.miniatury .notes:nth-child(3n+2) .kartka{--plama:radial-gradient(circle at 16% 82%,#0000 0 15px,#7a4a1c38 16px 18px,#0000 19px),radial-gradient(circle at 74% 12%,#7a4a1c40 0 3px,#0000 4px),radial-gradient(circle at 84% 20%,#7a4a1c33 0 2px,#0000 3px)}
-.miniatury .notes:nth-child(3n) .kartka{--plama:radial-gradient(ellipse 34px 20px at 90% 62%,#7a4a1c38,#0000),radial-gradient(ellipse 16px 24px at 30% 4%,#7a4a1c2e,#0000)}
+.miniatury .kartka{--papier:url(papier/pognieciony-1.webp) 0 0/100% 100%;--kubek:url(papier/kubek-1.webp);--gdzie:118% 128%/74px;position:relative;padding:11px 7px 7px;border-radius:5px 6px 6px 3px;clip-path:polygon(0 2%,16% 0,38% 1.2%,61% 0,83% 1%,100% 0,99% 21%,100% 44%,98.8% 67%,100% 88%,98.5% 100%,72% 99%,47% 100%,24% 98.8%,0 100%,1.2% 76%,0 52%,1.2% 27%);background:var(--papier),var(--kubek) var(--gdzie) no-repeat,repeating-linear-gradient(var(--stary) 0 14px,var(--kreska) 14px 15px);box-shadow:inset 0 0 13px #7a4a1c66}
+.miniatury .notes:nth-child(even) .kartka{--papier:url(papier/pognieciony-2.webp) 0 0/100% 100%;--kubek:url(papier/kubek-2.webp)}
+.miniatury .notes:nth-child(5n+2) .kartka{--gdzie:-46% 92%/70px}
+.miniatury .notes:nth-child(5n+3) .kartka{--gdzie:62% 84%/66px}
+.miniatury .notes:nth-child(5n+4) .kartka{--gdzie:176% 42%/78px}
+.miniatury .notes:nth-child(5n) .kartka{--gdzie:20% 150%/80px}
 .miniatury .notes:nth-child(4n+1){rotate:-1.3deg}
 .miniatury .notes:nth-child(4n+3){rotate:1.1deg}
 .miniatury .kartka::after{content:'';position:absolute;left:0;bottom:0;width:13px;height:13px;border-radius:0 5px 0 0;background:linear-gradient(45deg,var(--ok) 50%,#b79a63 50%)}
@@ -189,7 +192,7 @@ header .cofnij{border:0}
 .miniatury .kolko{top:-15px;left:24%;transform:scale(.65)}
 .miniatury .k2{left:50%}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .notes{rotate:none;filter:none}
-:root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .notes .kartka{background:#fff;box-shadow:none}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .notes .kartka{background:#fff;box-shadow:none;clip-path:none}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .kartka::after{display:none}
 /* menu przytrzymanej listy */
 #srodek [data-otworz-liste]{-webkit-touch-callout:none;transition:transform .15s}
@@ -235,7 +238,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 [data-zestaw=gryffindor] .pasek{width:100%;background:var(--grzbiet)}
 [data-zestaw=gryffindor] .pasek i{background:#f3c94b}
 [data-zestaw=gryffindor] .miniatury .notes{padding:5px 5px 5px 14px;border-radius:4px 9px 9px 4px;background:repeating-linear-gradient(#0000 0 22px,#f3c94b 22px 25px) 0 0/10px 100% no-repeat,radial-gradient(ellipse 30px 18px at 80% 85%,#0006,#0000),radial-gradient(ellipse 22px 30px at 40% 10%,#0005,#0000),linear-gradient(90deg,var(--grzbiet) 10px,var(--ok) 10px)}
-[data-zestaw=gryffindor] .miniatury .kartka{padding:8px 6px;box-shadow:none}
+[data-zestaw=gryffindor] .miniatury .kartka{padding:8px 6px;box-shadow:none;clip-path:none;background:var(--papier),var(--kubek) var(--gdzie) no-repeat}
 [data-zestaw=gryffindor] .miniatury .kartka::after{display:none}
 [data-zestaw=gryffindor] .miniatury .ile{padding-left:0;color:#fff}
 [data-zestaw=gryffindor] .gwiazdka{display:block;margin:auto;color:#f3c94b}

@@ -71,9 +71,10 @@ main h2{margin:22px 0 4px}
 #obecnosc.teraz{font-weight:700;border-color:#fff}
 .posilek .kto:not(:empty){font-weight:600}
 .wpis{padding:10px 0;border-bottom:1px solid var(--linia)}
-.posilek{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:6px}
+.posilek{display:grid;grid-template-columns:64px minmax(0,1fr) 40px 40px;gap:4px;align-items:center;margin-top:6px}
 .posilek button{text-align:left;background:var(--jasny);border-color:transparent}
-.posilek .kw{background:transparent}
+.posilek .kw{width:40px;background:transparent}
+.posilek .puste{grid-column:span 2}
 .posilek .reczny{border-color:var(--czerwony)}
 .posilek small{display:block;font-weight:400}
 .kalorie{margin-top:10px}

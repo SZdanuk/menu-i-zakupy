@@ -24,6 +24,11 @@ await p.click('[data-uzupelnij]');await p.fill('#p-kcal','200');await p.click('[
 await p.click('#formularz .glowny');await p.fill('#szukaj','Tosty');await p.locator('[data-przepis^=tosty-]').click();const o=await p.textContent('#okno');assert.match(o,/ok\. 190 kcal/);assert.match(o,/Chleb tostowy: 4 kromki \(ok\. 100 g\)/);await foto(6);
 // zmiana przepisu przelicza kalorie
 await p.click('[data-zmien-przepis]');await p.fill('#si0','2');assert.equal(await p.inputValue('#e-kcal'),'');await p.click('#formularz .glowny');await p.locator('[data-przepis^=tosty-]').click();assert.match(await p.textContent('#okno'),/ok\. 120 kcal/);await p.click('[data-zamknij]');
+// kasowanie jednego dania: z menu i z okna posiłku; celowo puste zostaje przy losowaniu, skasowane się wypełnia
+await p.click('[data-zakladka=tydzien]');await p.click('#dalej');await p.click('#losuj');const w=id=>p.textContent(id);assert.equal(await p.locator('[data-oproznij]').count(),21);await szer('menu');await foto(12);
+await p.click('#x0o');assert.match(await w('#w0o'),/Wybierz danie/);assert.equal(await p.locator('#x0o').count(),0);assert.equal(await p.locator('[data-oproznij]').count(),20);
+await p.click('#w0k');await p.click('#okno [data-oproznij]');assert(!await otwarte());assert.match(await w('#w0k'),/Wybierz danie/);await p.click('#w1o');await p.click('#okno [data-ustaw="1o"]');assert.match(await w('#w1o'),/Bez dania/);
+await p.click('#losuj');assert.doesNotMatch(await w('#w0o'),/Wybierz danie/);assert.match(await w('#w1o'),/Bez dania/);await p.click('#x1o');assert.match(await w('#w1o'),/Wybierz danie/);await p.click('#wstecz');
 // lista zakupów z drugą miarą
 await p.click('[data-zakladka=tydzien]');await p.click('#wstecz');await p.click('#dalej');await p.click('#dalej');await p.click('#w0s');await p.fill('#szukaj-okno','Tosty');await foto(7);await p.locator('[data-ustaw^="0stosty-"]').click();await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('[for],label:has([data-kupione=chleb-tostowy])'),/2 kromki.*ok\. 50 g/);await szer('zakupy');await foto(8);
 // lista produktów z Ustawień

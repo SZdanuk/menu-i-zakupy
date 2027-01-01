@@ -68,6 +68,8 @@ Losowanie jednego posiłku:
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne, puste dni i dni, które już minęły, zostają.
 „Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i odhaczone zakupy zostają.
 
+✕ przy daniu i „Usuń danie” w oknie posiłku opróżniają jedną pozycję od razu, bez pytania; losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem.
+
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 
 Przelicznik g/szt.: ilość w przepisie jest zapisana zawsze w jednostce produktu. Gdy produkt ma wagę sztuki, w formularzu można wybrać drugą jednostkę, a przepis i lista zakupów pokazują obie miary.

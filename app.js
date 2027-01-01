@@ -226,7 +226,8 @@ const WIDOKI = {
         <select id="typ${i}" data-typ="${i}" class="${d.pusty || d.praca ? '' : 'wolne'}" aria-label="${DNI[i]}: rodzaj dnia">${['Praca', 'Wolne', 'Pusty'].map((n, k) => `<option ${k === (d.pusty ? 2 : d.praca ? 0 : 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         ${d.pusty ? '<p class="szary">Nic nie planujemy na ten dzień.</p>' : Object.entries(L.POSILKI).map(([m, n]) => {
           const p = L.znajdz(S, d[m]?.przepis), r = d[m]?.reczny;
-          return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}<small class="kto" data-kto="${i}${m}"></small></button>
+          return `<div class="posilek"><span class="szary">${n}</span><button id="w${i}${m}" data-wybierz="${i}${m}" class="${r ? 'reczny' : ''}${p || r ? '' : ' puste'}">${p ? esc(p.nazwa) : r ? 'Bez dania' : 'Wybierz danie'}${r ? '<small>Wybrane ręcznie</small>' : ''}<small class="kto" data-kto="${i}${m}"></small></button>
+            ${p || r ? `<button class="kw" id="x${i}${m}" data-oproznij="${i}${m}" aria-label="Usuń danie: ${DNI[i]}, ${n}">${znak('usun')}</button>` : ''}
             <button class="kw" id="l${i}${m}" data-losuj="${i}${m}" data-tryb="losowanie" aria-label="Losuj: ${DNI[i]}, ${n}">${znak('losuj')}</button></div>`;
         }).join('') + kalorieDnia(d)}</section>`;
     }).join('') + (t.dni.some(d => Object.keys(L.POSILKI).some(m => d[m])) ? `<div class="rzad" style="margin-top:20px"><button id="wyczysc-tydzien" data-wyczysc-tydzien data-tryb="czyszczenie">Skasuj dania z tygodnia${podpowiedz('czyszczenie')}</button></div>` : '')];
@@ -364,7 +365,7 @@ function oknoWyboru(gdzie) {
   okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
     ${p ? `<div class="rzad"><button data-pokaz="${gdzie}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
     ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
-    `<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
+    `${t.dni[i][m] ? `<button data-oproznij="${gdzie}">Usuń danie</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`);
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {
@@ -474,6 +475,7 @@ const KLIK = {
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
   wybierz: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
+  oproznij(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); }, // wolna pozycja: losowanie może ją wypełnić
   pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d); },
   filtr(v) { widok.filtr = v; rysuj(); },
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },

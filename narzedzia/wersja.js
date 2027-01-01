@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const baza = new URL('../', import.meta.url);
-export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'kolory.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js',
+export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'kolory.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js', 'aktualizacja.js',
   'firebase/firebase-app.js', 'firebase/firebase-auth.js', 'firebase/firebase-firestore.js', 'manifest.webmanifest', 'dane/przepisy.json',
   'czcionki/figtree-latin-wght-normal.woff2', 'czcionki/figtree-latin-ext-wght-normal.woff2',
   'ikony/180.png', 'ikony/192.png', 'ikony/512.png'];
@@ -15,7 +15,10 @@ export function odcisk() {
   return h.digest('hex').slice(0, 12);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const sw = new URL('sw.js', baza);
+  const sw = new URL('sw.js', baza), czas = new URL('aktualizacja.js', baza);
+  // nowy czas tylko wtedy, gdy coś się zmieniło
+  if (!fs.readFileSync(sw, 'utf8').includes(`const WERSJA = '${odcisk()}';`))
+    fs.writeFileSync(czas, fs.readFileSync(czas, 'utf8').replace(/AKTUALIZACJA = .*;/, `AKTUALIZACJA = '${new Date().toISOString().slice(0, 16)}:00Z';`));
   fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
     .replace(/const WERSJA = .*;/, `const WERSJA = '${odcisk()}';`)
     .replace(/const PLIKI = .*;/, `const PLIKI = ${JSON.stringify(['./', ...PLIKI])};`));

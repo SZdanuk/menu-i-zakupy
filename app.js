@@ -2,6 +2,7 @@ import * as L from './logika.js';
 import * as K from './kolory.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
+import { AKTUALIZACJA } from './aktualizacja.js';
 
 const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
@@ -243,7 +244,8 @@ const WIDOKI = {
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
       ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
       <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`}
-      <h2>Kolory</h2><p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(K.ZESTAWY).map(([id, [n, a, b]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n}</button>`).join('')}</div>`];
+      <h2>Kolory</h2><p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(K.ZESTAWY).map(([id, [n, a, b]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n}</button>`).join('')}</div>
+      <p class="szary" id="aktualizacja" style="margin-top:24px">Ostatnia aktualizacja aplikacji: ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`];
   },
 
   edycja() {

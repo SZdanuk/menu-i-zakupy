@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as L from '../logika.js';
 import { odcisk } from '../narzedzia/wersja.js';
+import { AKTUALIZACJA } from '../aktualizacja.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
 const stan = () => { const s = L.nowyStan(); L.dolacz(s, plik()); return s; };
@@ -13,6 +14,7 @@ test('plik z przepisami jest poprawny', () => { L.sprawdzBaze(plik()); L.sprawdz
 
 test('wersja w sw.js zgadza się z plikami (npm run wersja)', () => {
   assert.ok(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8').includes(`'${odcisk()}'`));
+  assert.ok(Date.parse(AKTUALIZACJA) > Date.parse('2027-01-01T12:00:00Z'));
 });
 
 test('tydzień zaczyna się w poniedziałek, także na przełomie roku i przy zmianie czasu', () => {

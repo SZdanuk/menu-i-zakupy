@@ -90,6 +90,8 @@ label.pozycja:has(:checked) .ikona{opacity:.45}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}
+/* dopiski z 21:37: żółte litery, a pod nimi ciemne tło, bo na białym nie byłoby ich widać */
+label.pozycja span.zolte{flex:0 1 auto;margin-right:auto;padding:2px 9px;border-radius:8px;background:#33240a;color:#ffd60a;font-weight:700}
 .zakup{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--linia);min-height:52px}
 .zakup .pozycja{border:0;flex:1}
 .zakup>button{flex:none;color:var(--szary);border:0;background:transparent}
@@ -147,7 +149,6 @@ header .cofnij{border:0}
 #lista-tygodnia{display:flex;align-items:center;gap:8px}
 .notatniki{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 18px;padding:8px 8px 0 0;margin-top:18px}
 .notes{--ok:var(--okladka);--kartka:var(--tlo);--linie:#cfdcec;position:relative;display:flex;min-height:170px;padding:9px 7px 8px;border:0;border-radius:16px;background:var(--ok);text-align:left;box-shadow:2px 4px 0 #0000002e}
-.notes.teraz{--ok:var(--zaznaczenie)}
 .notes.stary{--ok:#8a6a3f;--kartka:#f1e2ba;--linie:#d3bd8c;--szary:#5f4526;--jasny:#d9c089;--zaznaczenie:#8a6a3f;color:#2c1a08}
 .kartka{flex:1;display:flex;flex-direction:column;gap:2px;padding:15px 10px 12px;border-radius:8px;background:repeating-linear-gradient(var(--kartka) 0 19px,var(--linie) 19px 21px)}
 .stary .kartka{background:radial-gradient(circle at 88% 14%,#b98d4a40 0 12px,#0000 13px),radial-gradient(circle at 8% 92%,#b98d4a33 0 20px,#0000 22px),repeating-linear-gradient(var(--kartka) 0 19px,var(--linie) 19px 21px)}
@@ -184,6 +185,11 @@ header .cofnij{border:0}
 .miniatury .kartka::after{content:'';position:absolute;left:0;bottom:0;width:13px;height:13px;border-radius:0 5px 0 0;background:linear-gradient(45deg,var(--ok) 50%,#b79a63 50%)}
 .miniatury .kartka b{font-size:14px;padding-right:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .miniatury .kartka small{font-size:13px}
+/* stara podkładka: ta sama pognieciona kartka, tylko w kratkę */
+.miniatury .notes.deska{padding:13px 6px 6px;border-radius:9px}
+.miniatury .deska .kartka{padding:9px 7px 7px;background:var(--papier),var(--kubek) var(--gdzie) no-repeat,linear-gradient(var(--kreska) 1px,#0000 1px) 0 0/9px 9px,linear-gradient(90deg,var(--kreska) 1px,#0000 1px) 0 0/9px 9px,var(--stary);box-shadow:inset 0 0 13px #7a4a1c66}
+.miniatury .klips{--metal:#c9c3b6,#837a6c;top:-6px;width:46px;height:18px;margin-left:-23px;border-radius:6px 6px 3px 3px}
+.miniatury .klips::before{top:4px;width:7px;height:7px;margin-left:-3.5px}
 .miniatury .ile{font-size:13px;padding:4px 0 0 10px}
 .miniatury .ptaszek{width:20px;height:20px;right:10px;bottom:11px}
 .miniatury .kolko{top:-15px;left:24%;transform:scale(.65)}
@@ -191,6 +197,14 @@ header .cofnij{border:0}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .notes{rotate:none;filter:none}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .notes .kartka{background:#fff;box-shadow:none;clip-path:none}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .miniatury .kartka::after{display:none}
+/* lista z menu: drewniana podkładka z klipsem i papierem w kratkę; klips w kolorze zestawu oznacza trwającą listę */
+.notes.deska{--ok:#a9713c;padding:20px 9px 9px;border-radius:12px;background:repeating-linear-gradient(91deg,#0000 0 11px,#00000014 11px 12px,#0000 12px 19px,#ffffff12 19px 21px),linear-gradient(135deg,#ffffff26,#0000 45%,#0000002b),var(--ok)}
+.deska .kartka{padding:16px 10px 11px;border-radius:3px;background:linear-gradient(var(--linie) 1px,#0000 1px) 0 0/12px 12px,linear-gradient(90deg,var(--linie) 1px,#0000 1px) 0 0/12px 12px,var(--kartka);box-shadow:0 1px 3px #0005}
+.klips{--metal:#eef1f4,#98a1ad;position:absolute;top:-8px;left:50%;width:74px;height:26px;margin-left:-37px;border-radius:8px 8px 4px 4px;background:linear-gradient(var(--metal));box-shadow:0 2px 3px #0005}
+.klips::before{content:'';position:absolute;left:50%;top:5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#4d5560}
+.teraz .klips{--metal:color-mix(in srgb,var(--czerwony),#fff 28%),var(--czerwony)}
+.teraz .klips::before{background:#fff}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .notes.deska{--ok:var(--okladka);background:var(--ok)}
 /* przesuwanie kafelka */
 .notes.przesuwana{z-index:1;touch-action:none;cursor:grab;outline:3px solid var(--zolty);outline-offset:3px;animation:kolysz .5s ease-in-out infinite alternate}
 .notes.ciagniety{z-index:3;pointer-events:none;cursor:grabbing;animation:none;scale:1.05;box-shadow:0 12px 26px #0008}
@@ -244,7 +258,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 [data-zestaw=gryffindor] .miniatury .kartka::after{display:none}
 [data-zestaw=gryffindor] .miniatury .ile{padding-left:0;color:#fff}
 [data-zestaw=gryffindor] .gwiazdka{display:block;margin:auto;color:#f3c94b}
-[data-zestaw=gryffindor] :is(.kolko,.olowek,.ptaszek){display:none}
+[data-zestaw=gryffindor] :is(.kolko,.klips,.olowek,.ptaszek){display:none}
 [data-zestaw=epoka-lodowcowa] header{background:linear-gradient(#2b5a73,#3d6f88);border-bottom:3px solid #cfe8f3}
 [data-zestaw=epoka-lodowcowa] h1::after{content:'🌰';margin-left:10px;font-size:20px}
 /* śnieg: trzy warstwy płatków przesuwane o wysokość kafelka, więc pętla nie ma szwu; porusza nimi sama karta graficzna */

@@ -14,7 +14,7 @@ await trzymaj('#losuj');assert((await p.textContent('#w0o')).length>0);await gra
 await ustaw('zakupy');await grane('odhacz');assert.match(await p.textContent('#r-dzwieki'),/Tylko zakupy/);await p.screenshot({path:D+'dz.png'});
 await p.click('[data-zakladka=tydzien]');await trzymaj('#losuj');await grane();
 await p.click('[data-zakladka=zakupy]');await p.click('#nowa-lista');await p.click('[form=lista]');await p.click('.notes.nowa');for(const x of['sok','kawa']){await p.fill('#dopisek',x);await p.press('#dopisek','Enter');await p.clock.runFor(5)}
-const odhacz=()=>p.locator('.karta [data-dopisane]').first().click();await odhacz();await grane('odhacz');await odhacz();await grane('komplet');await p.click('#r-kupione');await p.locator('#r-kupione+.tresc [data-dopisane]').first().click();await grane('cofnij');
+const odhacz=()=>p.locator('.karta [data-dopisane]:not(:checked)').first().click();await odhacz();await grane('odhacz');await odhacz();await grane('komplet');await p.locator('.karta [data-dopisane]:checked').first().click();await grane('cofnij');
 await p.click('#wstecz-lista');await p.locator('.notes').click({button:'right'});await p.click('[data-do-archiwum]');await grane('archiwum');
 await ustaw('wszystkie');await grane('komplet');await p.click('[data-zakladka=tydzien]');await trzymaj('#losuj');await grane('losuj');await trzymaj('#l1o');await grane('losujDanie');await trzymaj('#x1o');await grane('kosz');await trzymaj('#losuj',300);await grane();
 // po ponownym otwarciu ustawienie zostaje; motyw ukrytego zestawu

@@ -1,7 +1,7 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
 import { ikona } from './ikony.js';
-import { notatnik, miniatura, OKLADKI } from './notatniki.js';
+import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
 import * as D from './synchronizacja.js';
@@ -202,6 +202,7 @@ const odDzis = data => data > dzis() ? data : dzis();
 const zostaloDni = () => L.dniOd(widok.tydzien, dzis());
 const policzListe = () => L.produktyListy(S, otwartaLista(), dzis());
 
+let naMiejscu = { lista: '', ids: new Set() }; // pozycje pokazane jako niekupione od wejścia do listy
 let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przycisk i rysowanie, które na niego czeka
 
 // ---- Widoki ----
@@ -324,11 +325,14 @@ const WIDOKI = {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${ikona(nazwa, dzial)}</i>` : ''}<span>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
-    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
-    // kupione schodzą na dół; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
-    const produkty = kupione => widoczne.filter(p => L.czyKupione(t, p) === kupione), dopisane = kupione => t.dopisane.filter(d => !!d.odhaczona === kupione);
-    const doKupienia = dopisane(false).length + produkty(false).filter(p => !p.wDomu).length, ileKupionych = dopisane(true).length + produkty(true).length;
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', L.o2137(d.id) ? 'zolte' : ''), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
+    // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
+    if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
+    for (const p of widoczne) if (!L.czyKupione(t, p)) naMiejscu.ids.add(p.id);
+    for (const d of t.dopisane) if (!d.odhaczona) naMiejscu.ids.add('d-' + d.id);
+    const produkty = naDole => widoczne.filter(p => naMiejscu.ids.has(p.id) !== naDole), dopisane = naDole => t.dopisane.filter(d => naMiejscu.ids.has('d-' + d.id) !== naDole);
+    const doKupienia = t.dopisane.filter(d => !d.odhaczona).length + widoczne.filter(p => !p.wDomu && !L.czyKupione(t, p)).length, ileKupionych = dopisane(true).length + produkty(true).length;
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
     return [`<h1 tabindex="-1">${esc(L.nazwaListy(t))}</h1><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć z archiwum</button></div>` : ''}`,
     `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
@@ -555,7 +559,7 @@ const KLIK = {
   edytujListe() { widok.edycjaListy = !widok.edycjaListy; rysuj(); },
   zakladka(v) { // dotknięcie Zakupów, gdy już w nich jesteśmy, wraca do kafelków
     if (v === 'zakupy' && widok.zakladka === v) { widok.lista = ''; widok.archiwum = false; }
-    widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = v; zmien(); naGore(); },
+    naMiejscu.lista = ''; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = v; zmien(); naGore(); },
   ustawienia() { KLIK.zakladka('ustawienia'); },
   osoba: oknoOsoby,
   usunOsobe() { S.osoby = S.osoby.filter(o => o.id !== osoba); $('okno').close(); zmien(); },
@@ -600,7 +604,7 @@ const KLIK = {
   kolorListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
     const wybrany = Object.hasOwn(OKLADKI, l.kolor ?? '') ? l.kolor : '';
-    okno(`<h2 tabindex="-1" autofocus>Kolor listy</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p><div class="kolory">${[['', ['Zwykły', l.rodzaj === 'dodatkowa' ? '#8a6a3f' : 'var(--okladka)']], ...Object.entries(OKLADKI)].map(([k, [n, c]]) => `<button data-ustaw-kolor-listy="${l.id} ${k}" aria-pressed="${k === wybrany}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+    okno(`<h2 tabindex="-1" autofocus>Kolor listy</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p><div class="kolory">${[['', ['Zwykły', l.rodzaj === 'dodatkowa' ? '#8a6a3f' : DREWNO]], ...Object.entries(OKLADKI)].map(([k, [n, c]]) => `<button data-ustaw-kolor-listy="${l.id} ${k}" aria-pressed="${k === wybrany}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
   },
   ustawKolorListy(v) {
     const [id, k] = v.split(' '), l = S.listy.find(x => x.id === id);
@@ -701,7 +705,7 @@ function pokazNowa(id) { // po utworzeniu listy zostajemy przy kafelkach
 }
 function pokazListe(id) {
   if (noweListy.includes(id)) zapamietajNowe(noweListy.filter(x => x !== id));
-  widok.lista = id; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = 'zakupy'; $('okno').close(); zmien(); naGore();
+  naMiejscu.lista = ''; widok.lista = id; widok.przesuwana = ''; widok.edycjaListy = false; widok.zakladka = 'zakupy'; $('okno').close(); zmien(); naGore();
 }
 const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z-od" type="date" value="${od}"></label>
       <label class="pole"><span>Do</span><input id="z-do" type="date" value="${doDnia}"></label>

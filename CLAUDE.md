@@ -24,6 +24,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
 - Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `ikony.js`: emoji na liście zakupów, dobierane po nazwie (także dopisków), a gdy się nie uda, po dziale. Kolejność reguł ma znaczenie.
+- Niespodzianki na liście (życzenia użytkownika): dopisek „Leon” ma ikonkę 🔥 (`ikony.js`), a dopiski dodane o 21:37 są żółte (`o2137` w `logika.js`, czas z id dopisku).
 - `notatniki.js`: rysunki kafelków z listami; kolory i układ w `styl.css` (`.notes`).
 - `dzwieki.js`: dźwięki tworzone w telefonie (Web Audio), bez nagrań. Mają być ciepłe i kuchenne: papier, ołówek, młynek do kawy, drewno, szklanka; bez „kosmicznych” pisków (życzenie użytkownika). W `app.js` gra je `zagraj(nazwa, zakupy)`, tylko po działaniu na tym telefonie, nie po zmianach drugiej osoby. Ukryte zestawy kolorów mają własne motywy (klucz = id zestawu); bez melodii z gier i filmów. Nowy ukryty zestaw musi mieć motyw.
 - `zdjecia.js` i `tla/`: zdjęcie w tle do każdego zestawu poza wysokim kontrastem (22 pliki, wszystkie z Wikimedia Commons, z autorem i licencją; część na CC BY i CC BY-SA, więc podpis w Ustawieniach musi zostać). Domyślnie wyłączone (wymaganie użytkownika), włącza się je w Ustawieniach przy kolorach, osobno na telefonie. Plik pobiera się dopiero po włączeniu i `sw.js` trzyma go w osobnym schowku `zdjecia`, więc inne zdjęcie musi mieć inną nazwę pliku. Napisy poza kartami dostają pełne tło w `styl.css` (`[data-zdjecie]`); pilnuje tego `testy/przegladarka/zdjecia.cjs`.
@@ -88,7 +89,7 @@ Kalorie:
 3. Na ekranie przepisu z planu ilości są przeliczone: pełne gramy, sztuki do połówek. Lista zakupów liczy z wartości dokładnych.
 
 Listy zakupów (osobne, nie dzielone tygodniami; wygląd według artefaktu `69374970-55b2-4995-8c45-ae4a9bbe1b74`):
-- Zakładka Zakupy pokazuje kafelki-notatniki (`notatniki.js`: gruba okładka, kartka w linie, jasna także w trybie ciemnym (uwaga użytkownika), dwa kółka, ołówek; ptaszek, gdy wszystko kupione), w Gryffindorze księgi czarów. Lista dodatkowa ma w każdym zestawie kolor starego, pożółkłego zeszytu.
+- Zakładka Zakupy pokazuje kafelki-notatniki (`notatniki.js`: lista z menu to drewniana podkładka z klipsem i papierem w kratkę, `.deska`, wybrana przez użytkownika, z klipsem w kolorze zestawu, gdy lista trwa; dodatkowa to notatnik, `.stary`: gruba okładka, kartka w linie, jasna także w trybie ciemnym (uwaga użytkownika), dwa kółka, ołówek; ptaszek, gdy wszystko kupione), w Gryffindorze księgi czarów. Lista dodatkowa ma w każdym zestawie kolor starego, pożółkłego zeszytu.
 - „Lista z menu” ma daty i liczy się na bieżąco z menu, więc zmiana dania zmienia listę, a odhaczenia zostają. „Lista dodatkowa” nie ma dat, są na niej same dopiski. Bez własnej nazwy tytułem listy z menu są daty, a dodatkowa dostaje przy zapisie nazwę „Lista zakupów” z datą i godziną.
 - Listy nie powstają same: „Nowa lista” w Zakupach tworzy tylko listę dodatkową, a lista z menu powstaje tylko w Tygodniu (decyzja użytkownika): „Zrób listę zakupów” w Tygodniu (gdy jest lista na te dni, otwiera ją) albo okno wybranych dni. Po utworzeniu listy aplikacja zostaje przy kafelkach, a nowy ma znacznik „NEW” (osobno na telefonie, klucz `menu-i-zakupy-nowe-listy`), który znika po wejściu do listy. Gdy dni są już na innej liście, aplikacja ostrzega. Daty i nazwę zmienia ołówek w nagłówku listy, tam też jest usuwanie.
 - Trwająca lista liczy się od dziś, miniona w całości. Archiwum: miesiąc po ostatnim dniu, a dodatkowa miesiąc po ostatniej zmianie (`zmiana`); „Przywróć” liczy miesiąc od nowa. Lista z menu w archiwum jest zamrożona (`zamrozListy`): zmiany menu i przepisów jej nie ruszają, a po przywróceniu znowu liczy się z menu. Nic nie usuwa się samo. Archiwum jest wyliczane, nic się nie przenosi; wyjątkiem jest lista odłożona ręcznie (pole `archiwum`).
@@ -101,7 +102,7 @@ Produkty na liście:
 3. Pomiń produkty usunięte ręcznie z tej listy (można je przywrócić).
 4. Pogrupuj według działów.
 
-Kupione produkty i dopiski schodzą na dół do zwiniętej grupy „Kupione”, a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
+Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
 
 Kalendarz w Tygodniu służy do losowania na wybrane dni i do zrobienia z nich listy; dni nie są zapamiętywane.
 

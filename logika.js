@@ -317,6 +317,8 @@ export function pogrupuj(lista) {
 // Pozycja jest kupiona, dopóki potrzebna ilość nie przekroczy tej, przy której ją odhaczono.
 export const czyKupione = (tydzien, p) => Object.hasOwn(tydzien.kupione, p.id) && tydzien.kupione[p.id] >= (p.ilosc ?? 0);
 
+// Niespodzianka (życzenie użytkownika): dopiski z 21:37 są żółte. Id dopisku zaczyna się od czasu dodania.
+export function o2137(id) { const m = /^[0-9a-z]{8}(?=-|$)/.exec(id), d = m && new Date(parseInt(m[0], 36)); return !!d && d.getFullYear() > 2020 && d.getFullYear() < 2059 && d.getHours() === 21 && d.getMinutes() === 37; }
 export const naLiscie = (tydzien, lista) => lista.filter(p => !tydzien.usuniete.includes(p.id));
 
 // ---- Liczby ----

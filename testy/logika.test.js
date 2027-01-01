@@ -423,3 +423,9 @@ test('kolejność list: ręczna ma pierwszeństwo, nowa jest na początku, archi
   L.ustawKolejnosc(s, ['b', 'm', 'a']); L.sprawdzStan(s); assert.equal(ulozone(), 'bma'); s.listy.push(n('c')); assert.equal(ulozone(), 'cbma');
   L.doArchiwum(s, s.listy[1], dzis); assert.ok(!('miejsce' in s.listy[1]));
 });
+
+test('dopiski z 21:37 są rozpoznawane po id, inne nie', () => {
+  const id = (g, m) => new Date(2027, 0, 1, g, m, 30).getTime().toString(36);
+  assert.ok(L.o2137(id(21, 37))); assert.ok(L.o2137(id(21, 37) + '-03'));
+  for (const x of [id(21, 36), id(21, 38), id(9, 37), 'a', 'zzzzzzzz', '']) assert.ok(!L.o2137(x), x);
+});

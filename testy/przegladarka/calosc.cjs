@@ -14,7 +14,7 @@ await p.selectOption('#sp0','+');await p.fill('#p-nazwa','Koperek');await p.sele
 assert.match(await p.$eval('#sp0',s=>s.selectedOptions[0].text),/Koperek/);await p.fill('#si0','1,5');
 await p.selectOption('#sp1','ziemniaki');await p.fill('#si1','500');await p.fill('#e-opis','Ugotuj.\nPodaj.');await szer('edycja');
 await p.reload();await p.waitForSelector('#formularz');assert.equal(await p.inputValue('#si0'),'1,5');await p.screenshot({path:D+'5.png',fullPage:true});
-await p.click('#formularz .glowny');await p.fill('#szukaj','kop');assert.equal(await p.locator('.pozycja:visible').count(),1);
+await p.click('#formularz .glowny');await p.fill('#szukaj','koper');assert.equal(await p.locator('.pozycja:visible').count(),1);
 await p.click('.pozycja:visible');assert.match(await p.textContent('#okno'),/Koperek: 1,5 szt/);await p.screenshot({path:D+'6.png'});
 await p.click('[data-zmien-przepis]');await p.click('#e-wiecej');await p.click('#formularz .glowny');await p.fill('#szukaj','');
 // usuń przykładowe -> zostaje 1
@@ -31,9 +31,9 @@ await p.click('[data-zakladka=tydzien]');for(let i=0;i<5;i++)await p.click('#wie
 await p.click('[data-wyczysc]');await p.click('[data-tak]');assert(!/kawa/.test(await p.textContent('#srodek')));
 await p.click('[data-zakladka=przepisy]');
 await p.evaluate(()=>{navigator.canShare=undefined});await p.click('#ustawienia');await p.click('[data-kolor=morze]');await szer('ustawienia');await p.screenshot({path:D+'10.png',fullPage:true});const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-eksport]')]);await d.saveAs(D+'kopia.json');
-await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),26);
-await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),26);
-await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),38);
+await p.click('[data-zakladka=przepisy]');await p.click('[data-usun-przyklady]');await p.click('[data-tak]');assert.equal(await p.locator('#srodek .pozycja').count(),30);
+await p.reload();await p.waitForSelector('.dzien');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),30);
+await p.click('#ustawienia');assert.equal(await p.getAttribute('[data-kolor=morze]','aria-pressed'),'true');await p.setInputFiles('#plik',D+'kopia.json');await p.click('[data-tak]');await p.click('[data-zakladka=przepisy]');assert.equal(await p.locator('#srodek .pozycja').count(),42);
 await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:360,height:700});await p.click('[data-zakladka=tydzien]');await szer('360');await p.screenshot({path:D+'8.png'});
 await p.click('[data-zakladka=przepisy]');await p.click('[data-przepis=papryki-meksykanskie]');await p.screenshot({path:D+'12.png'});console.log('OK, błędy:',err);await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -6,7 +6,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- Prawdziwych przepisów jeszcze nie ma. Użytkownik prześle notatki i zdjęcia; trzeba je wpisać do `dane/przepisy.json`.
+- W `dane/przepisy.json` jest 6 prawdziwych przepisów ze zdjęć książki i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
 - Ustawienia: 20 zestawów kolorów (osobno na każdym telefonie), wspólna baza, kopia zapasowa.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włącza użytkownik). Repozytorium jest publiczne.

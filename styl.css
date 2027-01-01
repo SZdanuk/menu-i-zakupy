@@ -83,6 +83,8 @@ main h2{margin:22px 0 4px}
 .pozycja .zrodlo{display:block;color:var(--szary);font-size:13px}
 #zrodlo a{color:inherit}
 label.pozycja{cursor:pointer;justify-content:flex-start}
+label.pozycja .ikona{flex:none;width:26px;font-size:22px;line-height:1;font-style:normal;text-align:center}
+label.pozycja:has(:checked) .ikona{opacity:.45}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}

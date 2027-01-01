@@ -13,7 +13,7 @@ const gole=()=>p.evaluate(()=>{const w=document.createTreeWalker(document.queryS
 const czyste=async x=>{const z=await gole();assert(!z.length,x+': '+z.join(' | '))};
 const foto=x=>p.screenshot({path:D+x+'.png',animations:'disabled'});
 for(const z of['tydzien','przepisy','zakupy']){await p.click(`[data-zakladka=${z}]`);await czyste(z);await foto('tlo-'+z)}
-await p.click('#nowa-lista');await p.check('[value=menu]');await p.click('[form=lista]');await czyste('kafelki');await foto('tlo-kafelki');await p.click('.notes.nowa');await czyste('lista');await foto('tlo-lista');await p.click('#wstecz-lista');
+await p.click('[data-zakladka=tydzien]');await p.click('#lista-tygodnia');await czyste('kafelki');await foto('tlo-kafelki');await p.click('.notes.nowa');await czyste('lista');await foto('tlo-lista');await p.click('#wstecz-lista');
 await p.click('#ustawienia');await p.evaluate(()=>document.querySelectorAll('[data-rozwin][aria-expanded=false]').forEach(b=>b.click()));await czyste('ustawienia');await p.check('#dodawanie');await p.click('[data-zakladka=przepisy]');await p.click('[data-nowy]');await czyste('formularz');await foto('tlo-formularz');await p.click('#anuluj-gora');
 if(process.env.WSZYSTKIE)for(const s of['light','dark']){await p.emulateMedia({colorScheme:s});for(const k of process.env.WSZYSTKIE.split(',')){await p.evaluate(k=>localStorage.setItem('menu-i-zakupy-kolor',k),k);await p.reload();await p.waitForSelector('.dzien');await p.waitForLoadState('networkidle');await foto(`w-${k}-${s}`)}}
 // bez zasięgu zdjęcie jest z pamięci, po wyłączeniu znika

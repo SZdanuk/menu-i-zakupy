@@ -224,7 +224,7 @@ export function listaZakresu(stan, od, doDnia) {
 
 // ---- Listy zakupów ----
 // Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
-// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; kolor: okładka z notatniki.js.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js.
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
@@ -233,14 +233,28 @@ export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l
 export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
 export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
 // Trwająca lista liczy się od dziś, a miniona w całości
-export const produktyListy = (stan, l, dzis) => l.rodzaj !== 'menu' ? [] : listaZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia);
+// Lista zamrożona nie patrzy już na menu ani na przepisy
+export const produktyListy = (stan, l, dzis) => l.zamrozone ? structuredClone(l.zamrozone) : l.rodzaj !== 'menu' ? [] : listaZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia);
 // Produkty „sprawdź, czy jest w domu” nie liczą się do postępu
 export function postep(stan, l, dzis) {
   const p = naLiscie(l, produktyListy(stan, l, dzis)).filter(x => !x.wDomu);
   return { razem: p.length + l.dopisane.length, zostalo: p.filter(x => !czyKupione(l, x)).length + l.dopisane.filter(d => !d.odhaczona).length };
 }
-export const doArchiwum = (l, dzis) => { l.archiwum = dzis; };
-export const zArchiwum = (l, dzis) => { delete l.archiwum; l.przywrocona = dzis; };
+const doZapisu = ({ id, nazwa, jednostka, dzial, wDomu, ilosc, waga, sztuka }) => ({ id, nazwa, jednostka, dzial: dzial ?? '', wDomu: !!wDomu, ilosc, ...(waga ? { waga } : {}), ...(sztuka ? { sztuka } : {}) });
+// Listy z menu w archiwum dostają produkty na stałe, a przywrócone znowu liczą się z menu. Zwraca, czy coś się zmieniło.
+export function zamrozListy(stan, dzis) {
+  let zmiana = false;
+  for (const l of stan.listy) {
+    const ma = l.rodzaj === 'menu' && wArchiwum(l, dzis);
+    if (ma && !l.zamrozone) l.zamrozone = produktyListy(stan, l, dzis).map(doZapisu); else if (!ma && l.zamrozone) delete l.zamrozone; else continue;
+    zmiana = true;
+  }
+  return zmiana;
+}
+// ids: kafelki w nowej kolejności
+export function ustawKolejnosc(stan, ids) { ids.forEach((id, i) => { const l = stan.listy.find(x => x.id === id); if (l) l.miejsce = i; }); }
+export const doArchiwum = (stan, l, dzis) => { l.archiwum = dzis; delete l.miejsce; zamrozListy(stan, dzis); };
+export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsce; l.przywrocona = dzis; zamrozListy(stan, dzis); };
 // Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
 export function tekstListy(stan, l, dzis, { opis = '', ikona = null } = {}) {
   const produkty = naLiscie(l, produktyListy(stan, l, dzis)), doKupienia = produkty.filter(p => !czyKupione(l, p)), kreska = '━'.repeat(22);
@@ -255,10 +269,10 @@ export function tekstListy(stan, l, dzis, { opis = '', ikona = null } = {}) {
     ...(kupione.length ? [kreska, 'JUŻ KUPIONE', ...kupione, ''] : []), kreska, `Udanych zakupów!${ikona ? ' 🙂' : ''}`, ''].join('\n');
 }
 export const listyNaDni = (stan, od, doDnia, dzis) => stan.listy.filter(l => l.rodzaj === 'menu' && l.od <= doDnia && l.doDnia >= od && !wArchiwum(l, dzis));
-// Kolejność kafelków: trwająca, przyszłe, dodatkowe, minione od najnowszej
+// Kolejność kafelków: trwająca, przyszłe, dodatkowe, minione od najnowszej. Po ręcznym przesunięciu rządzi miejsce, a nowe listy są na początku.
 export function ulozListy(listy, dzis) {
   const nr = l => l.rodzaj !== 'menu' ? 2 : l.doDnia < dzis ? 3 : l.od <= dzis ? 0 : 1;
-  return [...listy].sort((a, b) => nr(a) - nr(b) || (nr(a) === 2 ? b.zmiana.localeCompare(a.zmiana) : nr(a) === 3 ? b.od.localeCompare(a.od) : a.od.localeCompare(b.od)) || (a.id < b.id ? -1 : 1));
+  return [...listy].sort((a, b) => (a.miejsce ?? -1) - (b.miejsce ?? -1) || nr(a) - nr(b) || (nr(a) === 2 ? b.zmiana.localeCompare(a.zmiana) : nr(a) === 3 ? b.od.localeCompare(a.od) : a.od.localeCompare(b.od)) || (a.id < b.id ? -1 : 1));
 }
 // Jednorazowo: odhaczenia i dopiski z tygodni oraz z dawnych „wybranych dni” przechodzą na listy.
 // Id są stałe, więc dwa telefony robiące to osobno dostaną te same listy.
@@ -428,7 +442,8 @@ export function sprawdzStan(s) {
   const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);
   ok(Array.isArray(s.listy));
   for (const l of s.listy) {
-    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string'));
+    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
+    ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
     okLista(l);
   }

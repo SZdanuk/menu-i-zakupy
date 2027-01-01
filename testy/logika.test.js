@@ -393,8 +393,8 @@ test('dawne odhaczenia i dopiski przechodzą na listy, tylko raz', () => {
 test('lista: ręczne archiwum, przywracanie i tekst do wysłania', () => {
   const s = stan(), dzis = '2027-01-04', t = s.tygodnie[dzis] = L.nowyTydzien(), l = L.nowaLista({ rodzaj: 'menu', od: dzis, doDnia: '2027-01-10', kolor: 'zielony' }, dzis);
   t.dni[0].o = { przepis: 'schabowy', reczny: true }; s.listy = [l]; l.dopisane.push({ id: 'a', nazwa: 'kawa', odhaczona: false }, { id: 'b', nazwa: 'mydło', odhaczona: true });
-  L.doArchiwum(l, dzis); L.sprawdzStan(s); assert.ok(L.wArchiwum(l, dzis)); assert.deepEqual(L.listyNaDni(s, dzis, dzis, dzis), []);
-  L.zArchiwum(l, dzis); L.sprawdzStan(s); assert.ok(!L.wArchiwum(l, dzis)); assert.ok(!('archiwum' in l));
+  L.doArchiwum(s, l, dzis); L.sprawdzStan(s); assert.ok(L.wArchiwum(l, dzis)); assert.deepEqual(L.listyNaDni(s, dzis, dzis, dzis), []);
+  L.zArchiwum(s, l, dzis); L.sprawdzStan(s); assert.ok(!L.wArchiwum(l, dzis)); assert.ok(!('archiwum' in l));
   const p = L.produktyListy(s, l, dzis), [kupiony, usuniety] = p.filter(x => !x.wDomu); l.kupione[kupiony.id] = kupiony.ilosc ?? 0;
   const tekst = L.tekstListy(s, l, dzis, { opis: 'Z menu' }), [przed, po] = tekst.split('JUŻ KUPIONE');
   assert.match(tekst, /^LISTA ZAKUPÓW\n4 – 10 sty\nZ menu\n━+\nDo kupienia: \d+\n\nDOPISANE\n☐ kawa\n/);
@@ -402,4 +402,24 @@ test('lista: ręczne archiwum, przywracanie i tekst do wysłania', () => {
   if (usuniety) { assert.ok(przed.includes('☐ ' + usuniety.nazwa)); l.usuniete.push(usuniety.id); assert.ok(!L.tekstListy(s, l, dzis).includes(usuniety.nazwa)); }
   assert.match(L.tekstListy(s, l, dzis, { ikona: () => '🍎' }), /☐ 🍎 kawa/);
   s.listy[0].archiwum = 'x'; assert.throws(() => L.sprawdzStan(s));
+});
+
+test('lista w archiwum jest zamrożona: zmiany menu i przepisów jej nie ruszają, po przywróceniu liczy się z menu', () => {
+  const s = stan(), dzis = '2027-01-04', t = s.tygodnie[dzis] = L.nowyTydzien(), l = L.nowaLista({ rodzaj: 'menu', od: dzis, doDnia: '2027-01-10', autor: 'Ala' }, dzis), d = L.nowaLista({ rodzaj: 'dodatkowa' }, dzis); s.listy = [l, d];
+  t.dni[0].o = { przepis: 'schabowy', reczny: true }; const przed = L.produktyListy(s, l, dzis), widok = p => p.map(x => [x.id, x.nazwa, x.ilosc, x.jednostka, x.dzial, !!x.wDomu, L.drugaMiara(x.ilosc, x)]);
+  assert.ok(przed.length); assert.equal(L.zamrozListy(s, dzis), false); // czynna lista zostaje żywa
+  L.doArchiwum(s, l, dzis); L.sprawdzStan(structuredClone(s)); const post = L.postep(s, l, dzis);
+  L.znajdz(s, 'schabowy').skladniki.forEach(x => { if (x.ilosc) x.ilosc *= 2; }); L.wyczyscTydzien(t); s.produkty[przed[0].id].nazwa = 'Inna';
+  assert.deepEqual(widok(L.produktyListy(s, l, '2027-06-01')), widok(przed)); assert.deepEqual(L.postep(s, l, '2027-06-01'), post); assert.ok(L.tekstListy(s, l, dzis).includes(przed[0].nazwa));
+  assert.equal(L.zamrozListy(s, dzis), false); L.zArchiwum(s, l, dzis); assert.ok(!('zamrozone' in l)); assert.deepEqual(L.produktyListy(s, l, dzis), []);
+  // archiwum z upływu czasu zamraża się samo, lista dodatkowa nie potrzebuje
+  t.dni[0].o = { przepis: 'schabowy', reczny: true }; assert.equal(L.zamrozListy(s, '2027-03-01'), true); assert.ok(l.zamrozone.length); assert.ok(!d.zamrozone);
+  l.zamrozone[0].ilosc = 'x'; assert.throws(() => L.sprawdzStan(s));
+});
+
+test('kolejność list: ręczna ma pierwszeństwo, nowa jest na początku, archiwum ją zapomina', () => {
+  const s = stan(), dzis = '2027-01-04', n = (nazwa, x = {}) => ({ ...L.nowaLista({ rodzaj: 'dodatkowa', nazwa, ...x }, dzis), id: nazwa }), ulozone = () => L.ulozListy(s.listy, dzis).map(l => l.id).join('');
+  s.listy = [n('a'), n('b'), n('m', { rodzaj: 'menu', od: dzis, doDnia: dzis })]; assert.equal(ulozone(), 'mab');
+  L.ustawKolejnosc(s, ['b', 'm', 'a']); L.sprawdzStan(s); assert.equal(ulozone(), 'bma'); s.listy.push(n('c')); assert.equal(ulozone(), 'cbma');
+  L.doArchiwum(s, s.listy[1], dzis); assert.ok(!('miejsce' in s.listy[1]));
 });

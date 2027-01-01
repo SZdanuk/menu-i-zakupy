@@ -117,8 +117,15 @@ test('ukryte przepisy: osobny mały dokument, brak go w starszych danych nic nie
 
 test('kolor i archiwum listy trafiają do wspólnej bazy, a cofnięte znikają', () => {
   const s = stan(), l = L.nowaLista({ rodzaj: 'dodatkowa', nazwa: 'Drogeria' }, '2027-01-01'); s.listy = [l];
-  const k = structuredClone(s); k.listy[0].kolor = 'zielony'; L.doArchiwum(k.listy[0], '2027-01-01');
+  const k = structuredClone(s); k.listy[0].kolor = 'zielony'; L.doArchiwum(k, k.listy[0], '2027-01-01');
   const a = naDokumenty(s), b = naDokumenty(k);
   assert.deepEqual(roznice(a, b)[0].dane, { kolor: 'zielony', archiwum: '2027-01-01' }); assert.equal(zDokumentow(b).listy[0].archiwum, '2027-01-01');
   assert.deepEqual(Object.keys(roznice(b, a)[0].dane).sort(), ['archiwum', 'kolor']);
+});
+
+test('zamrożone produkty i autor listy przechodzą przez wspólną bazę bez strat', () => {
+  const s = stan(), dzis = '2027-01-04'; s.tygodnie[dzis] = L.nowyTydzien(); L.losujTydzien(s.przepisy, s.tygodnie[dzis]);
+  s.listy = [L.nowaLista({ rodzaj: 'menu', od: dzis, doDnia: '2027-01-10', autor: 'Ala' }, dzis)]; L.doArchiwum(s, s.listy[0], dzis);
+  const a = naDokumenty(s), [l] = zDokumentow(structuredClone(a)).listy; assert.ok(l.zamrozone.length > 5); assert.deepEqual(l, s.listy[0]);
+  assert.ok(!JSON.stringify(a, (k, v) => v === undefined ? 'BRAK' : v).includes('BRAK')); // Firestore nie przyjmuje undefined
 });

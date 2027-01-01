@@ -11,7 +11,7 @@ const lista=async p=>{await tab(p,'zakupy');if(!await p.locator('#dopisek').coun
 // obcy
 const C=await tel('C');await login(C,'c','zle');await C.waitForFunction(()=>/hasło/.test(document.getElementById('g-blad').textContent));await C.fill('#g-haslo','haslo123');await C.click('#g-zaloguj');await stan(C,'nie ma dostępu');
 console.log('1 obce konto odrzucone');
-await A.click('#w0o');await A.click('[data-ustaw="0oschabowy"]');await A.click('#lista-tygodnia');await A.click('.notes.nowa');await dodaj(A,'kawa');await tab(A,'tydzien');await login(A,'a');await stan(A,'Wysyłam');await stan(A,'aktualna');
+await A.click('#w0o');await A.click('[data-ustaw="0oschabowy"]');await A.click('#lista-tygodnia');await A.click('#okno [data-mimo-to]');await A.click('.notes.nowa');await dodaj(A,'kawa');await tab(A,'tydzien');await login(A,'a');await stan(A,'Wysyłam');await stan(A,'aktualna');
 await B.click('#w1o');await B.click('[data-ustaw="1oplacki"]');await login(B,'b');await stan(B,'aktualna');await lista(B);await B.waitForSelector('text=kawa');
 assert.match(await B.textContent('#srodek'),/Schab/);console.log('2 drugi telefon dostał dane');
 // na żywo + wpisywany tekst

@@ -802,10 +802,14 @@ function podpowiedzNazwe() {
   $('l-nazwa').placeholder = !menu ? nazwaZGodzina() : od && doDnia && od <= doDnia ? L.opisDni(od, doDnia) : '';
 }
 function utworzListe(dane) { const l = nowaLista(dane); S.listy.push(l); pokazNowa(l.id); }
-function zrobListe(dane) { // ostrzega, gdy któryś z tych dni jest już na innej liście
+function zrobListe(dane) { // listę z menu potwierdza się w oknie; ostrzega, gdy któryś z tych dni jest już na innej liście
   const jest = dane.rodzaj === 'menu' ? L.listyNaDni(S, dane.od, dane.doDnia, dzis()) : [];
-  if (!jest.length) return utworzListe(dane);
+  if (dane.rodzaj !== 'menu') return utworzListe(dane);
   nowaDoZrobienia = dane;
+  if (!jest.length) {
+    const ile = L.listaZakresu(S, dane.od, dane.doDnia).length;
+    return okno(`<h2 tabindex="-1" autofocus>Utworzyć listę zakupów?</h2><p class="szary">Z menu na ${L.opisDni(dane.od, dane.doDnia)}. ${ile ? `Produkty: ${ile}.` : 'W te dni nie ma jeszcze dań, więc lista będzie pusta. Wypełni się, gdy je wybierzesz.'}</p>`, '<button class="glowny" data-mimo-to>Utwórz listę</button><button data-zamknij>Anuluj</button>');
+  }
   okno(`<h2>Te dni są już na liście</h2><p>Druga lista na te same dni może sprawić, że kupicie coś dwa razy.</p><div class="rzad">${jest.map(l => `<button class="glowny" data-otworz-liste="${l.id}">Otwórz: ${esc(L.nazwaListy(l))}</button>`).join('')}</div>`, '<button data-mimo-to>Utwórz mimo to</button><button data-zamknij>Anuluj</button>');
 }
 // Lista dodatkowa bez własnej nazwy dostaje datę i godzinę

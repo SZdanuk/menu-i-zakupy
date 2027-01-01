@@ -5,9 +5,9 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 ## Stan na 1 stycznia 2027
 
-- Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
+- Etap 1 działa: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 259 prawdziwych przepisów i 12 przykładowych (`przyklad: true`). Prawdziwe: 58 ze źródłem „Zeszyt” (głównie zeszyt po babci), 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl i 130 ze stron dodanych 1 stycznia 2027: Ania Gotuje 44, Dietetycznie Zakręcona 35, Kuchcik Gotuje 20, Jadłonomia 12, Kuchnia Agaty 10, Kwestia Smaku 9. Kolejne dojdą ze zdjęć i notatek.
-- Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, uzupełnienie można mu zaproponować.
+- Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, a na propozycję uzupełnienia odpowiedział 1 stycznia 2027 „nie teraz”.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
@@ -90,7 +90,7 @@ Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja
 
 1. Prawdziwe przepisy, dodawanie i edycja, ręczne menu, lista zakupów.
 2. Wspólna baza dla dwóch telefonów, lista odhaczana na obu.
-3. Losowanie i reguły dni pracy oraz weekendu (wstępna wersja jest w prototypie).
+3. Losowanie i reguły dni pracy oraz weekendu (działa; reguła czeka na potwierdzenie, patrz „Do ustalenia”).
 4. Opcjonalnie: gotowanie na dwa dni, ulubione dania.
 
 ## Ustalone 1 stycznia 2027
@@ -115,12 +115,25 @@ Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja
 - **Węgierskie leczo z soczewicą („Czas na obiad”):** brak dołu strony na zdjęciu, więc brak numeru strony, a kalorie to szacunek.
 - **Przepisy ze stron (130, dodane 1 stycznia 2027):** liczba porcji bywa założeniem, gdy strona jej nie podaje (jest to napisane w przepisie). Kalorie: 35 ze strony, 28 przeliczonych z wartości na 100 g, 67 wyliczonych ze składników.
 - **Strony pominięte:** `mojegotowanie.pl` i `systemformy.pl` (regulaminy zabraniają kopiowania i wykorzystywania treści), `dietoterapia.com` (domena na sprzedaż, bez przepisów). Nie pobieraj z nich bez zgody właściciela. Na kwestiasmaku.com obowiązuje przerwa 10 s między stronami (`robots.txt`).
+- **Naleśniki gryczane ze szpinakiem i serami („Czas na obiad”, s. 151):** ze składników wychodzi ok. 690 kcal na porcję, a wpisane jest 472 z książki. Czy w książce są 2 porcje, czy 3?
 - **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 71.
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
 
 Prezentacja na claude.ai (prywatna, 14 slajdów, stan na 1 stycznia 2027): artefakt `0ef19016-a072-4d61-81ed-d3772f2b76c8`. Jak działa aplikacja i jak dodać własny przepis.
+
+## Pomysły z analizy (czekają na decyzję użytkownika)
+
+Numery z rozmowy z 1 stycznia 2027; punkty 1-4 są zrobione. Liczby pochodzą z symulacji na bazie sprzed dodania 130 przepisów ze stron, więc przed pracą trzeba je policzyć od nowa.
+
+5. Krótsza lista zakupów: losowanie dobiera dania o wspólnych składnikach (ok. 79 produktów na tydzień, mogłoby być ok. 58, a ze śniadaniami i obiadami na dwa dni ok. 47).
+6. Losowanie pilnuje kalorii: przy celach 2000 i 1600 kcal nie pasowało ok. 60% dni, mogłoby ok. 3%. Zdarza się, że całym obiadem jest barszcz (80 kcal).
+7. Mniej powtórek z poprzedniego tygodnia (wracało ok. 7 z 21 dań).
+8. Przekąska lub deser jako czwarty posiłek.
+9. Tydzień: dzisiejszy dzień na górze, dotknięcie dania otwiera przepis.
+10. Zakupy: kupione na dół, licznik „zostało 12”, informacja, do którego dania jest produkt.
+11. Cofanie losowania i kasowania oraz przenoszenie niekupionych dopisków na następny tydzień.
 
 ## Praca z użytkownikiem
 

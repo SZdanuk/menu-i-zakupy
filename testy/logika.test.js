@@ -108,7 +108,7 @@ test('kalorie: porcje do celu osoby, granice i dni bez kompletu', () => {
   assert.equal(L.listaZakupow(s, t)[0].ilosc, 580); // 3 posiłki * 150 g * 1,2857 = 578,6
   L.znajdz(s, 'xo').kcal = null; assert.equal(L.porcjeDnia(s, t, d), 1);
   L.znajdz(s, 'xo').kcal = 544; d.k = null; assert.equal(L.porcjeDnia(s, t, d), 1);
-  s.osoby = []; assert.equal(L.porcjeDnia(s, t, d), 3);
+  s.osoby = []; assert.equal(L.porcjeDnia(s, t, d), 2); // domyślnie dwie osoby
 });
 
 test('kalorie z pliku uzupełniają stare przepisy, ale nie nadpisują zmian', () => {
@@ -141,7 +141,7 @@ test('lista na zakres dat: tylko te dni, porcje swojego tygodnia, odhaczenia prz
   const s = stan(), a = s.tygodnie['2026-12-28'] = L.nowyTydzien(), b = s.tygodnie['2027-01-04'] = L.nowyTydzien();
   s.przepisy.push(przepis('r', ['o'], 1, [{ produkt: 'ryz', ilosc: 200 }])); // 100 g na porcję
   for (const d of [...a.dni, ...b.dni]) d.o = reczny('r');
-  b.porcje = 2;
+  a.porcje = 3; b.porcje = 2;
   const ile = (o, d) => L.listaZakresu(s, o, d)[0]?.ilosc;
   assert.equal(ile('2027-01-02', '2027-01-04'), 300 + 300 + 200);
   assert.equal(ile('2026-12-28', '2027-01-03'), L.listaZakupow(s, a)[0].ilosc);
@@ -174,4 +174,10 @@ test('formularz przepisu i błędne dane', () => {
   const t = L.nowyTydzien(); t.dni[0].s = reczny(s.przepisy[0].id); L.sprawdzStan(s);
   assert.ok(L.listaZakupow(s, t).some(p => p.nazwa === 'Usunięty produkt'));
   assert.throws(() => L.sprawdzBaze({}));
+});
+
+test('kasowanie tygodnia usuwa także dania ręczne, zostawia rodzaj dni i zakupy', () => {
+  const t = L.nowyTydzien(); t.dni[0].s = { przepis: 'a', reczny: true }; t.dni[1].o = { przepis: 'b', reczny: false }; t.dni[1].pusty = true; t.dni[2].praca = false; t.kupione.ser = 1;
+  L.wyczyscTydzien(t);
+  assert.ok(t.dni.every(d => !d.s && !d.o && !d.k)); assert.equal(t.dni[1].pusty, true); assert.equal(t.dni[2].praca, false); assert.deepEqual(t.kupione, { ser: 1 });
 });

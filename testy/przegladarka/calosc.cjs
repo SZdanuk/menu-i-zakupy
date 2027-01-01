@@ -1,7 +1,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');const D=(process.env.ROBOCZY||'/tmp')+'/';
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,defaultBrowserType:undefined});
 const p=await c.newPage();p.setDefaultTimeout(5000);const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
-const U='http://localhost:8123/';await p.goto(U);await p.waitForSelector('.dzien');
+const U='http://localhost:8123/';await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStorage.getItem('menu-i-zakupy-'+k)??localStorage.setItem('menu-i-zakupy-'+k,'od_razu')});await p.goto(U);await p.waitForSelector('.dzien');
 const szer=async n=>{const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(w<=0,n+' za szeroko '+w)};
 // ręczny wybór
 await p.click('#w0o');await p.screenshot({path:D+'1.png'});await p.click('[data-ustaw="0oschabowy"]');assert.match(await p.textContent('#w0o'),/Schabowy.*ręcznie/s);

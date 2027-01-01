@@ -7,7 +7,7 @@ export const POZIOMY = { 1: 'Szybkie', 2: 'Normalne', 3: 'Pracochłonne' };
 export const JEDNOSTKI = ['g', 'ml', 'szt.', 'kromki'];
 // Kolejność działów na liście zakupów
 export const DZIALY = ['Warzywa i owoce', 'Pieczywo', 'Mięso', 'Ryby', 'Nabiał', 'Suche', 'Przyprawy', 'Mrożonki', 'Napoje', 'Inne'];
-export const PORCJE = 3;
+export const PORCJE = 2;
 export const WERSJA = 1;
 
 // ---- Daty: zawsze lokalne, zapis RRRR-MM-DD ----
@@ -80,6 +80,8 @@ export function losujTydzien(przepisy, tydzien, los = Math.random, ktore = [0, 1
   for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) tydzien.dni[i][m] = null;
   for (const i of numery) for (const m in POSILKI) if (!tydzien.dni[i][m]?.reczny) losujPosilek(przepisy, tydzien, i, m, los);
 }
+// Kasuje wszystkie dania, także ręczne i zapamiętane w pustych dniach. Rodzaj dnia i lista zakupów zostają.
+export function wyczyscTydzien(tydzien) { for (const d of tydzien.dni) for (const m in POSILKI) d[m] = null; }
 export const MAX_ZAKRES = 62;
 export function sprawdzZakres(od, doDnia) {
   if (![od, doDnia].every(d => /^\d{4}-\d\d-\d\d$/.test(d))) return 'Wybierz obie daty.';

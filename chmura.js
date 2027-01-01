@@ -2,7 +2,7 @@
 import { initializeApp } from './firebase/firebase-app.js';
 import { initializeAuth, indexedDBLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator } from './firebase/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, deleteField, connectFirestoreEmulator } from './firebase/firebase-firestore.js';
-import { USUN } from './synchronizacja.js';
+import { USUN, OBECNOSC } from './synchronizacja.js';
 
 const BLEDY = {
   'auth/invalid-credential': 'Zły e-mail lub hasło.',  'auth/wrong-password': 'Zły e-mail lub hasło.', 'auth/user-not-found': 'Zły e-mail lub hasło.',
@@ -27,7 +27,9 @@ export function start(konfiguracja, zdarzenia) {
     if (u) koniec = onSnapshot(collection(db, 'dom'), { includeMetadataChanges: true }, s => {
       const zSerwera = !s.metadata.fromCache;
       zdarzenia.dokumenty(Object.fromEntries(s.docs.map(d => [d.id, d.data()])), zSerwera);
-      zdarzenia.stan({ czekaja: s.metadata.hasPendingWrites, zSerwera });
+      // sama informacja, że ktoś coś edytuje, to nie są czekające zmiany
+      const wToku = s.docs.filter(d => d.metadata.hasPendingWrites), tylkoObecnosc = wToku.length > 0 && wToku.every(d => d.id.startsWith(OBECNOSC));
+      zdarzenia.stan({ czekaja: s.metadata.hasPendingWrites && !tylkoObecnosc, zSerwera });
     }, e => zdarzenia.blad(opisBledu(e)));
   });
   return {

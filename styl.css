@@ -45,10 +45,16 @@ main h2{margin:22px 0 4px}
 .dzien h2{margin:0}
 .dzien h2 small{font-size:14px;font-weight:400;color:var(--szary)}
 .dzien select{width:auto;flex:none;font-weight:600}
-#losuj{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#losuj small{display:block;font-size:13px;font-weight:400;line-height:1.1}
-#losuj::after{content:'';position:absolute;inset:0;background:var(--na-akcencie);opacity:.25;transform:scaleX(0);transform-origin:left}
-#losuj.trzymany::after{transform:scaleX(1);transition:transform 2s linear}
+[data-tryb]{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-tryb] small{display:block;font-size:13px;font-weight:400;line-height:1.1}
+[data-tryb]::after{content:'';position:absolute;inset:0;background:currentColor;opacity:.25;transform:scaleX(0);transform-origin:left}
+[data-tryb].trzymany::after{transform:scaleX(1);transition:transform 1s linear}
+#dymek{position:fixed;pointer-events:none;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:var(--tekst);color:var(--tlo);font-weight:600;text-align:center}
+#dymek:empty{display:none}
+#obecnosc{display:block;width:100%;margin-top:12px;font-size:14px;font-weight:400;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#obecnosc.teraz{font-weight:700;border-color:#fff}
+.posilek .kto:not(:empty){font-weight:600}
+.wpis{padding:10px 0;border-bottom:1px solid var(--linia)}
 .posilek{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:6px}
 .posilek button{text-align:left;background:var(--jasny);border-color:transparent}
 .posilek .kw{background:transparent}

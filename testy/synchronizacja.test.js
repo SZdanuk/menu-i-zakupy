@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as L from '../logika.js';
-import { naDokumenty, zDokumentow, roznice, polacz, rowne, USUN } from '../synchronizacja.js';
+import { naDokumenty, zDokumentow, roznice, polacz, rowne, USUN, opiszZmiany, dopiszZmiane, inneTelefony, podglad, kiedyBylo, DOBA } from '../synchronizacja.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
 const T = '2026-12-28';
@@ -70,4 +70,30 @@ test('pierwsze połączenie: wspólne ma pierwszeństwo, własne przepisy dochod
   const s = L.sprawdzStan(polacz(l, w));
   assert.ok(!L.znajdz(s, 'omlet')); assert.equal(s.przepisy[0].nazwa, 'Wspólna nazwa');
   assert.equal(L.znajdz(s, 'zupa').skladniki[0].produkt, 'koper-1'); assert.ok(!s.produkty['koper-2']);
+});
+
+test('opis zmian dla drugiej osoby', () => {
+  const s = stan(), opis = f => { const k = structuredClone(s); f(k.tygodnie[T] ??= L.nowyTydzien(), k); const a = naDokumenty(s), b = naDokumenty(k); return opiszZmiany(roznice(a, b), a, b); };
+  const p = s.przepisy[0];
+  let o = opis(t => { t.dni[1].o = { przepis: p.id, reczny: true }; });
+  assert.match(o.o, /^wtorek 29 gru, obiad: /); assert.ok(o.o.endsWith(p.nazwa)); assert.deepEqual(o.g, [T + '/1o']);
+  o = opis(t => L.losujTydzien(s.przepisy, t)); assert.match(o.o, /^nowe dania, 28 gru – 3 sty$/); assert.deepEqual(o.g, []);
+  assert.equal(opis(t => { t.kupione.ser = 1; }).o, 'lista zakupów');
+  assert.match(opis(t => { t.dni[2].pusty = true; }).o, /^środa 30 gru: pusty$/);
+  assert.match(opis((t, k) => L.usunPrzepisy(k, [p.id])).o, /usunięty przepis „/);
+  L.losujTydzien(s.przepisy, s.tygodnie[T] = L.nowyTydzien());
+  assert.match(opis(t => L.wyczyscTydzien(t)).o, /^skasowane dania, /);
+});
+test('podgląd: kto edytuje, ostatnie zmiany, dopiski przy posiłkach', () => {
+  const t = new Date(2027, 0, 1, 15, 0).getTime(), g = [T + '/1o'], min = 60e3;
+  const dok = { znane: {}, 'obecnosc:ja': { nazwa: 'Ja', kiedy: t }, 'obecnosc:x': { nazwa: 'Ala', kiedy: t - 30e3, teraz: { t, o: 'wybiera danie', g: [T + '/2o'] }, zmiany: [{ t: t - 5 * min, o: 'obiad', g }, { t: t - 9 * DOBA, o: 'stare', g: [] }, null] }, 'obecnosc:y': {} };
+  const inne = inneTelefony(dok, 'ja'); assert.equal(inne.length, 2);
+  let p = podglad(inne, [], t);
+  assert.equal(p.aktywni.length, 1); assert.equal(p.zmiany.length, 1);
+  assert.deepEqual(p.posilki, { [T + '/1o']: 'Ala, 5 min temu', [T + '/2o']: 'Ala teraz wybiera…' });
+  p = podglad(inne, [{ t: t - min, o: '', g }], t + 5 * min); // moja późniejsza zmiana zasłania cudzą, a brak oznak życia kończy edycję
+  assert.deepEqual(p.posilki, {}); assert.equal(p.aktywni.length, 0);
+  assert.equal(kiedyBylo(t - 3 * 3600e3, t), '12:00'); assert.equal(kiedyBylo(t - 20 * 3600e3, t), 'wczoraj 19:00');
+  let z = []; for (let i = 0; i < 15; i++) z = dopiszZmiane(z, { t: i, o: 'o' + i, g: [] }); assert.equal(z.length, 10); assert.equal(dopiszZmiane(z, { t: 99, o: 'o14', g: [] }).length, 10);
+  assert.deepEqual(zDokumentow(dok), L.nowyStan());
 });

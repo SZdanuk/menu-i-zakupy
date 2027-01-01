@@ -17,6 +17,15 @@ assert.match(await B.textContent('#srodek'),/Schab/);console.log('2 drugi telefo
 // na żywo + wpisywany tekst
 await B.fill('#dopisek','pisz');await tab(A,'zakupy');await A.check('[data-kupione=schab]');await B.waitForFunction(()=>document.querySelector('[data-kupione=schab]')?.checked);assert.equal(await B.inputValue('#dopisek'),'pisz');console.log('3 odhaczenie na żywo');
 await B.fill('#dopisek','');
+// kto edytuje i co zmienił
+await A.click('#ustawienia');await A.fill('#imie','Ala');await A.press('#imie','Tab');await tab(A,'tydzien');await tab(B,'tydzien');
+await A.click('#w3k');await B.waitForFunction(()=>/Ala teraz wybiera danie/.test(document.getElementById('obecnosc').textContent)&&/Ala teraz/.test(document.querySelector('[data-kto="3k"]').textContent));await B.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/o1.png'});
+await A.click('[data-ustaw="3komlet"]');await B.waitForFunction(()=>/Ala, przed chwilą: czwartek.*Omlet/.test(document.getElementById('obecnosc').textContent)&&/Omlet/.test(document.getElementById('w3k').textContent)&&document.querySelector('[data-kto="3k"]').textContent==='Ala, przed chwilą');
+await B.evaluate(()=>document.getElementById('w3k').scrollIntoView({block:'center'}));await B.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/o2.png'});await B.click('#obecnosc');await B.waitForSelector('.wpis');await B.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/o3.png'});await B.click('#okno [data-zamknij]');
+// zmiana z A w trakcie trzymania przycisku na B nie psuje trzymania
+const r=await B.locator('#losuj').boundingBox();await B.mouse.move(r.x+20,r.y+20);await B.mouse.down();await A.click('#w4k');await A.click('[data-ustaw="4komlet"]');await B.waitForTimeout(500);await B.mouse.up();await B.waitForFunction(()=>/Omlet/.test(document.getElementById('w4k').textContent));
+await tab(A,'przepisy');await A.click('[data-przepis=omlet]');await A.click('[data-zmien-przepis]');await B.waitForFunction(()=>/Ala teraz zmienia przepis/.test(document.getElementById('obecnosc').textContent));await A.click('[data-anuluj]');await A.click('[data-tak]');await B.waitForFunction(()=>!/teraz/.test(document.getElementById('obecnosc').textContent));
+await A.waitForFunction(()=>!document.querySelector('#okno').open);await tab(A,'zakupy');await tab(B,'zakupy');console.log('3b podgląd drugiej osoby');
 // oba offline, różne zmiany, A zamyka aplikację w trybie offline
 const cdp=async(p,o)=>p.context().setOffline(o);
 await A.route('**/127.0.0.1:8080/**',r=>r.abort());await cdp(A,true);await cdp(B,true);

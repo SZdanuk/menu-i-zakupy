@@ -8,8 +8,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 15 prawdziwych przepisów (12 z książki, 3 z domowego zeszytu) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
-- Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Logowania na prawdziwych telefonach jeszcze nie sprawdzono.
-- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisku „Losuj tydzień” (od razu / pyta / przytrzymanie 2 s; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
+- Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
+- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -19,6 +19,8 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - `synchronizacja.js`: zamiana stanu na dokumenty i liczenie różnic, bez sieci. `chmura.js`: logowanie i Firestore. `firebase/`: biblioteka trzymana lokalnie, żeby działała bez zasięgu.
 - Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Ekran zawsze pracuje na danych z telefonu. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
 - Logowanie e-mailem i hasłem; konta zakłada się tylko w konsoli Firebase. Dostęp daje lista UID w regułach (wzór: `firestore.rules`). Prawdziwych UID, e-maili i haseł nie wpisuj do repozytorium.
+- Podgląd drugiej osoby: każdy telefon ma w kolekcji `dom` dokument `obecnosc:<id telefonu>` (kto, co teraz edytuje, 10 ostatnich zmian). Nie jest częścią stanu. Zmiany opisuje `opiszZmiany` przy wysyłaniu; więcej niż 3 posiłki naraz to jeden wpis bez dopisków przy daniach.
+- Przyciski z `data-tryb` (w `app.js` lista `AKCJE`) działają zależnie od ustawienia. Nowy przycisk losujący albo kasujący dopisz tam.
 - `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu).
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
@@ -60,6 +62,7 @@ Losowanie jednego posiłku:
 3. Unikaj tego samego dania dwa razy jednego dnia, a potem wybierz spośród najrzadziej użytych w tygodniu.
 
 Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni). Dania ręczne i puste dni zostają.
+„Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i odhaczone zakupy zostają.
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 
@@ -88,11 +91,11 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - Przepisy są w notatkach lub dokumentach oraz na zdjęciach i kartkach.
 - Dwie osoby na dwóch telefonach: tak, przez Firebase w darmowym planie.
 - Lista zakupów musi działać bez zasięgu.
-- Domyślnie 3 porcje, tyle samo dla każdego posiłku.
+- Domyślnie 2 porcje, tyle samo dla każdego posiłku.
 
 ## Czeka na użytkownika
 
-- **Firebase:** zalogować się w Ustawieniach na obu telefonach i sprawdzić, czy lista się synchronizuje.
+- **Tag `v1.0`** (pierwsza wersja działająca na serwerze, commit `47f871e`): sesja w chmurze nie może wysyłać tagów, zakłada go użytkownik na GitHubie.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
 - **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.
 - **Więcej szybkich obiadów:** z prawdziwych przepisów szybkie jest tylko spaghetti z tuńczykiem. Przykładowe użytkownik usunie sam, przyciskiem w Przepisach.

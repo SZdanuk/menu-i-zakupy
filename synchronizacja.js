@@ -1,6 +1,6 @@
 // Zamiana stanu aplikacji na dokumenty wspólnej bazy i z powrotem. Bez sieci. Testy: testy/synchronizacja.test.js
 // Zasada: wysyłamy tylko różnice, więc dwie osoby mogą naraz zmieniać różne rzeczy w tym samym tygodniu.
-import { nowyStan, nowyTydzien, POSILKI } from './logika.js';
+import { nowyStan, nowyTydzien, POSILKI, naDate, dataIso, przesun } from './logika.js';
 
 export const USUN = Symbol('usuń pole');
 const obiekt = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -110,4 +110,65 @@ export function polacz(lokalny, wspolny) {
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
   return s;
+}
+
+// ---- Co zmieniła druga osoba ----
+// Każdy telefon ma we wspólnej bazie dokument "obecnosc:<id>": { nazwa, kiedy, teraz: {o, g} | null, zmiany: [{t, o, g}] }
+// o: opis, g: posiłki, których dotyczy ("2027-01-04/0o"), t: czas. Nie jest częścią stanu, zDokumentow go pomija.
+export const OBECNOSC = 'obecnosc:', AKTYWNY = 100e3, MAX_ZMIAN = 10, MAX_POSILKOW = 3, DOBA = 864e5;
+const DNI = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+const krotka = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
+export const opisPosilku = (tydzien, i, m) => `${DNI[i]} ${krotka(przesun(tydzien, +i))}, ${POSILKI[m].toLowerCase()}`;
+export const opisTygodnia = t => `${krotka(t)} – ${krotka(przesun(t, 6))}`;
+
+// zmiany: wynik roznice(); stare i nowe: dokumenty, z których powstał
+export function opiszZmiany(zmiany, stare, nowe) {
+  const o = [], g = [], usunietePrzepisy = [], zmienionePrzepisy = [], produkty = [];
+  const danie = s => !s ? 'bez dania' : nowe['przepis:' + s.slice(2)]?.nazwa ?? 'bez dania';
+  const zakupy = d => ['kupione', 'dopisane', 'usuniete'].some(k => d?.[k]);
+  for (const z of zmiany) {
+    const id = z.id.slice(z.id.indexOf(':') + 1);
+    if (z.id.startsWith('tydzien:') && z.rodzaj === 'pola') {
+      const dni = Object.entries(z.dane.dni ?? {}), dania = dni.flatMap(([i, d]) => Object.keys(POSILKI).filter(m => Object.hasOwn(d, m)).map(m => [i, m, d[m]]));
+      if (dania.length && dania.length <= MAX_POSILKOW) for (const [i, m, s] of dania) { o.push(`${opisPosilku(id, i, m)}: ${danie(s)}`); g.push(`${id}/${i}${m}`); }
+      else if (dania.length) o.push(`${dania.every(d => !d[2]) ? 'skasowane dania' : 'nowe dania'}, ${opisTygodnia(id)}`);
+      for (const [i, d] of dni) if ('praca' in d || 'pusty' in d) o.push(`${DNI[i]} ${krotka(przesun(id, +i))}: ${nowe[z.id].dni[i].pusty ? 'pusty' : nowe[z.id].dni[i].praca ? 'praca' : 'wolne'}`);
+      if ('porcje' in z.dane) o.push(`porcje: ${z.dane.porcje}`);
+      if (zakupy(z.dane)) o.push('lista zakupów');
+    } else if (z.id === 'zakres') o.push(z.rodzaj === 'pola' && zakupy(z.dane) ? 'lista zakupów' : 'dni na liście zakupów');
+    else if (z.id === 'osoby') o.push('osoby i kalorie');
+    else if (z.id.startsWith('przepis:')) (z.rodzaj === 'usun' ? usunietePrzepisy : zmienionePrzepisy).push((nowe[z.id] ?? stare[z.id]).nazwa);
+    else if (z.id.startsWith('produkt:')) produkty.push((nowe[z.id] ?? stare[z.id]).nazwa);
+  }
+  const grupa = (l, jeden, wiele) => { if (l.length) o.push(l.length === 1 ? `${jeden} „${l[0]}”` : `${wiele} (${l.length})`); };
+  grupa(zmienionePrzepisy, 'przepis', 'przepisy'); grupa(usunietePrzepisy, 'usunięty przepis', 'usunięte przepisy'); grupa(produkty, 'produkt', 'produkty');
+  return o.length ? { o: [...new Set(o)].slice(0, 3).join('; '), g } : null;
+}
+// Najnowsze na początku. Powtórka (np. kolejne odhaczenie albo ponowne losowanie posiłku) zastępuje poprzedni wpis.
+export function dopiszZmiane(zmiany, nowa) {
+  const posilki = z => z.g.join();
+  return [nowa, ...zmiany.filter(z => z.o !== nowa.o && !(nowa.g.length && posilki(z) === posilki(nowa)))].slice(0, MAX_ZMIAN);
+}
+// Dokumenty pozostałych telefonów; wszystko sprawdzone, bo mogła je zapisać inna wersja aplikacji
+export function inneTelefony(dok, ja) {
+  const wpis = z => obiekt(z) && typeof z.o === 'string' && Array.isArray(z.g) ? { t: +z.t || 0, o: z.o, g: z.g } : null;
+  return Object.entries(dok).filter(([id]) => id.startsWith(OBECNOSC) && id !== OBECNOSC + ja).map(([, d]) => ({
+    nazwa: typeof d.nazwa === 'string' && d.nazwa ? d.nazwa : 'Drugi telefon', kiedy: +d.kiedy || 0, teraz: wpis(d.teraz), zmiany: (Array.isArray(d.zmiany) ? d.zmiany : []).map(wpis).filter(Boolean),
+  }));
+}
+// Co pokazać na ekranie: kto teraz coś robi, ostatnie zmiany i dopiski przy posiłkach
+export function podglad(inne, moje, teraz) {
+  const aktywni = inne.filter(x => x.teraz && teraz - x.kiedy < AKTYWNY);
+  const zmiany = inne.flatMap(x => x.zmiany.map(z => ({ ...z, nazwa: x.nazwa }))).filter(z => teraz - z.t < 7 * DOBA).sort((a, b) => b.t - a.t);
+  const posilki = {};
+  for (const z of zmiany) if (teraz - z.t < DOBA) for (const g of z.g) if (!posilki[g] && !moje.some(m => m.t > z.t && m.g.includes(g))) posilki[g] = `${z.nazwa}, ${kiedyBylo(z.t, teraz)}`;
+  for (const x of aktywni) for (const g of x.teraz.g) posilki[g] = `${x.nazwa} teraz wybiera…`;
+  return { aktywni, zmiany, posilki };
+}
+export function kiedyBylo(t, teraz) {
+  const min = Math.floor((teraz - t) / 60e3), d = new Date(t), godz = d.toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' });
+  if (min < 1) return 'przed chwilą';
+  if (min < 60) return `${min} min temu`;
+  const dzien = dataIso(d), dzis = dataIso(new Date(teraz));
+  return dzien === dzis ? godz : dzien === przesun(dzis, -1) ? `wczoraj ${godz}` : `${krotka(dzien)}, ${godz}`;
 }

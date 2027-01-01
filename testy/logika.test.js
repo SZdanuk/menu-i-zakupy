@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as L from '../logika.js';
 import { odcisk } from '../narzedzia/wersja.js';
 import { naTekst, zapamietaj, zGita } from '../narzedzia/baza.js';
-import { policz } from '../narzedzia/wartosci.js';
+import { policz, WARTOSCI } from '../narzedzia/wartosci.js';
 import { AKTUALIZACJA } from '../aktualizacja.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
@@ -318,4 +318,44 @@ test('przepisu z pliku nie da się usunąć, można go ukryć; własny i przykł
   L.dolacz(s, plik()); assert.ok(!widac()); // plik nie odkrywa
   L.ukryj(s, id, false); assert.ok(widac());
   const stare = stan(); delete stare.ukryte; assert.deepEqual(L.sprawdzStan(stare).ukryte, []);
+});
+
+test('sztuki i gramy: wpisywanie w obu jednostkach, lista sumuje razem', () => {
+  const s = stan(), chleb = s.produkty['chleb-tostowy'];
+  assert.deepEqual([chleb.jednostka, chleb.waga, chleb.kcal], ['kromki', 30, 81]);
+  assert.equal(L.drugaJednostka(chleb), 'g'); assert.equal(L.drugaJednostka(s.produkty.ziemniaki), 'szt.'); assert.equal(L.drugaJednostka(s.produkty.mleko), '');
+  assert.equal(L.naJednostke(60, 'g', chleb), 2); assert.equal(L.naJednostke(2, undefined, chleb), 2); assert.equal(L.naJednostke(3, 'szt.', s.produkty.ziemniaki), 300);
+  assert.equal(L.drugaMiara(2, chleb), 'ok. 60 g'); assert.equal(L.drugaMiara(300, s.produkty.ziemniaki), 'ok. 3 szt.'); assert.equal(L.drugaMiara(null, chleb), '');
+  const szkic = (ilosc, jm, kcal = '') => ({ id: 'a', nazwa: 'A', posilki: ['s'], poziom: 1, porcje: 2, opis: '', kcal, skladniki: [{ produkt: 'chleb-tostowy', ilosc, jm }] });
+  const a = L.sprawdzPrzepis(szkic('120', 'g'), s).przepis, b = L.sprawdzPrzepis(szkic('4', 'kromki'), s).przepis;
+  assert.deepEqual(a, b); assert.deepEqual([a.kcal, a.kcalSzacunek, a.wartosci, a.skladniki[0].ilosc], [162, true, 'wyliczone', 4]);
+  assert.equal(L.sprawdzPrzepis(szkic('4', 'kromki', '500'), s).przepis.kcal, 500); // wpisane ręcznie ma pierwszeństwo
+  assert.equal(L.sprawdzPrzepis(szkic(''), s).przepis.kcal, null);
+  s.przepisy.push(a); const t = s.tygodnie['2026-12-28'] = L.nowyTydzien(); t.dni[0].s = reczny('a'); t.dni[1].s = reczny('a');
+  assert.equal(L.listaZakupow(s, t).find(p => p.id === 'chleb-tostowy').ilosc, 8);
+});
+test('kalorie ze składników: brakujące są wypisane, przyprawy pominięte', () => {
+  const s = stan(); s.produkty.moj = { nazwa: 'Mój', jednostka: 'g', dzial: 'Inne', wDomu: false };
+  const w = L.policzKalorie(s, [{ produkt: 'maslo', ilosc: '10' }, { produkt: 'moj', ilosc: '5' }, { produkt: 'ser', ilosc: '' }, { produkt: 'sol', ilosc: '' }, { produkt: '', ilosc: '' }], 1);
+  assert.deepEqual(w, { kcal: 74, brak: ['moj'], bezIlosci: [s.produkty.ser.nazwa] });
+  for (const p of Object.values(plik().produkty)) assert.ok(p.dzial === 'Przyprawy' || Number.isFinite(p.kcal), 'brak kcal: ' + p.nazwa);
+  for (const [id, p] of Object.entries(plik().produkty)) if (WARTOSCI[id]) assert.equal(p.kcal, WARTOSCI[id][0], id);
+});
+test('dane z okna produktu: kalorie ze 100 g albo z jednej sztuki', () => {
+  const c = o => L.czytajProdukt({ waga: '', sztuka: 'kromki', kcal: '', na: '100', ...o });
+  assert.deepEqual(c({ jednostka: 'kromki', waga: '30', kcal: '270' }), { waga: 30, kcal: 81 });
+  assert.deepEqual(c({ jednostka: 'kromki', kcal: '81', na: '1' }), { waga: null, kcal: 81 });
+  assert.deepEqual(c({ jednostka: 'g', waga: '30', kcal: '81', na: '1' }), { waga: 30, kcal: 270, sztuka: 'kromki' });
+  assert.deepEqual(c({ jednostka: 'ml', waga: '30', kcal: '0' }), { waga: null, kcal: 0 });
+  assert.match(c({ jednostka: 'szt.', kcal: '100' }).blad, /ile gramów/); assert.ok(c({ jednostka: 'g', waga: 'x' }).blad); assert.ok(c({ jednostka: 'g', kcal: 'x' }).blad);
+});
+test('plik uzupełnia wagę i kalorie, nie dokłada drugiego takiego samego produktu i nie nadpisuje zmian człowieka', () => {
+  const s = stan(), p = plik(); s.znane = s.znane.filter(x => x !== 'p:chleb-tostowy'); delete s.produkty['chleb-tostowy'];
+  s.produkty['chleb-tostowy-x1'] = { nazwa: 'chleb tostowy', jednostka: 'g', dzial: 'Pieczywo', wDomu: false };
+  delete s.produkty.cebula.waga; delete s.produkty.cebula.kcal; s.produkty.pomidor.waga = 90; s.produkty.papryka.kcal = null;
+  L.dolacz(s, p); L.sprawdzStan(s);
+  assert.ok(!s.produkty['chleb-tostowy']);
+  const moj = s.produkty['chleb-tostowy-x1']; assert.deepEqual([moj.waga, moj.sztuka, moj.kcal], [30, 'kromki', 270]);
+  assert.deepEqual([s.produkty.cebula.waga, s.produkty.cebula.kcal, s.produkty.pomidor.waga, s.produkty.papryka.kcal], [100, 38, 90, null]);
+  assert.ok(Object.values(s.produkty).every(x => Object.values(x).every(v => v !== undefined))); // Firestore nie przyjmuje undefined
 });

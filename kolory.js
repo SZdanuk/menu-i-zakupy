@@ -34,8 +34,8 @@ export function paleta(id) {
   const [, glowny, akcent] = ZESTAWY[id] ?? ZESTAWY[DOMYSLNY], m = (b, ile) => mieszaj(glowny, b, ile);
   const wspolne = { czerwony: glowny, zolty: akcent, 'na-akcencie': m('#000000', .78) };
   return {
-    jasna: { ...wspolne, tlo: '#ffffff', tekst: m('#000000', .78), jasny: m('#ffffff', .89), linia: m('#ffffff', .72), szary: mieszaj(m('#000000', .35), '#666666', .45), blad: '#b3200e' },
-    ciemna: { ...wspolne, tlo: m('#0c0c0e', .88), tekst: m('#ffffff', .92), jasny: m('#0c0c0e', .7), linia: mieszaj(m('#0c0c0e', .5), '#ffffff', .15), szary: m('#ffffff', .68), blad: '#ff9d8c' },
+    jasna: { ...wspolne, tlo: '#ffffff', ekran: m('#ffffff', .94), tekst: m('#000000', .78), jasny: m('#ffffff', .89), linia: m('#ffffff', .72), szary: mieszaj(m('#000000', .35), '#666666', .45), blad: '#b3200e' },
+    ciemna: { ...wspolne, tlo: m('#0c0c0e', .88), ekran: m('#0c0c0e', .96), tekst: m('#ffffff', .92), jasny: m('#0c0c0e', .7), linia: mieszaj(m('#0c0c0e', .5), '#ffffff', .15), szary: m('#ffffff', .68), blad: '#ff9d8c' },
   };
 }
 export function css(id) {

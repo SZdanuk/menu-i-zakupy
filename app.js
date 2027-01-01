@@ -173,7 +173,7 @@ let trzymanie = null, odlozone = false; // przytrzymany przycisk i rysowanie, kt
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 function zmianaTygodnia(lista = false) {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien, czesc = lista && t === teraz && t < dzis(); // lista na bieżący tydzień zaczyna się dziś
@@ -195,6 +195,24 @@ const zrodlo = p => p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa ?? '', BEZ_ZRO
 const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(L.tekstPrzepisu(S, p))}"><span>${esc(p.nazwa)}${zrodlo(p) ? `<small class="zrodlo">${esc(zrodlo(p))}</small>` : ''}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
 const poNazwie = l => [...l].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
 const szukajka = (id, v = '', opis = 'Szukaj przepisu po nazwie lub składniku', krotko = 'Szukaj: nazwa lub składnik') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="${opis}" placeholder="${krotko}" autocomplete="off" value="${esc(v)}">`;
+
+// Przy produkcie ze znaną wagą sztuki ilość można wpisać w gramach albo w sztukach
+function jednostkaSkladnika(s, i) {
+  const p = S.produkty[s.produkt], druga = L.drugaJednostka(p);
+  return druga ? `<select id="sj${i}" data-sj="${i}" aria-label="Jednostka ${i + 1}">${[p.jednostka, druga].map(j => `<option ${j === (s.jm ?? p.jednostka) ? 'selected' : ''}>${esc(j)}</option>`).join('')}</select>` : `<span class="szary">${esc(p?.jednostka ?? '')}</span>`;
+}
+function policzone() {
+  const { kcal, brak, bezIlosci } = L.policzKalorie(S, szkic.skladniki, szkic.porcje);
+  if (!kcal && !brak.length && !bezIlosci.length) return '';
+  return `<p>${kcal ? `<b>Ze składników: ok. ${kcal} kcal na porcję.</b>` : ''}${brak.length ? ' Nie policzone, bo brakuje kalorii:' : !kcal || String(szkic.kcal ?? '').trim() ? '' : ' Zapiszę tę wartość, jeśli pole kalorii zostanie puste.'}</p>
+    ${brak.length ? `<div class="rzad">${brak.map(id => `<button type="button" data-uzupelnij="${esc(id)}">Uzupełnij: ${esc(L.produkt(S, id).nazwa)}</button>`).join('')}</div>` : ''}${bezIlosci.length ? `<p>Bez podanej ilości, więc nie policzone: ${esc(bezIlosci.join(', '))}.</p>` : ''}`;
+}
+// Kalorie policzone ze składników przestają się zgadzać, gdy zmienią się składniki albo porcje. Puste pole policzy się od nowa.
+function skladnikiZmienione() {
+  if (szkic.wartosci !== 'wyliczone') return;
+  delete szkic.wartosci; delete szkic.makro; szkic.kcal = ''; szkic.kcalSzacunek = false;
+  if ($('e-kcal')) $('e-kcal').value = '';
+}
 
 const WIDOKI = {
   tydzien() {
@@ -219,33 +237,34 @@ const WIDOKI = {
     for (const p of wPosilku) ile[zrodlo(p) || BEZ_ZRODLA] = (ile[zrodlo(p) || BEZ_ZRODLA] ?? 0) + 1;
     if (widok.zrodlo) ile[widok.zrodlo] ??= 0; // wybrane źródło zostaje na liście, także bez przepisów na ten posiłek
     const lista = poNazwie(wPosilku.filter(p => !widok.zrodlo || (zrodlo(p) || BEZ_ZRODLA) === widok.zrodlo)), przyklady = S.przepisy.filter(p => p.przyklad).length;
-    return [`<h1 tabindex="-1">Przepisy</h1><div class="rzad">${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => `<button id="f${k}" data-filtr="${k}" aria-pressed="${widok.filtr === k}" class="${widok.filtr === k ? 'glowny' : ''}">${n}</button>`).join('')}</div>`,
+    return [`<h1 tabindex="-1">Przepisy</h1><div class="rzad chipy">${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => `<button id="f${k}" data-filtr="${k}" aria-pressed="${widok.filtr === k}" class="${widok.filtr === k ? 'glowny' : ''}">${n}</button>`).join('')}</div>`,
     `<div class="rzad" style="margin-top:16px">${dodawanie ? '<button class="glowny" data-nowy>Dodaj przepis</button>' : ''}<button data-produkty>Produkty</button></div>
       <select id="zrodla" class="szukaj" aria-label="Źródło przepisów"><option value="">Wszystkie źródła (${wPosilku.length})</option>${Object.keys(ile).sort((a, b) => a.localeCompare(b, 'pl')).map(n => `<option value="${esc(n)}" ${n === widok.zrodlo ? 'selected' : ''}>${esc(n)} (${ile[n]})</option>`).join('')}</select>
       ${szukajka('szukaj', widok.fraza)}
-      ${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}<p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
+      <div class="karta">${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}</div><p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
       <div class="stopka">${ukryte ? `<p class="szary">Ukryte przepisy: ${ukryte}. Nie są losowane.</p><div class="rzad" style="margin:10px 0 24px"><button id="ukryte" data-ukryte>Pokaż ukryte</button></div>` : ''}${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
   },
 
   zakupy() {
     const z = zakres(), t = z ?? tydzien(), lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun) => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}><span>${esc(nazwa)}</span><b>${esc(ilosc)}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}><span>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
     const kalendarz = `<button id="zakres" ${z ? 'class="kw"' : ''} data-zakres aria-label="Wybierz dni z kalendarza">${z ? znak('kalendarz') : 'Wybierz dni'}</button>`;
     return [`<h1 tabindex="-1">Lista zakupów</h1>${z ? `<div class="rzad daty"><b style="text-align:left">${data(odDzis(z.od))} – ${data(z.doDnia)}<small>Wybrane dni${z.od < dzis() ? ', od dziś' : ''}</small></b><div class="rzad" style="margin:0"><button id="caly" data-caly-tydzien>Cały tydzień</button>${kalendarz}</div></div>` : zmianaTygodnia(true) + `<div class="rzad" style="justify-content:space-between"><span>${ilePorcji(t)}</span>${kalendarz}</div>`}${konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : ''}`,
     `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
-      ${t.dopisane.length ? '<h2>Dopisane</h2>' + t.dopisane.map(d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`)).join('') : ''}
-      ${L.pogrupuj(widoczne).map(g => `<h2>${esc(g.nazwa)}</h2>` + g.pozycje.map(p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`)).join('')).join('')}
+      ${t.dopisane.length ? '<h2>Dopisane</h2><div class="karta">' + t.dopisane.map(d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`)).join('') + '</div>' : ''}
+      ${L.pogrupuj(widoczne).map(g => `<h2>${esc(g.nazwa)}</h2><div class="karta">` + g.pozycje.map(p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p))).join('') + '</div>').join('')}
       ${lista.length ? '' : '<p class="pusto szary">Najpierw wybierz dania w zakładce Tydzień.</p>'}
-      ${usuniete.length ? `<h2>Usunięte z listy</h2>${usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}` : ''}
+      ${usuniete.length ? `<h2>Usunięte z listy</h2><div class="karta">${usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}</div>` : ''}
       ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}`];
   },
 
   ustawienia() {
     return ['<h1 tabindex="-1">Ustawienia</h1>',
     `<h2>Osoby i kalorie</h2><p class="szary">${S.osoby.length ? 'Porcje na każdy dzień przeliczają się do celu osoby. Działa to w dni, w które wszystkie 3 posiłki mają podane kalorie.' : 'Dodaj osoby i ich dzienny cel kalorii, a aplikacja przeliczy gramy i listę zakupów. Bez osób działa zwykła liczba porcji.'}</p>
-      ${S.osoby.map(o => `<button class="pozycja" data-osoba="${esc(o.id)}"><span>${esc(o.nazwa)}</span><span class="szary">${o.kcal ? o.kcal + ' kcal dziennie' : 'zwykła porcja'}</span></button>`).join('')}
+      ${S.osoby.length ? '<div class="karta">' : ''}${S.osoby.map(o => `<button class="pozycja" data-osoba="${esc(o.id)}"><span>${esc(o.nazwa)}</span><span class="szary">${o.kcal ? o.kcal + ' kcal dziennie' : 'zwykła porcja'}</span></button>`).join('')}${S.osoby.length ? '</div>' : ''}
       <div class="rzad" style="margin-top:10px"><button class="glowny" data-osoba="">Dodaj osobę</button></div>
       ${[['losowanie', 'Przyciski losowania', 'Cały tydzień, jeden posiłek i wybrane dni.'], ['czyszczenie', 'Przycisk „Skasuj dania z tygodnia”', 'Jest na dole zakładki Tydzień.']].map(([t, n, o]) => `<h2>${n}</h2><p class="szary">${o}</p><div class="wybory" style="margin-top:10px">${Object.entries(TRYBY).map(([k, n]) => `<label><input type="radio" name="${t}" value="${k}" ${k === tryby[t] ? 'checked' : ''}>${n}</label>`).join('')}</div>`).join('')}
+      <h2>Produkty</h2><p class="szary">Lista wszystkich produktów: nazwa, dział sklepu, waga sztuki i kalorie.</p><div class="rzad" style="margin-top:10px"><button id="u-produkty" data-produkty>Lista produktów</button></div>
       <h2>Dodawanie przepisów</h2><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="dodawanie" ${dodawanie ? 'checked' : ''}>Pokaż przycisk „Dodaj przepis”</label></div>
       ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
       ${konto ? `<label class="pole" style="margin-bottom:16px"><span>Twoje imię, które zobaczy druga osoba</span><input id="imie" maxlength="20" autocomplete="off" placeholder="${esc(konto.split('@')[0])}" value="${esc(telefon.nazwa)}"></label>` : ''}<div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
@@ -262,10 +281,10 @@ const WIDOKI = {
       <fieldset class="pole"><legend>Posiłek</legend><p class="szary" style="margin-bottom:10px">„Inne” to np. przetwory. Nie są losowane.</p><div class="wybory">${Object.entries(L.KATEGORIE).map(([m, n]) => `<label><input type="checkbox" name="posilek" value="${m}" ${szkic.posilki.includes(m) ? 'checked' : ''}>${n}</label>`).join('')}</div></fieldset>
       <fieldset class="pole"><legend>Ile pracy</legend><div class="wybory">${Object.entries(L.POZIOMY).map(([k, n]) => `<label><input type="radio" name="poziom" value="${k}" ${szkic.poziom === +k ? 'checked' : ''}>${n}</label>`).join('')}</div></fieldset>
       <div class="pole"><span>Ilości podane na tyle porcji</span><div class="licznik"><button type="button" class="kw" id="e-mniej" data-e-porcje="-1" aria-label="Mniej porcji">−</button><b>${szkic.porcje}</b><button type="button" class="kw" id="e-wiecej" data-e-porcje="1" aria-label="Więcej porcji">+</button></div></div>
-      <label class="pole"><span>Kalorie na jedną porcję (kcal)</span><input id="e-kcal" inputmode="numeric" autocomplete="off" placeholder="Możesz zostawić puste" value="${esc(szkic.kcal ?? '')}"></label>
+      <label class="pole"><span>Kalorie na jedną porcję (kcal)</span><input id="e-kcal" inputmode="numeric" autocomplete="off" placeholder="Policzę ze składników" value="${esc(szkic.kcal ?? '')}"></label>
       <fieldset class="pole"><legend>Składniki</legend><p class="szary" style="margin-bottom:10px">Puste pole ilości oznacza „do smaku”.</p>
-      ${szkic.skladniki.map((s, i) => `<div class="skladnik"><button type="button" id="sp${i}" class="produkt" data-skladnik="${i}">${s.produkt ? esc(L.produkt(S, s.produkt).nazwa) : '<span class="szary">Wybierz produkt</span>'}</button><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}"><span class="szary">${esc(S.produkty[s.produkt]?.jednostka ?? '')}</span><button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
-      <button type="button" id="e-dodaj" data-dodaj-skladnik>Dodaj składnik</button></fieldset>
+      ${szkic.skladniki.map((s, i) => `<div class="skladnik"><button type="button" id="sp${i}" class="produkt" data-skladnik="${i}">${s.produkt ? esc(L.produkt(S, s.produkt).nazwa) : '<span class="szary">Wybierz produkt</span>'}</button><input id="si${i}" data-si="${i}" inputmode="decimal" autocomplete="off" aria-label="Ilość ${i + 1}" value="${esc(s.ilosc)}">${jednostkaSkladnika(s, i)}<button type="button" class="kw" data-usun-skladnik="${i}" aria-label="Usuń składnik ${i + 1}">${znak('usun')}</button></div>`).join('')}
+      <button type="button" id="e-dodaj" data-dodaj-skladnik>Dodaj składnik</button><div id="policzone" class="szary" role="status">${policzone()}</div></fieldset>
       <label class="pole"><span>Przygotowanie</span><textarea id="e-opis" rows="6">${esc(szkic.opis)}</textarea></label>
       <label class="pole"><span>Skąd jest przepis</span><input id="e-zrodlo" maxlength="80" autocomplete="off" placeholder="Np. zeszyt, książka, strona" value="${esc(szkic.zrodlo?.nazwa ?? '')}"></label>
       <p class="blad pole" id="bledy" role="alert"></p>
@@ -278,11 +297,14 @@ function rysuj(fokus) {
   const dopisek = $('dopisek')?.value; // zmiana z drugiego telefonu nie może skasować wpisywanego tekstu
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
-  $('gora').innerHTML = g + (szkic || widok.zakladka === 'ustawienia' ? '' : `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${znak('ustawienia')}</button><button id="obecnosc" data-ostatnie hidden></button>`);
-  $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + s;
+  const koniec = g.indexOf('</h1>') + 5, narzedzia = g.slice(koniec); // na górze zostaje sam tytuł, przyciski przewijają się z treścią
+  $('gora').innerHTML = g.slice(0, koniec) + (szkic || widok.zakladka === 'ustawienia' ? '' : `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${znak('ustawienia')}</button><button id="obecnosc" data-ostatnie hidden></button>`);
+  $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + (narzedzia ? `<div id="narzedzia">${narzedzia}</div>` : '') + s;
   $('zakladki').hidden = !!szkic;
   for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if ($('szukaj')) szukaj($('szukaj'));
+  const chip = document.querySelector('.chipy .glowny');
+  if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 80; // wybrany filtr ma być widoczny
   if (dopisek && $('dopisek')) $('dopisek').value = dopisek;
   if (aktywny) $(aktywny)?.focus({ preventScroll: true });
   pokazObecnosc(); nadaj();
@@ -331,7 +353,7 @@ function oknoPrzepisu(p, dzien) {
   const osoby = dzien ? L.porcjeOsob(S, dzien) : [];
   okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
-    <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
+    <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka)) + (L.drugaMiara(s.ilosc / p.porcje * porcje, pr) && ` <span class="szary">(${L.drugaMiara(s.ilosc / p.porcje * porcje, pr)})</span>`)}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}`,
     `${p.posilki.includes('i') ? `<button class="glowny" data-do-zakupow="${esc(p.id)}">Dodaj składniki do zakupów</button>` : ''}<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button>${S.ukryte.includes(p.id) ? `<button data-odkryj="${esc(p.id)}">Przywróć</button>` : `<button data-ukryj="${esc(p.id)}">Ukryj</button>`}${L.zBazy(S, p) ? '' : `<button data-usun-przepis="${esc(p.id)}">Usuń</button>`}`);
 }
 function oknoUkrytych() {
@@ -351,34 +373,44 @@ function oknoProduktow() {
     przyciski);
 }
 // Wybór składnika do przepisu. Numer równy długości listy oznacza nowy wiersz.
-function oknoSkladnika(i) {
-  okno(`<h2>Wybierz produkt</h2><input class="szukaj" id="szukaj-skladnik" type="search" enterkeyhint="done" autofocus aria-label="Szukaj produktu" placeholder="Wpisz nazwę produktu" autocomplete="off" autocorrect="off"><div id="znalezione" data-wiersz="${i}"></div>`, '');
-  znajdzSkladnik('');
+function oknoSkladnika(i, fraza = '') {
+  okno(`<h2>Wybierz produkt</h2><input class="szukaj" id="szukaj-skladnik" type="search" enterkeyhint="done" autofocus aria-label="Szukaj produktu" placeholder="Wpisz nazwę produktu" autocomplete="off" autocorrect="off" value="${esc(fraza)}"><div id="znalezione" data-wiersz="${i}"></div>`, '');
+  znajdzSkladnik(fraza);
 }
 function znajdzSkladnik(fraza) {
   const lista = L.szukajProduktow(S, fraza), nazwa = fraza.trim(), jest = lista.some(p => p.nazwa.toLowerCase() === nazwa.toLowerCase());
   const przyciski = `<div class="rzad"><button data-nowy-produkt="${jest ? '' : esc(nazwa)}">${nazwa && !jest ? `Dodaj nowy: ${esc(nazwa)}` : 'Dodaj nowy produkt'}</button><button data-zamknij>Anuluj</button></div>`; // nad listą i pod nią
-  const wiersze = lista.map(p => `<button class="pozycja" data-wez-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button>`).join('');
+  const wiersze = lista.map(p => `<div class="zakup"><button class="pozycja" data-wez-produkt="${esc(p.id)}"><span>${esc(p.nazwa)}</span><span class="szary">${esc(p.dzial)}</span></button><button class="kw" data-popraw-produkt="${esc(p.id)}" aria-label="Zmień produkt: ${esc(p.nazwa)}">${znak('zmien')}</button></div>`).join('');
   $('znalezione').innerHTML = przyciski + (wiersze ? wiersze + przyciski : '<p class="szary" style="margin-top:16px">Nie ma takiego produktu.</p>');
   $('okno').scrollTop = 0;
 }
 function wstawSkladnik(i, produkt) {
-  szkic.skladniki[i] = { ilosc: '', ...szkic.skladniki[i], produkt };
+  szkic.skladniki[i] = { ilosc: szkic.skladniki[i]?.ilosc ?? '', produkt };
+  skladnikiZmienione();
   $('okno').close(); zmien('si' + i); $('si' + i)?.scrollIntoView({ block: 'center' });
 }
-let edytowany = { id: '', skladnik: null }; // produkt w oknie i wiersz przepisu, do którego trafi
-function oknoProduktu(id, skladnik = null, nazwa = '') {
-  edytowany = { id, skladnik };
-  const p = S.produkty[id] ?? { nazwa, jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0;
+// Produkt w oknie, wiersz przepisu, do którego trafi nowy, i funkcja otwierająca to, z czego przyszliśmy
+let edytowany = { id: '', skladnik: null, powrot: oknoProduktow };
+function oknoProduktu(id, { skladnik = null, nazwa = '', powrot = oknoProduktow } = {}) {
+  edytowany = { id, skladnik, powrot };
+  const p = S.produkty[id] ?? { nazwa, jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0, wSzkicu = !!id && !!szkic && szkic.skladniki.some(s => s.produkt === id);
   const dzialy = L.DZIALY.includes(p.dzial) ? L.DZIALY : [...L.DZIALY, p.dzial], op = (l, w) => l.map(x => `<option ${x === w ? 'selected' : ''}>${esc(x)}</option>`).join('');
   okno(`<h2>${id ? 'Zmień produkt' : 'Nowy produkt'}</h2><form id="produkt" novalidate>
     <label class="pole"><span>Nazwa</span><input id="p-nazwa" maxlength="60" autocomplete="off" value="${esc(p.nazwa)}"></label>
-    <label class="pole"><span>Jednostka</span><select id="p-jednostka" ${uzyty ? 'disabled' : ''}>${op(L.JEDNOSTKI, p.jednostka)}</select></label>
+    <label class="pole"><span>Jednostka</span><select id="p-jednostka" ${uzyty || wSzkicu ? 'disabled' : ''}>${op(L.JEDNOSTKI, p.jednostka)}</select></label>
     ${uzyty ? `<p class="szary">Jednostki nie można zmienić, bo produkt jest w przepisach (${uzyty}).</p>` : ''}
+    <div class="pole" id="p-waga-pole"><label for="p-waga">Ile gramów waży jedna sztuka lub kromka</label><div class="para"><input id="p-waga" inputmode="decimal" autocomplete="off" placeholder="Np. 30" value="${p.waga ? L.liczba(p.waga) : ''}"><select id="p-sztuka" aria-label="Jak to nazwać">${op(['szt.', 'kromki'], p.sztuka ?? 'szt.')}</select></div><p class="szary">Z tą wagą ilość w przepisie wpiszesz w gramach albo w sztukach.</p></div>
+    <div class="pole"><label for="p-kcal">Kalorie (kcal)</label><div class="para"><input id="p-kcal" inputmode="decimal" autocomplete="off" placeholder="Możesz zostawić puste" value="${Number.isFinite(p.kcal) ? L.liczba(p.kcal) : ''}"><select id="p-kcal-na" aria-label="Kalorie podane na"></select></div></div>
     <label class="pole"><span>Dział sklepu</span><select id="p-dzial">${op(dzialy, p.dzial)}</select></label>
     <div class="pole wybory"><label><input type="checkbox" id="p-dom" ${p.wDomu ? 'checked' : ''}>Zwykle jest w domu</label></div>
     <p class="blad pole" id="p-blad" role="alert"></p></form>`,
-    `<button class="glowny" form="produkt">Zapisz produkt</button>${id && !uzyty ? '<button data-usun-produkt>Usuń</button>' : ''}<button data-zamknij>Anuluj</button>`);
+    `<button class="glowny" form="produkt">Zapisz produkt</button>${id && !uzyty && !szkic ? '<button data-usun-produkt>Usuń</button>' : ''}<button data-powrot>Anuluj</button>`);
+  polaProduktu(Number.isFinite(p.kcal) && !['g', 'ml'].includes(p.jednostka) ? '1' : '100');
+}
+function polaProduktu(na = $('p-kcal-na').value) {
+  const j = $('p-jednostka').value;
+  $('p-waga-pole').hidden = j === 'ml'; $('p-sztuka').hidden = j !== 'g';
+  $('p-kcal-na').innerHTML = j === 'ml' ? '<option value="100">w 100 ml</option>' : `<option value="100">w 100 g</option><option value="1" ${na === '1' ? 'selected' : ''}>w jednej ${j === 'kromki' ? 'kromce' : 'sztuce'}</option>`;
 }
 
 let osoba = ''; // id osoby w oknie, puste: nowa
@@ -415,6 +447,7 @@ function edytuj(p) {
     : { id: '', nazwa: '', posilki: widok.filtr ? [widok.filtr] : [], poziom: 1, porcje: L.PORCJE, opis: '', kcal: '', skladniki: [{ produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }, { produkt: '', ilosc: '' }] };
   zmien(); naGore();
 }
+const doWyboru = () => { const skladnik = +$('znalezione').dataset.wiersz, fraza = $('szukaj-skladnik').value; return { skladnik, powrot: () => oknoSkladnika(skladnik, fraza) }; };
 const KLIK = {
   zakladka(v) { widok.zakladka = v; zmien(); naGore(); },
   ustawienia() { KLIK.zakladka('ustawienia'); },
@@ -460,13 +493,16 @@ const KLIK = {
   usunPrzyklady() { potwierdz('Usunąć wszystkie przykładowe przepisy? Znikną też z planu.', 'Usuń przykładowe', () => L.usunPrzepisy(S, S.przepisy.filter(p => p.przyklad).map(p => p.id))); },
   produkty: oknoProduktow,
   produkt(v) { oknoProduktu(v); },
-  usunProdukt() { delete S.produkty[edytowany.id]; zmien(); oknoProduktow(); },
-  ePorcje(v) { szkic.porcje = Math.min(50, Math.max(1, szkic.porcje + +v)); zmien(); },
+  usunProdukt() { delete S.produkty[edytowany.id]; zmien(); edytowany.powrot(); },
+  powrot() { edytowany.powrot(); },
+  ePorcje(v) { szkic.porcje = Math.min(50, Math.max(1, szkic.porcje + +v)); skladnikiZmienione(); zmien(); },
   skladnik(v) { oknoSkladnika(+v); },
   dodajSkladnik() { const i = szkic.skladniki.findIndex(s => !s.produkt && !s.ilosc.trim()); oknoSkladnika(i < 0 ? szkic.skladniki.length : i); },
   wezProdukt(v) { wstawSkladnik(+$('znalezione').dataset.wiersz, v); },
-  nowyProdukt(v) { oknoProduktu('', +$('znalezione').dataset.wiersz, v); },
-  usunSkladnik(v) { szkic.skladniki.splice(v, 1); zmien('e-dodaj'); },
+  nowyProdukt(v) { const { skladnik, powrot } = doWyboru(); oknoProduktu('', { skladnik, powrot, nazwa: v }); },
+  poprawProdukt(v) { oknoProduktu(v, { powrot: doWyboru().powrot }); },
+  uzupelnij(v) { oknoProduktu(v, { powrot: () => $('okno').close() }); },
+  usunSkladnik(v) { szkic.skladniki.splice(v, 1); skladnikiZmienione(); zmien('e-dodaj'); },
   anuluj() { potwierdz('Porzucić zmiany w przepisie?', 'Porzuć zmiany', () => { szkic = null; widok.zakladka = 'przepisy'; }); },
   doZakupow(v) {
     const p = L.znajdz(S, v), id = Date.now().toString(36);
@@ -550,6 +586,11 @@ for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, pus
 document.addEventListener('visibilitychange', () => { pusc(); nadaj(); });
 document.addEventListener('contextmenu', e => { if (doTrzymania(e)) e.preventDefault(); });
 $('okno').addEventListener('close', () => nadaj());
+// Dotknięcie obok okna działa jak „Anuluj”. Liczy się też miejsce naciśnięcia, żeby zaznaczanie tekstu nie zamykało okna.
+let nacisnietoObok = false;
+const obok = e => { const r = $('okno').getBoundingClientRect(); return e.target === $('okno') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+$('okno').addEventListener('pointerdown', e => { nacisnietoObok = obok(e); });
+$('okno').addEventListener('click', e => { if (nacisnietoObok && obok(e)) $('okno').close(); });
 document.addEventListener('input', e => {
   const t = e.target;
   if ('szukaj' in t.dataset) { if (t.id === 'szukaj') widok.fraza = t.value; return szukaj(t); }
@@ -560,8 +601,9 @@ document.addEventListener('input', e => {
   else if (t.id === 'e-kcal') { szkic.kcal = t.value; szkic.kcalSzacunek = false; delete szkic.makro; delete szkic.wartosci; }
   else if (t.id === 'e-opis') szkic.opis = t.value;
   else if (t.id === 'e-zrodlo') szkic.zrodlo = { nazwa: t.value, wlasne: true };
-  else if (t.dataset.si) szkic.skladniki[t.dataset.si].ilosc = t.value;
+  else if (t.dataset.si) { szkic.skladniki[t.dataset.si].ilosc = t.value; skladnikiZmienione(); }
   else return;
+  if (t.dataset.si || t.id === 'e-kcal') $('policzone').innerHTML = policzone();
   zapisz();
 });
 document.addEventListener('change', e => {
@@ -577,6 +619,8 @@ document.addEventListener('change', e => {
   else if (t.id === 'imie') nadaj(true);
   else if (t.id === 'dodawanie') { dodawanie = t.checked; try { localStorage.setItem(KLUCZ_DODAWANIA, dodawanie ? 'tak' : 'nie'); } catch { } }
   else if (t.name === 'poziom') { szkic.poziom = +t.value; zapisz(); }
+  else if (d.sj) { szkic.skladniki[d.sj].jm = t.value; skladnikiZmienione(); zmien(); }
+  else if (t.id === 'p-jednostka') polaProduktu();
   else if (t.id === 'zrodla') { widok.zrodlo = t.value; rysuj(); }
   else if (t.id === 'plik' && t.files[0]) { wczytajKopie(t.files[0]); t.value = ''; }
 });
@@ -592,9 +636,14 @@ document.addEventListener('keydown', e => {
   const w = document.querySelectorAll('[data-wez-produkt]');
   if (w.length === 1) w[0].click(); else e.target.blur();
 });
-// Klawiatura iPhone'a zasłania dół ekranu, a nie zmienia dvh, więc okna z szukaniem mierzą widoczną część same.
-const zmierz = () => document.documentElement.style.setProperty('--widac', visualViewport.height + 'px');
-if (window.visualViewport) { zmierz(); visualViewport.addEventListener('resize', zmierz); }
+// Klawiatura iPhone'a zasłania dół ekranu, a nie zmienia dvh, więc okna muszą znać widoczną część. Przy powiększeniu palcami nic nie ruszamy.
+function zmierz() {
+  const v = visualViewport, st = document.documentElement.style;
+  if (Math.abs(v.scale - 1) > .01) return;
+  st.setProperty('--widac', v.height + 'px');
+  st.setProperty('--klawiatura', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px');
+}
+if (window.visualViewport) { zmierz(); for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, zmierz); }
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'logowanie') return zaloguj();
@@ -603,7 +652,7 @@ document.addEventListener('submit', e => {
     $('dopisek').value = '';
     if (nazwa) { listaDoZmiany().dopisane.push({ id: Date.now().toString(36), nazwa, odhaczona: false }); zmien('dopisek'); }
   } else if (e.target.id === 'formularz') {
-    const { bledy, przepis } = L.sprawdzPrzepis(szkic);
+    const { bledy, przepis } = L.sprawdzPrzepis(szkic, S);
     if (bledy.length) { $('bledy').textContent = bledy.join(' '); $('bledy').scrollIntoView({ block: 'center' }); return; }
     const i = S.przepisy.findIndex(p => p.id === przepis.id);
     if (i < 0) S.przepisy.push({ ...przepis, id: noweId(przepis.nazwa) }); else S.przepisy[i] = przepis;
@@ -620,10 +669,12 @@ document.addEventListener('submit', e => {
     const nazwa = $('p-nazwa').value.trim(), { id, skladnik } = edytowany;
     const taki = Object.entries(S.produkty).some(([k, p]) => k !== id && p.nazwa.toLowerCase() === nazwa.toLowerCase());
     if (!nazwa || taki) { $('p-blad').textContent = taki ? 'Taki produkt już jest na liście.' : 'Wpisz nazwę produktu.'; $('p-nazwa').focus(); return; }
+    const jednostka = $('p-jednostka').value, { blad, ...liczby } = L.czytajProdukt({ jednostka, waga: $('p-waga').value, sztuka: $('p-sztuka').value, kcal: $('p-kcal').value, na: $('p-kcal-na').value });
+    if (blad) { $('p-blad').textContent = blad; return; }
     const nowe = id || noweId(nazwa), stary = S.produkty[nowe];
-    S.produkty[nowe] = { nazwa, jednostka: $('p-jednostka').value, dzial: $('p-dzial').value, wDomu: $('p-dom').checked, ...(stary?.alergeny && stary.nazwa === nazwa ? { alergeny: stary.alergeny } : {}) };
+    S.produkty[nowe] = { nazwa, jednostka, ...liczby, dzial: $('p-dzial').value, wDomu: $('p-dom').checked, ...(stary?.alergeny && stary.nazwa === nazwa ? { alergeny: stary.alergeny } : {}) };
     if (skladnik !== null) wstawSkladnik(skladnik, nowe);
-    else { zmien(); oknoProduktow(); }
+    else { if (szkic?.skladniki.some(s => s.produkt === nowe)) skladnikiZmienione(); zmien(); edytowany.powrot(); }
   }
 });
 

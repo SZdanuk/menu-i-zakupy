@@ -8,7 +8,7 @@ python3 -m http.server 8123 >/dev/null 2>&1 & P1=$!
 python3 -m http.server 8124 >/dev/null 2>&1 & P2=$!
 trap 'kill $P1 $P2 $(cat "$ROBOCZY/pid") 2>/dev/null' EXIT
 sleep 1
-N=(); for t in kalorie losowanie zakupy nowosci calosc; do node "$T/$t.cjs" & N+=($!); done
+N=(); for t in kalorie losowanie zakupy nowosci calosc uwagi; do node "$T/$t.cjs" & N+=($!); done
 if [ -n "$FIREBASE" ]; then
   cp "$T/firebase.json" "$ROBOCZY/"; sed 's/UID_1/uid-a/;s/UID_2/uid-b/' firestore.rules > "$ROBOCZY/test.rules"
   (cd "$ROBOCZY" && "$FIREBASE" emulators:exec --project demo-menu "node $T/dwa-telefony.cjs") & N+=($!)

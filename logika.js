@@ -48,13 +48,21 @@ export function skrot(v) {
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
 // Pola, które można zmienić w telefonie. Po nich poznajemy, czy ktoś zmienił przepis albo produkt z pliku.
-export const POLA_PRZEPISU = ['nazwa', 'posilki', 'poziom', 'porcje', 'skladniki', 'opis', 'kcal', 'kcalSzacunek', 'zrodlo'], POLA_PRODUKTU = ['nazwa', 'dzial', 'wDomu'];
+export const POLA_PRZEPISU = ['nazwa', 'posilki', 'poziom', 'porcje', 'skladniki', 'opis', 'kcal', 'kcalSzacunek', 'zrodlo'], POLA_PRODUKTU = ['nazwa', 'dzial', 'wDomu', 'waga', 'sztuka', 'kcal'];
+const LICZBOWE = ['waga', 'sztuka', 'kcal']; // znaczą coś tylko razem z jednostką produktu; null = skasowane przez człowieka
 const bezZrodla = opis => opis.replace(/\n\nŹródło: okiemdietetyka\.pl[^\n]*$/, ''); // dopisek z czasów, gdy źródło było w opisie
 export const wartoscPola = (r, pole) => pole === 'posilki' ? [...r.posilki].sort() : pole === 'opis' ? bezZrodla(r.opis) : r[pole];
 // Plik pamięta odciski poprzednich wartości (poprzednie). Wartość, której w pliku nigdy nie było, wpisał człowiek.
 function zPliku(moj, nowy, stare, pole) {
   const v = wartoscPola(moj, pole);
   return v === undefined || skrot(v) === skrot(wartoscPola(nowy, pole) ?? null) || !!stare?.[pole]?.includes(skrot(v));
+}
+// Waga sztuki i kalorie z produktu o tej samej nazwie, przeliczone na jednostkę tego, który już jest
+function uzupelnij(moj, p) {
+  if (moj.jednostka === 'ml' || p.jednostka === 'ml') return;
+  if (moj.waga === undefined && p.waga) { moj.waga = p.waga; if (moj.jednostka === 'g') moj.sztuka = p.jednostka === 'g' ? p.sztuka ?? 'szt.' : p.jednostka; }
+  const na100 = p.jednostka === 'g' ? p.kcal : p.kcal / p.waga * 100;
+  if (moj.kcal === undefined && Number.isFinite(na100) && (moj.jednostka === 'g' || moj.waga)) moj.kcal = moj.jednostka === 'g' ? setne(na100) : setne(na100 * moj.waga / 100);
 }
 // Dokłada przepisy z pliku i odświeża te, których nikt nie zmienił w telefonie. Usunięte nie wracają, zmiany z telefonu zostają.
 export function dolacz(stan, plik) {
@@ -81,9 +89,14 @@ export function dolacz(stan, plik) {
   for (const [id, p] of Object.entries(plik.produkty)) {
     const moj = Object.hasOwn(stan.produkty, id) ? stan.produkty[id] : null;
     if (moj) {
-      for (const pole of POLA_PRODUKTU) if (zPliku(moj, p, stare['p:' + id], pole)) moj[pole] = p[pole];
+      for (const pole of POLA_PRODUKTU) if (zPliku(moj, p, stare['p:' + id], pole) && (!LICZBOWE.includes(pole) || moj.jednostka === p.jednostka))
+        if (p[pole] === undefined) delete moj[pole]; else moj[pole] = p[pole];
       if (p.alergeny && moj.nazwa === p.nazwa) moj.alergeny = [...p.alergeny];
-    } else if (potrzebne.has(id) || !znane.has('p:' + id)) stan.produkty[id] = structuredClone(p);
+    } else if (potrzebne.has(id)) stan.produkty[id] = structuredClone(p);
+    else if (!znane.has('p:' + id)) { // ktoś mógł już dodać taki produkt sam: wtedy uzupełniamy jego, a drugiego nie dokładamy
+      const taki = Object.values(stan.produkty).find(x => bezOgonkow(x.nazwa).trim() === bezOgonkow(p.nazwa));
+      if (taki) uzupelnij(taki, p); else stan.produkty[id] = structuredClone(p);
+    }
   }
   stan.przepisy.push(...structuredClone(nowe));
   for (const p of plik.przepisy) znane.add(p.id);
@@ -259,8 +272,45 @@ export function czytajIlosc(tekst) {
   return v > 0 ? v : NaN;
 }
 
+// ---- Sztuki i gramy, kalorie ze składników ----
+// waga: ile gramów ma jedna sztuka albo kromka. Ilości zapisujemy zawsze w jednostce produktu, druga jest tylko do wpisywania i pokazywania.
+const setne = v => Math.round(v * 100) / 100;
+export const drugaJednostka = p => !p?.waga || p.jednostka === 'ml' ? '' : p.jednostka === 'g' ? p.sztuka ?? 'szt.' : 'g';
+// ilość wpisana w jednostce jm -> w jednostce produktu
+export const naJednostke = (v, jm, p) => v === null || !jm || jm === p.jednostka || jm !== drugaJednostka(p) ? v : p.jednostka === 'g' ? setne(v * p.waga) : Math.round(v / p.waga * 1000) / 1000;
+export function drugaMiara(v, p) {
+  const j = drugaJednostka(p);
+  if (v === null || !j) return '';
+  const x = j === 'g' ? v * p.waga : v / p.waga, w = j !== 'g' ? Math.round(x * 2) / 2 : x >= 100 ? Math.round(x / 10) * 10 : Math.round(x);
+  return w ? 'ok. ' + zapisIlosci(w, j) : '';
+}
+// Kalorie jednej porcji. kcal produktu: w 100 g lub 100 ml, a dla sztuk i kromek w jednej.
+// brak: id produktów z ilością, ale bez kalorii; bezIlosci: nazwy bez podanej ilości. Przypraw nie liczymy.
+export function policzKalorie(stan, skladniki, porcje) {
+  let suma = 0; const brak = [], bezIlosci = [];
+  for (const s of skladniki) {
+    const p = s.produkt && produkt(stan, s.produkt);
+    if (!p || (p.dzial === 'Przyprawy' && !Number.isFinite(p.kcal))) continue;
+    const v = naJednostke(typeof s.ilosc === 'number' ? s.ilosc : czytajIlosc(s.ilosc), s.jm, p);
+    if (v === null || Number.isNaN(v)) bezIlosci.push(p.nazwa);
+    else if (!Number.isFinite(p.kcal)) brak.push(s.produkt);
+    else suma += p.kcal * v / (p.jednostka === 'g' || p.jednostka === 'ml' ? 100 : 1);
+  }
+  return { kcal: Math.round(suma / porcje), brak: [...new Set(brak)], bezIlosci: [...new Set(bezIlosci)] };
+}
+// Dane z okna produktu: waga i kalorie tak, jak je wpisano (na: '100' albo '1'). Zwraca {blad} albo {waga, sztuka, kcal}.
+export function czytajProdukt({ jednostka, waga, sztuka, kcal, na }) {
+  const w = jednostka === 'ml' ? null : czytajIlosc(waga), zero = /^0([.,]0+)?$/.test(String(kcal).trim()), k = zero ? 0 : czytajIlosc(kcal);
+  if (Number.isNaN(w)) return { blad: 'Waga musi być liczbą większą od zera, np. 30.' };
+  if (Number.isNaN(k)) return { blad: 'Kalorie muszą być liczbą, np. 250. Możesz zostawić puste pole.' };
+  const masa = jednostka === 'g' || jednostka === 'ml', przelicz = k && jednostka !== 'ml' && (na === '100') !== masa;
+  if (przelicz && !w) return { blad: 'Żeby przeliczyć kalorie, podaj, ile gramów waży jedna sztuka.' };
+  return { waga: w, kcal: k === null ? null : !przelicz ? k : setne(masa ? k / w * 100 : k * w / 100), ...(jednostka === 'g' && w ? { sztuka } : {}) };
+}
+
 // ---- Przepis z formularza ----
-export function sprawdzPrzepis(szkic) {
+// Puste kalorie liczymy ze składników, o ile znamy kalorie wszystkich, które mają ilość
+export function sprawdzPrzepis(szkic, stan = nowyStan()) {
   const bledy = [];
   const skladniki = szkic.skladniki.filter(s => s.produkt || String(s.ilosc).trim());
   if (!szkic.nazwa.trim()) bledy.push('Wpisz nazwę przepisu.');
@@ -271,13 +321,15 @@ export function sprawdzPrzepis(szkic) {
   const kcal = czytajIlosc(szkic.kcal);
   if (Number.isNaN(kcal)) bledy.push('Kalorie muszą być liczbą większą od zera. Możesz zostawić puste pole.');
   if (bledy.length) return { bledy };
+  const policzone = policzKalorie(stan, skladniki, szkic.porcje);
   return { bledy, przepis: {
     id: szkic.id, nazwa: szkic.nazwa.trim(), posilki: Object.keys(KATEGORIE).filter(m => szkic.posilki.includes(m)),
     poziom: szkic.poziom, porcje: szkic.porcje, opis: szkic.opis.trim(),
     kcal: kcal === null ? null : Math.max(1, Math.round(kcal)), ...(kcal !== null && szkic.kcalSzacunek ? { kcalSzacunek: true } : {}),
     ...(szkic.zrodlo ? { zrodlo: { ...szkic.zrodlo, nazwa: szkic.zrodlo.nazwa.trim() } } : {}),
     ...Object.fromEntries(DODATKOWE.filter(k => szkic[k] !== undefined).map(k => [k, szkic[k]])),
-    skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: czytajIlosc(s.ilosc) })),
+    skladniki: skladniki.map(s => ({ produkt: s.produkt, ilosc: naJednostke(czytajIlosc(s.ilosc), s.jm, produkt(stan, s.produkt)) })),
+    ...(kcal === null && !policzone.brak.length && policzone.kcal ? { kcal: policzone.kcal, kcalSzacunek: true, wartosci: 'wyliczone' } : {}),
   } };
 }
 
@@ -288,7 +340,8 @@ export function sprawdzBaze(b, wszystkieProdukty = true) {
   const calk = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   ok(b && typeof b.produkty === 'object' && b.produkty && Array.isArray(b.przepisy), 'To nie jest plik z bazą przepisów.');
   for (const [id, p] of Object.entries(b.produkty))
-    ok(tekst(p?.nazwa) && JEDNOSTKI.includes(p.jednostka) && tekst(p.dzial) && typeof p.wDomu === 'boolean' && (p.alergeny === undefined || (Array.isArray(p.alergeny) && p.alergeny.every(a => ALERGENY.includes(a)))), `Błędny produkt: ${id}`);
+    ok(tekst(p?.nazwa) && JEDNOSTKI.includes(p.jednostka) && tekst(p.dzial) && typeof p.wDomu === 'boolean' && (p.alergeny === undefined || (Array.isArray(p.alergeny) && p.alergeny.every(a => ALERGENY.includes(a))))
+      && (p.waga == null || (Number.isFinite(p.waga) && p.waga > 0)) && (p.kcal == null || (Number.isFinite(p.kcal) && p.kcal >= 0)) && (p.sztuka == null || ['szt.', 'kromki'].includes(p.sztuka)), `Błędny produkt: ${id}`);
   const ids = new Set();
   for (const p of b.przepisy) {
     ok(tekst(p?.id) && tekst(p.nazwa) && !ids.has(p.id), `Błędny lub powtórzony przepis: ${p?.nazwa ?? p?.id}`);

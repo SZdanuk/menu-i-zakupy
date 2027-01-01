@@ -16,11 +16,11 @@ await p.addInitScript(()=>{for(const k of ['losowanie','czyszczenie'])localStora
 const minione=async()=>{ // piątek
 const p=await tel('2027-01-08T10:00:00'),puste=()=>p.locator('.posilek button:text-is("Wybierz danie")').count();
 await p.click('#losuj');assert.equal(await puste(),12,'poniedziałek-czwartek bez zmian');assert.match(await p.textContent('#dymek'),/od dziś do niedzieli/);
-await p.click('#w0o');await p.click('[data-ustaw="0oschabowy"]');await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('#gora'),/8 sty – 10 sty.*od dziś/s);assert.equal(await p.locator('[data-kupione=schab]').count(),0,'poniedziałkowy schab nie jest na liście');await p.screenshot({path:D+'n1.png'});
-await p.click('#dalej');assert.match(await p.textContent('#gora'),/11 sty – 17 sty/);await p.click('[data-zakladka=tydzien]');await p.click('#losuj');assert.equal(await puste(),0);
+await p.click('#w0o');await p.click('[data-ustaw="0oschabowy"]');await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('#narzedzia'),/8 sty – 10 sty.*od dziś/s);assert.equal(await p.locator('[data-kupione=schab]').count(),0,'poniedziałkowy schab nie jest na liście');await p.screenshot({path:D+'n1.png'});
+await p.click('#dalej');assert.match(await p.textContent('#narzedzia'),/11 sty – 17 sty/);await p.click('[data-zakladka=tydzien]');await p.click('#losuj');assert.equal(await puste(),0);
 await p.click('#wstecz');await p.click('#wstecz');await p.click('#losuj');assert.match(await p.textContent('#dymek'),/już minął/);assert.equal(await puste(),21);
-await p.click('#dalej');await p.click('#zakres');await p.fill('#z-od','2027-01-05');await p.fill('#z-do','2027-01-09');await p.click('[data-losuj-dni]');await p.waitForFunction(()=>!document.getElementById('okno').open);assert.match(await p.textContent('#gora'),/4 sty – 10 sty/);assert.equal(await puste(),11);
-await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('#gora'),/8 sty – 9 sty.*Wybrane dni, od dziś/s);
+await p.click('#dalej');await p.click('#zakres');await p.fill('#z-od','2027-01-05');await p.fill('#z-do','2027-01-09');await p.click('[data-losuj-dni]');await p.waitForFunction(()=>!document.getElementById('okno').open);assert.match(await p.textContent('#narzedzia'),/4 sty – 10 sty/);assert.equal(await puste(),11);
+await p.click('[data-zakladka=zakupy]');assert.match(await p.textContent('#narzedzia'),/8 sty – 9 sty.*Wybrane dni, od dziś/s);
 await p.click('#zakres');await p.fill('#z-od','2027-01-05');await p.fill('#z-do','2027-01-06');await p.click('[data-losuj-dni]');assert.match(await p.textContent('#z-blad'),/minęły/);await p.context().close()};
 const szukanie=async()=>{
 const p=await tel(),ile=()=>p.locator('#srodek .pozycja:visible').count(),szukaj=async f=>{await p.fill('#szukaj',f);return ile()};

@@ -32,7 +32,7 @@ kalarepa 45 2.8 .2 6.5|botwinka 90 6 .5 14|salata-rzymska 50 3.5 .9 5|salata-lod
 lasagne-platy 355 12 1.5 72|makaron-spaghetti 355 12 1.5 72|kasza-peczak 345 9 1.7 70|kasza-jeczmienna 345 9 1.7 70|kasza-manna 350 10 1 73|ryz-risotto 350 7 .6 79|ciecierzyca-sucha 365 20 5.5 50|fasola-sucha 335 22 1.5 48|soczewica-zielona 345 24 1.5 52|krem-pistacjowy 580 10 40 45
 erytrol 0 0 0 0|amaretto 290 0 0 30|oreo 475 5 20 69|rodzynki 305 3 .5 70|zurawina-suszona 325 .2 1 78|maslo-migdalowe 620 21 55 10|pesto-czerwone 330 4 32 6|sos-bbq 160 1 .5 37|sos-teriyaki 110 3 0 24|sos-rybny 50 9 0 3
 sos-chili-slodki 200 .5 .5 48|sriracha 120 2 1 24|harissa 100 3 5 8|pasta-curry-czerwona 120 3 7 10|pasta-tamaryndowa 240 2 .5 57|ajvar 110 1.5 8 7|zakwas-zurek 25 .8 .2 4.5|napoj-roslinny 42 3 1.8 3|frytki 150 2.5 5 23|warzywa-chinskie 35 2 .4 5
-szpinak-mrozony 25 2.9 .4 1.5|galaretka-wisniowa 285 6 0 62|galaretka-truskawkowa 285 6 0 62|smalec 890 0 99 0|trawa-cytrynowa 5 .1 0 1
+szpinak-mrozony 25 2.9 .4 1.5|galaretka-wisniowa 285 6 0 62|galaretka-truskawkowa 285 6 0 62|smalec 890 0 99 0|trawa-cytrynowa 5 .1 0 1|chleb-tostowy 81 2.5 1.2 15
 `;
 export const WARTOSCI = Object.fromEntries(T.trim().split(/[|\n]/).map(w => { const [id, ...l] = w.trim().split(/\s+/); return [id, l.map(Number)]; }));
 const ZA_100 = ['g', 'ml'];

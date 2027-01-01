@@ -10,7 +10,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Te 130 przepisów ma komplet pól dodatkowych (kategoria, makroskładniki, czas, zamienniki itd.). Starsze 129 nie ma kategorii ani makroskładników: użytkownik prosił, żeby nie ruszać istniejących danych, a na propozycję uzupełnienia odpowiedział 1 stycznia 2027 „nie teraz”.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
+- Ustawienia, w tej kolejności: osoby i cele kcal (lista produktów jest pod przyciskami losowania), działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) na dole, a pod nimi tylko data i godzina ostatniej aktualizacji aplikacji.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
@@ -50,7 +50,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 ## Model danych
 
-- Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu, `alergeny` (lista z 14 unijnych; pusta = żaden, brak pola = nie wiemy). Alergeny przepisu liczą się ze składników.
+- Produkt: id, nazwa, jednostka (g, ml, szt., kromki), dział sklepu, czy zwykle jest w domu, `waga` (ile gramów ma jedna sztuka lub kromka), `sztuka` (nazwa sztuki, gdy jednostką są gramy), `kcal` (w 100 g lub 100 ml, a dla sztuk i kromek w jednej; w pliku równe tabeli z `narzedzia/wartosci.js`); `null` w tych polach = skasowane przez człowieka, `alergeny` (lista z 14 unijnych; pusta = żaden, brak pola = nie wiemy). Alergeny przepisu liczą się ze składników.
 - Przepis: id, nazwa, posiłki (jeden lub więcej; `i` = „Inne”, np. przetwory, poza losowaniem), poziom (1 szybkie, 2 normalne, 3 pracochłonne), liczba porcji, składniki (produkt + ilość; brak ilości = "do smaku"), opis przygotowania, kcal na porcję (może brakować; `kcalSzacunek: true` = nasz szacunek), źródło (`zrodlo`: nazwa, opcjonalnie miejsce i link https; `wlasne: true` = zmienione w telefonie). Każdy nowy prawdziwy przepis w pliku musi mieć źródło (pilnuje tego test). Pola dodatkowe, bez formularza, zostają przy edycji: `krotkiOpis`, `kategoria` i `podkategoria`, `czas` (minuty: `razem`, `przygotowanie`, `gotowanie`), `temperatura` pieczenia, `zamienniki`, `makro` (gramy na porcję: `bialko`, `tluszcze`, `weglowodany`), `wartosci` (skąd kalorie i makro: `strona`, `przeliczone` ze 100 g, `wyliczone` ze składników). Trudność to `poziom`.
 - Osoba: imię, dzienny cel kcal (bez celu = zwykła porcja).
 - Dzień planu: data, praca/wolne, pusty (bez losowania i zakupów, dania zapamiętane), a dla każdego posiłku: przepis i czy wybrany ręcznie.
@@ -70,6 +70,10 @@ Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni).
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 
+Przelicznik g/szt.: ilość w przepisie jest zapisana zawsze w jednostce produktu. Gdy produkt ma wagę sztuki, w formularzu można wybrać drugą jednostkę, a przepis i lista zakupów pokazują obie miary.
+
+Kalorie przepisu: puste pole kalorii liczy się ze składników (`policzKalorie`), o ile znane są kalorie wszystkich produktów z ilością. Formularz na żywo pokazuje wynik i to, czego nie policzył. Kalorie wpisane ręcznie mają pierwszeństwo; `wyliczone` liczą się od nowa po zmianie składników albo porcji.
+
 Kalorie:
 1. Gdy w Ustawieniach są osoby, zastępują liczbę porcji. Bez osób działa liczba porcji na tydzień.
 2. Dzień przeliczamy tylko, gdy ma 3 dania i wszystkie mają kcal: porcja osoby = cel / suma kcal dnia, w granicach 0,7-1,5. Resztę różnicy pokazujemy.
@@ -88,6 +92,8 @@ Wyszukiwarka przepisów szuka w nazwie, źródle, kategorii i składnikach, bez 
 Składnik przepisu wybiera się w oknie z wyszukiwarką (`oknoSkladnika`, `szukajProduktow`): najpierw nazwy zaczynające się od wpisanej frazy, „Dodaj nowy” (z wpisaną nazwą) i „Anuluj” są nad listą i pod nią, a po wyborze kursor przechodzi do ilości. Lista „Produkty” też ma szukanie.
 
 Gdy telefon pobierze nową wersję aplikacji, pokazuje pasek „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
+
+Wygląd „jak aplikacja”: niski nagłówek z samym tytułem i dolny pasek z ikonami stoją w miejscu, treść jest w kartach (`.karta`), okna wysuwają się od dołu, a okna z szukaniem stoją u góry (klawiatura). Dotknięcie obok okna działa jak „Anuluj”. Produkty otwiera się z Przepisów i z Ustawień, a edytuje także z okna wyboru składnika.
 
 ## Etapy
 

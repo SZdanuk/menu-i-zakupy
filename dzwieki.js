@@ -21,25 +21,43 @@ function szum(s, t, hz, ile, { glos = .3, doHz = hz, atak = .005, q = 1, typ = '
   f.frequency.setValueAtTime(hz, t); f.frequency.exponentialRampToValueAtTime(doHz, t + ile);
   z.connect(f).connect(obwiednia(s, t, ile, glos, atak)); z.start(t, Math.random() * .9); z.stop(t + ile + .02); return z;
 }
-const dzwonek = (s, t, hz, ile = .9, glos = .22) => { ton(s, t, hz, ile, { glos }); ton(s, t, hz * 2.76, ile * .5, { glos: glos * .35 }); ton(s, t, hz * 5.4, ile * .2, { glos: glos * .15 }); };
-const terkot = (s, t, ile, koniec) => { for (let i = 0; i < ile; i++) { const k = t + koniec * (i / ile) ** 1.7; szum(s, k, 2600, .03, { glos: .7, q: 3 }); ton(s, k, 900, .03, { typ: 'square', glos: .06 }); } };
+// Cegiełki z kuchni. Ciepłe brzmienie (życzenie użytkownika): szumy i stuknięcia, bez elektronicznych pisków.
+const los = (a, b) => a + Math.random() * (b - a);
+const drewno = (s, t, hz = 420, glos = .5) => { ton(s, t, hz, .09, { doHz: hz * .82, glos, atak: .002 }); ton(s, t, hz * 2.6, .035, { glos: glos * .3, atak: .002 }); szum(s, t, hz * 2, .025, { glos: glos * .6 }); };
+const szklanka = (s, t, hz = 1150, glos = .14, ile = .45) => { ton(s, t, hz, ile, { glos, atak: .003 }); ton(s, t, hz * 2.32, ile * .35, { glos: glos * .3, atak: .003 }); };
+const marimba = (s, t, hz, ile = .5, glos = .42) => { ton(s, t, hz, ile, { glos, atak: .004 }); ton(s, t, hz * 3.9, ile * .16, { glos: glos * .16, atak: .002 }); szum(s, t, 900, .02, { glos: glos * .35 }); };
+// Zgniatany papier: dużo drobnych, nierównych trzasków na cichym szeleście
+const papier = (s, t, ile, glos = .55) => {
+  szum(s, t, 2300, ile, { glos: glos * .22, doHz: 1500, atak: ile * .25, q: .6 });
+  for (let k = 0; k < ile; k += los(.012, .04)) szum(s, t + k, los(1100, 3000), los(.02, .06), { glos: glos * los(.35, 1) * (1 - k / ile * .6), q: 1.2 });
+};
+// Młynek do kawy na korbkę: niski pomruk i chrupiące ziarna, głośniejsze raz na obrót
+const mlynek = (s, t, ile, obroty) => {
+  szum(s, t, 260, ile, { glos: 1, atak: .08, q: 1.1 });
+  for (let k = 0; k < ile; k += los(.014, .034)) szum(s, t + k, los(550, 1700), los(.02, .05), { glos: (.7 + .8 * Math.sin(k / ile * obroty * Math.PI) ** 2) * los(.5, 1), q: 1.6 });
+};
 
 export const DZWIEKI = {
-  odhacz(s, t) { szum(s, t, 3200, .07, { glos: .35, doHz: 5200 }); ton(s, t + .03, 880, .12, { doHz: 1250, glos: .32 }); },
-  cofnij(s, t) { szum(s, t, 2600, .06, { glos: .25, doHz: 1600 }); ton(s, t + .02, 620, .13, { doHz: 400, glos: .32 }); },
-  komplet(s, t) { [[0, 523.25, .16], [.13, 659.25, .16], [.26, 783.99, .9]].forEach(([k, hz, ile]) => { ton(s, t + k, hz, ile, { typ: 'triangle', glos: .35 }); ton(s, t + k, hz * 2, ile, { glos: .1 }); }); ton(s, t + .26, 523.25, .9, { typ: 'triangle', glos: .18 }); dzwonek(s, t + .34, 1567.98, .9, .1); },
-  losuj(s, t) { terkot(s, t, 16, .95); dzwonek(s, t + 1, 1318.51); },
-  losujDanie(s, t) { terkot(s, t, 6, .32); dzwonek(s, t + .36, 1318.51, .6, .18); },
-  kosz(s, t) { for (let i = 0; i < 11; i++) szum(s, t + i * .035 + Math.random() * .025, 1500 + Math.random() * 3500, .05 + Math.random() * .05, { glos: .5 * (1 - i / 16), q: 1.5 }); },
-  archiwum(s, t) { szum(s, t, 500, .28, { doHz: 1300, glos: .45, atak: .08, q: 1.2 }); ton(s, t + .27, 150, .2, { doHz: 60, glos: .7 }); szum(s, t + .27, 900, .05, { glos: .4 }); },
+  // ołówek: dwa pociągnięcia ptaszka
+  odhacz(s, t) { szum(s, t, 1900, .06, { glos: .75, doHz: 1500, atak: .015, q: .9 }); szum(s, t + .07, 1700, .13, { glos: .9, doHz: 2900, atak: .03, q: .9 }); drewno(s, t + .19, 520, .16); },
+  // gumka: tam i z powrotem
+  cofnij(s, t) { [0, .1, .2].forEach((k, i) => szum(s, t + k, i % 2 ? 1000 : 800, .1, { glos: .8, doHz: i % 2 ? 750 : 1050, atak: .035, q: .8 })); },
+  // drewniane cymbałki i cichy brzęk szklanki
+  komplet(s, t) { [[0, 392], [.14, 493.88], [.28, 587.33], [.44, 783.99]].forEach(([k, hz], i) => marimba(s, t + k, hz, i === 3 ? .8 : .4)); marimba(s, t + .44, 392, .8, .25); szklanka(s, t + .62, 1174.66, .1, .6); },
+  losuj(s, t) { mlynek(s, t, 1.25, 4); drewno(s, t + 1.32, 380, .55); drewno(s, t + 1.44, 470, .4); },
+  losujDanie(s, t) { mlynek(s, t, .5, 2); drewno(s, t + .55, 430, .5); },
+  kosz(s, t) { papier(s, t, .5, 1.1); },
+  // drewniana szuflada
+  archiwum(s, t) { szum(s, t, 420, .32, { doHz: 800, glos: .8, atak: .1, q: .9 }); drewno(s, t + .32, 230, .8); drewno(s, t + .36, 310, .35); },
   // własne motywy ukrytych zestawów, bez melodii z gier i filmów
-  'vice-city'(s, t) { [[220, 261.63, 329.63, 440], [174.61, 220, 261.63, 349.23]].forEach((a, i) => { ton(s, t + i * .8, a[0] / 2, .78, { typ: 'sawtooth', glos: .16 }); [0, 1, 2, 3, 2, 1].forEach((n, k) => ton(s, t + i * .8 + k * .13, a[n] * 2, .22, { typ: 'square', glos: .09 })); }); },
-  gryffindor(s, t) { [587.33, 739.99, 880, 987.77, 1174.66, 1479.98, 1760].forEach((hz, i) => dzwonek(s, t + i * .1, hz, 1, .15)); },
-  'epoka-lodowcowa'(s, t) { szum(s, t, 350, 1.9, { doHz: 900, glos: .5, atak: .8, q: 5 }); szum(s, t + .3, 800, 1.5, { doHz: 420, glos: .3, atak: .6, q: 7 }); [1.15, 1.22, 1.4].forEach(k => { szum(s, t + k, 4200, .05, { glos: .7, q: 2 }); ton(s, t + k, 2400, .12, { doHz: 700, glos: .14 }); }); },
-  'papugi-faliste'(s, t) { [[0, 2600, 3900], [.1, 3800, 2900], [.2, 2700, 4200], [.45, 3300, 4300], [.53, 4100, 3000], [.61, 3200, 4400], [.69, 4200, 2800], [.95, 2500, 3700]].forEach(([k, a, b]) => ton(s, t + k, a, .085, { doHz: b, glos: .17, atak: .015 })); },
+  'vice-city'(s, t) { [[174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99]].forEach((a, i) => a.forEach((hz, k) => ton(s, t + i * .75 + k * .05, hz * 1.5, .95, { glos: .17, atak: .02 }))); [0, .375, .75, 1.125].forEach(k => papier(s, t + k, .06, .25)); },
+  gryffindor(s, t) { papier(s, t, .35, .35); [293.66, 369.99, 440, 493.88, 587.33].forEach((hz, i) => marimba(s, t + .35 + i * .13, hz, .6, .34)); szklanka(s, t + 1.05, 880, .08, .7); },
+  // kostki lodu w szklance
+  'epoka-lodowcowa'(s, t) { szum(s, t, 400, 1.5, { doHz: 650, glos: .28, atak: .6, q: 1.5 }); [.25, .36, .62, .7, .95, 1.1].forEach(k => { szklanka(s, t + k, los(950, 1500), .15, .3); drewno(s, t + k, los(700, 900), .14); }); },
+  'papugi-faliste'(s, t) { [[0, 1700, 2300], [.1, 2250, 1800], [.2, 1750, 2450], [.5, 2000, 2500], [.59, 2400, 1850], [.68, 1900, 2550], [1, 1600, 2200]].forEach(([k, a, b]) => ton(s, t + k, a, .09, { doHz: b, glos: .14, atak: .03 })); drewno(s, t + .36, 600, .25); drewno(s, t + .86, 540, .25); },
 };
 const GLOSNOSC = .8;
-export function wyjscie(c) { const g = c.createGain(); g.gain.value = GLOSNOSC; g.connect(c.destination); return { c, w: g }; }
+export function wyjscie(c) { const g = c.createGain(), f = c.createBiquadFilter(); g.gain.value = GLOSNOSC; f.type = 'lowpass'; f.frequency.value = 4200; f.Q.value = .5; g.connect(f).connect(c.destination); return { c, w: g }; }
 
 let s = null;
 // Telefon pozwala grać dopiero po dotknięciu, więc app.js woła to przy każdym, gdy dźwięki są włączone
@@ -60,13 +78,14 @@ export function graj(nazwa) {
   const od = Date.now(); // dopiero się budzi; spóźniony dźwięk pomijamy
   s.c.resume().then(() => { if (Date.now() - od < 400) zagraj(); }).catch(() => { });
 }
-// Ton rosnący, dopóki ktoś trzyma przycisk. Zwraca funkcję, która go ucisza.
+// Młynek, który rozkręca się, dopóki ktoś trzyma przycisk. Zwraca funkcję, która go ucisza.
 export function rosnij(ms) {
   obudz();
   if (s?.c.state !== 'running') return () => { };
-  const { c, w } = s, t = c.currentTime, ile = ms / 1000, o = c.createOscillator(), g = c.createGain();
-  o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(700, t + ile);
-  g.gain.setValueAtTime(0, t + .1); g.gain.linearRampToValueAtTime(.22, t + ile); // zwykłe dotknięcie jest bez dźwięku
-  o.connect(g).connect(w); o.start(t); o.stop(t + ile + .3);
-  return () => { const k = c.currentTime; g.gain.cancelScheduledValues(k); g.gain.setTargetAtTime(0, k, .015); o.stop(k + .1); };
+  const { c, w } = s, t = c.currentTime, ile = ms / 1000, z = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), obrot = c.createOscillator(), sila = c.createGain(), puls = c.createGain();
+  z.buffer = bialy(c); z.loop = true; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(900, t + ile);
+  obrot.type = 'triangle'; obrot.frequency.setValueAtTime(7, t); obrot.frequency.linearRampToValueAtTime(16, t + ile); sila.gain.value = .45; puls.gain.value = .55; obrot.connect(sila).connect(puls.gain);
+  g.gain.setValueAtTime(0, t + .1); g.gain.linearRampToValueAtTime(.5, t + ile); // zwykłe dotknięcie jest bez dźwięku
+  z.connect(f).connect(puls).connect(g).connect(w); for (const x of [z, obrot]) { x.start(t); x.stop(t + ile + .3); }
+  return () => { const k = c.currentTime; g.gain.cancelScheduledValues(k); g.gain.setTargetAtTime(0, k, .015); for (const x of [z, obrot]) x.stop(k + .1); };
 }

@@ -6,7 +6,7 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 ## Stan na 1 stycznia 2027
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
-- W `dane/przepisy.json` jest 75 prawdziwych przepisów (44 z zeszytu po babci, źródło „Zeszyt”, 31 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
+- W `dane/przepisy.json` jest 89 prawdziwych przepisów (58 z zeszytu po babci, źródło „Zeszyt”, 31 z bloga okiemdietetyka.pl, z podanym źródłem i szacunkiem kcal) i 12 przykładowych (`przyklad: true`). Kolejne dojdą ze zdjęć i notatek.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
 - Ustawienia, w tej kolejności: osoby i cele kcal, działanie przycisków losowania i osobno kasowania tygodnia (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie; osobno na telefonie), pokazanie przycisku „Dodaj przepis” (domyślnie ukryty, osobno na telefonie), wspólna baza, kopia zapasowa, a kolory (20 zestawów, osobno na każdym telefonie) zawsze na samym dole.
@@ -98,9 +98,11 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - **Zeszyt, braki:** brak czasu i temperatury pieczenia przy pierniczkach z dżemem i babeczkach kokosowych. Babka i szarpaniec mają zostać bez uzupełnień (decyzja użytkownika).
 - **Tag `v1.0`** (pierwsza wersja działająca na serwerze, commit `47f871e`): sesja w chmurze nie może wysyłać tagów, zakłada go użytkownik na GitHubie.
 - **Zeszyt, założenia do potwierdzenia:** paszteciki (8 porcji, 2 opakowania ciasta), gyros (4 porcje, filet 500 g), ogórki w occie (8 łyżek oliwy). Kalorie pasztecików i gyrosa to szacunek.
+- **Zeszyt, ostatnie 14 przepisów:** do potwierdzenia trudne do odczytania liczby: crème brûlée (5 lasek wanilii, 1 godz. 30 min), gulasz (300 g groszku), sos bolognese (100 g wieprzowiny). Liczby porcji i część gramów to założenia, opisane w przepisach. Braki: czas duszenia bigosu, temperatura pieczenia buraków, kiedy dodać groszek.
+- **Spaghetti ze szpinakiem i indykiem (zeszyt):** niedodane, bo to samo danie jest już z Okiem Dietetyka (`spaghetti-awokado-indyk`).
 - **Smoothie ze szpinakiem (4 wersje):** dodane jako śniadania, 1 porcja i kalorie to założenie.
 - **Spaghetti z tuńczykiem:** kalorie szacunkowe, brak dołu strony na zdjęciu.
-- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 6.
+- **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 9.
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
 Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.

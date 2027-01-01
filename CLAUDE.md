@@ -104,7 +104,7 @@ Wybrane dni z kalendarza są wspólne dla losowania i listy zakupów (`zakres` w
 - **Smoothie ze szpinakiem (4 wersje):** dodane jako śniadania, 1 porcja i kalorie to założenie.
 - **Gofry z drukowanej książki (6 przepisów, `gofry-*`, s. 164-174):** mają źródło „Zeszyt”, to inna książka niż „Czas na obiad” (te same numery stron), tytuł do podania.
 - **Wpisy z bloga okiemdietetyka.pl (19, dodane 1 stycznia 2027):** „garść”, „szklanka” itp. przeliczone na gramy (opisane w przepisach); kalorie z wpisu, a gdy ich brak, szacunek. Na blogu zostały jeszcze desery, śniadania, koktajle i dania z rzadkich składników.
-- **Pomidorowe curry z ciecierzycy i kalafiora („Czas na obiad”, s. 101):** książka podaje te same wartości co przy quinotto (s. 97). Z naszego wyliczenia wychodzi ok. 350 kcal zamiast 431; wpisane jest 431 z uwagą w opisie. Do decyzji użytkownika.
+- **Pomidorowe curry z ciecierzycy i kalafiora („Czas na obiad”, s. 101):** wpisane ok. 350 kcal (szacunek, decyzja użytkownika). Książka podaje 431, te same wartości co przy quinotto (s. 97), pewnie błąd w druku.
 - **Węgierskie leczo z soczewicą („Czas na obiad”):** brak dołu strony na zdjęciu, więc brak numeru strony, a kalorie to szacunek.
 - **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 29.
 - **Safari na iPhonie:** nic nie było tam sprawdzane; zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.

@@ -24,6 +24,8 @@ export const nowyTydzien = () => ({
   dopisane: [],
   usuniete: [], // produkty z przepisów, których w tym tygodniu nie kupujemy
 });
+// Przy wspólnej bazie ktoś może usunąć produkt, gdy druga osoba właśnie go używa
+export const produkt = (stan, id) => stan.produkty[id] ?? { nazwa: 'Usunięty produkt', jednostka: 'szt.', dzial: 'Inne', wDomu: false };
 export const znajdz = (stan, id) => stan.przepisy.find(p => p.id === id);
 
 // Dokłada przepisy z pliku. To, co już raz dodano, nie wraca po usunięciu ani nie nadpisuje zmian z telefonu.
@@ -43,6 +45,7 @@ export function dolacz(stan, plik) {
 export function usunPrzepisy(stan, ids) {
   const usun = new Set(ids);
   stan.przepisy = stan.przepisy.filter(p => !usun.has(p.id));
+  stan.znane = [...new Set([...stan.znane, ...usun])]; // usunięte nie wracają z pliku ani z drugiego telefonu
   for (const t of Object.values(stan.tygodnie))
     for (const d of t.dni) for (const m in POSILKI) if (d[m] && usun.has(d[m].przepis)) d[m] = null;
 }
@@ -84,7 +87,7 @@ export function listaZakupow(stan, tydzien) {
     }
   }
   return [...suma].map(([id, v]) => {
-    const p = stan.produkty[id];
+    const p = produkt(stan, id);
     return { id, ...p, ilosc: v === null ? null : wGore(v, p.jednostka) };
   }).sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
 }
@@ -134,7 +137,7 @@ export function sprawdzPrzepis(szkic) {
 }
 
 // ---- Kontrola danych z pliku lub pamięci telefonu. Rzuca błąd, gdy coś się nie zgadza. ----
-export function sprawdzBaze(b) {
+export function sprawdzBaze(b, wszystkieProdukty = true) {
   const ok = (w, co) => { if (!w) throw new Error(co); };
   const tekst = v => typeof v === 'string' && v.trim() !== '';
   const calk = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
@@ -149,12 +152,12 @@ export function sprawdzBaze(b) {
     ok(calk(p.poziom, 1, 3) && calk(p.porcje, 1, 50) && typeof p.opis === 'string', `Błędny poziom, porcje lub opis: ${p.nazwa}`);
     ok(Array.isArray(p.skladniki) && p.skladniki.length, `Brak składników: ${p.nazwa}`);
     for (const s of p.skladniki)
-      ok(Object.hasOwn(b.produkty, s?.produkt) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);
+      ok(tekst(s?.produkt) && (!wszystkieProdukty || Object.hasOwn(b.produkty, s.produkt)) && (s.ilosc === null || (Number.isFinite(s.ilosc) && s.ilosc > 0)), `Błędny składnik „${s?.produkt}”: ${p.nazwa}`);
   }
   return b;
 }
 export function sprawdzStan(s) {
-  sprawdzBaze(s);
+  sprawdzBaze(s, false);
   const ok = w => { if (!w) throw new Error('Plan tygodnia w danych jest uszkodzony.'); };
   if (s.wersja !== WERSJA) throw new Error('Dane pochodzą z innej wersji aplikacji.');
   ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');

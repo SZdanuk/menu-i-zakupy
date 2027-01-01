@@ -1,6 +1,9 @@
 import * as L from './logika.js';
+import * as K from './kolory.js';
+import * as D from './synchronizacja.js';
+import { konfiguracja } from './firebase-config.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor';
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -12,13 +15,27 @@ let S = L.nowyStan();
 let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepadł po przełączeniu aplikacji
 let widok = { zakladka: 'tydzien', tydzien: L.poniedzialek(dzis()), filtr: '', fraza: '', komunikat: '' };
 
+// ---- Kolory ----
+let kolor = K.DOMYSLNY;
+try { kolor = localStorage.getItem(KLUCZ_KOLORU) ?? kolor; } catch { }
+function pokoloruj(id) {
+  kolor = Object.hasOwn(K.ZESTAWY, id) ? id : K.DOMYSLNY;
+  $('kolory').textContent = kolor === K.DOMYSLNY ? '' : K.css(kolor); // domyślny jest w styl.css
+  document.querySelector('meta[name=theme-color]').content = K.ZESTAWY[kolor][1];
+}
+pokoloruj(kolor);
+
 // ---- Zapis w telefonie ----
 function zapisz() {
+  zapiszWTelefonie();
+  wyslij();
+}
+function zapiszWTelefonie() {
   try {
     localStorage.setItem(KLUCZ, JSON.stringify({ ...S, wybrany: widok.tydzien }));
     if (szkic) localStorage.setItem(KLUCZ_SZKICU, JSON.stringify(szkic)); else localStorage.removeItem(KLUCZ_SZKICU);
     widok.komunikat = '';
-  } catch { widok.komunikat = 'Nie udało się zapisać zmian w telefonie. Nie zamykaj aplikacji, zrób kopię zapasową w zakładce Przepisy.'; }
+  } catch { widok.komunikat = 'Nie udało się zapisać zmian w telefonie. Nie zamykaj aplikacji, zrób kopię zapasową w Ustawieniach.'; }
 }
 function wczytaj() {
   let tekst = null;
@@ -33,15 +50,71 @@ function wczytaj() {
     widok.komunikat = 'Nie udało się odczytać zapisanych danych. Ich kopia została w telefonie.';
     console.error(e);
   }
+  try { baza = konfiguracja && JSON.parse(localStorage.getItem(KLUCZ_BAZY)); } catch { }
   try { szkic = JSON.parse(localStorage.getItem(KLUCZ_SZKICU)); } catch { }
 }
+
+// ---- Wspólna baza ----
+let chmura = null;      // połączenie; null, gdy nieskonfigurowana
+let konto = null;       // e-mail zalogowanej osoby
+let gotowa = false;     // przyszły już dane, można wysyłać różnice
+let plik = null;        // przepisy z repozytorium, czekają na dane z serwera
+let baza = null;        // stan wspólnej bazy, względem którego liczymy różnice
+let opisChmury = '';
+function zapamietajBaze(b) { baza = b; try { localStorage.setItem(KLUCZ_BAZY, JSON.stringify(b)); } catch { } }
+function wyslij() {
+  if (!gotowa) return;
+  const nowe = D.naDokumenty(S), zmiany = D.roznice(baza, nowe);
+  if (zmiany.length) { chmura.wyslij(zmiany); zapamietajBaze(nowe); }
+}
+function dolaczPlik() {
+  if (!plik) return;
+  L.dolacz(S, plik); plik = null; zapisz();
+}
+function odbierz(dok, zSerwera) {
+  const pusta = !dok.znane;
+  if ((pusta || !baza) && !zSerwera) return; // pusta pamięć podręczna nic nie mówi o wspólnej bazie
+  let nowy;
+  try { nowy = L.sprawdzStan(D.zDokumentow(dok)); }
+  catch (e) { console.error(e); stanChmury('Wspólna baza ma dane, których ta wersja nie rozumie. Zamknij i otwórz aplikację.'); return; }
+  if (pusta || !baza) { // pierwsze połączenie tego telefonu albo nowa baza
+    try { localStorage.setItem(KLUCZ + '-przed-polaczeniem', JSON.stringify(S)); } catch { }
+    baza = D.naDokumenty(nowy); S = D.polacz(S, nowy); gotowa = true;
+    wyslij(); zapamietajBaze(D.naDokumenty(S));
+  } else {
+    if (!gotowa) {
+      gotowa = true;
+      // zmiany zrobione, zanim połączenie wstało; po wysłaniu baza odezwie się ponownie z kompletem
+      if (D.roznice(baza, D.naDokumenty(S)).length) { wyslij(); return; }
+    }
+    const b = D.naDokumenty(nowy);
+    if (D.rowne(b, D.naDokumenty(S))) { if (zSerwera) dolaczPlik(); return; }
+    S = nowy; zapamietajBaze(b);
+  }
+  if (zSerwera) dolaczPlik();
+  zapiszWTelefonie();
+  if (!szkic) rysuj();
+}
+function stanChmury(tekst) { opisChmury = tekst; if ($('chmura')) $('chmura').textContent = tekst; }
+async function polaczChmure() {
+  if (!konfiguracja || probna) return;
+  try {
+    chmura = (await import('./chmura.js')).start(konfiguracja, {
+      konto(email) { konto = email; gotowa = false; opisChmury = email ? 'Łączę ze wspólną bazą…' : 'Zaloguj się w Ustawieniach, żeby mieć wspólną listę.'; if (!szkic) rysuj(); },
+      dokumenty: odbierz,
+      stan({ czekaja, zSerwera }) { stanChmury(!zSerwera ? 'Brak połączenia. Zmiany wyślą się później.' : czekaja ? 'Wysyłam zmiany…' : 'Wspólna lista jest aktualna.'); },
+      blad: stanChmury,
+    });
+  } catch (e) { console.error(e); stanChmury('Nie udało się uruchomić wspólnej bazy. Dane zapisują się w tym telefonie.'); }
+}
+
 // Tydzień powstaje w danych dopiero przy pierwszej zmianie
 const tydzien = () => S.tygodnie[widok.tydzien] ?? L.nowyTydzien();
 const doZmiany = () => S.tygodnie[widok.tydzien] ??= L.nowyTydzien();
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18' };
+const ZNAK = { wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', ustawienia: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
@@ -76,21 +149,28 @@ const WIDOKI = {
     `<div class="rzad" style="margin-top:16px"><button class="glowny" data-nowy>Dodaj przepis</button><button data-produkty>Produkty</button></div>
       ${szukajka('szukaj', widok.fraza)}
       ${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}<p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
-      <div class="stopka">${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}
-      ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">Przepisy i plan są zapisane tylko w tym telefonie. Co jakiś czas zapisz kopię w Plikach.</p>
-      <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`}</div>`];
+      <div class="stopka">${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
   },
 
   zakupy() {
     const t = tydzien(), lista = L.listaZakupow(S, t), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
     const poz = (id, atr, nazwa, ilosc, tak, usun) => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}><span>${esc(nazwa)}</span><b>${esc(ilosc)}</b></label><button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button></div>`;
-    return [`<h1 tabindex="-1">Lista zakupów</h1>${zmianaTygodnia()}<p>Liczba porcji: ${t.porcje}</p>`,
+    return [`<h1 tabindex="-1">Lista zakupów</h1>${zmianaTygodnia()}<p>Liczba porcji: ${t.porcje}</p>${konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : ''}`,
     `<form id="dopisz"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
       ${t.dopisane.length ? '<h2>Dopisane</h2>' + t.dopisane.map(d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`)).join('') : ''}
       ${L.pogrupuj(widoczne).map(g => `<h2>${esc(g.nazwa)}</h2>` + g.pozycje.map(p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`)).join('')).join('')}
       ${lista.length ? '' : '<p class="pusto szary">Najpierw wybierz dania w zakładce Tydzień.</p>'}
       ${usuniete.length ? `<h2>Usunięte z listy</h2>${usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}` : ''}
       ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}`];
+  },
+
+  ustawienia() {
+    return ['<h1 tabindex="-1">Ustawienia</h1>',
+    `<h2>Kolory</h2><p class="szary">Wybór dotyczy tylko tego telefonu.</p><div class="kolory">${Object.entries(K.ZESTAWY).map(([id, [n, a, b]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n}</button>`).join('')}</div>
+      ${konfiguracja && !probna ? `<h2>Wspólna baza</h2><p class="szary">${konto ? esc(konto) : 'Zaloguj się, żeby mieć te same przepisy, menu i listę na dwóch telefonach.'}</p><p class="szary" id="chmura" role="status">${konto ? esc(opisChmury) : ''}</p>
+      <div class="rzad" style="margin-top:10px">${konto ? '<button data-wyloguj>Wyloguj</button>' : '<button class="glowny" data-logowanie>Zaloguj się</button>'}</div>` : ''}
+      ${probna ? '<p class="szary">To wersja próbna. Przepisy i plan zapisują się tylko w tej przeglądarce.</p>' : `<h2>Kopia zapasowa</h2><p class="szary">${konto ? 'Przepisy i plan są we wspólnej bazie.' : 'Przepisy i plan są zapisane tylko w tym telefonie.'} Co jakiś czas zapisz kopię w Plikach.</p>
+      <div class="rzad" style="margin-top:10px"><button data-eksport>Zapisz kopię</button><button data-import>Wczytaj kopię</button><input type="file" id="plik" accept=".json,application/json" hidden></div>`}`];
   },
 
   edycja() {
@@ -112,13 +192,15 @@ const WIDOKI = {
 };
 
 function rysuj(fokus) {
+  const dopisek = $('dopisek')?.value; // zmiana z drugiego telefonu nie może skasować wpisywanego tekstu
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
-  $('gora').innerHTML = g;
+  $('gora').innerHTML = g + (szkic || widok.zakladka === 'ustawienia' ? '' : `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${znak('ustawienia')}</button>`);
   $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + s;
   $('zakladki').hidden = !!szkic;
   for (const b of $('zakladki').children) b.dataset.zakladka === widok.zakladka ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   if ($('szukaj')) szukaj($('szukaj'));
+  if (dopisek && $('dopisek')) $('dopisek').value = dopisek;
   if (aktywny) $(aktywny)?.focus({ preventScroll: true });
 }
 const zmien = fokus => { zapisz(); rysuj(fokus); };
@@ -143,7 +225,7 @@ function potwierdz(pytanie, przycisk, akcja) {
 }
 function oknoPrzepisu(p, porcje = p.porcje) {
   okno(`<h2>${esc(p.nazwa)}</h2><p class="szary">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.POSILKI[m]).join(', ')}. Porcje: ${porcje}</p>
-    <ul>${p.skladniki.map(s => { const pr = S.produkty[s.produkt]; return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(L.zapisIlosci(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}`,
+    <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(L.zapisIlosci(s.ilosc / p.porcje * porcje, pr.jednostka))}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}`,
     `<button data-zamknij>Zamknij</button><button data-zmien-przepis="${esc(p.id)}">Zmień</button><button data-usun-przepis="${esc(p.id)}">Usuń</button>`);
 }
 function oknoWyboru(gdzie) {
@@ -185,7 +267,7 @@ async function eksport() {
 async function wczytajKopie(plik) {
   try {
     const nowy = L.sprawdzStan(JSON.parse(await plik.text()));
-    potwierdz(`Zastąpić wszystko w telefonie danymi z kopii? Przepisów w kopii: ${nowy.przepisy.length}, teraz: ${S.przepisy.length}.`, 'Zastąp', () => { S = nowy; });
+    potwierdz(`Zastąpić wszystko danymi z kopii?${konto ? ' Zmieni się to na obu telefonach.' : ''} Przepisów w kopii: ${nowy.przepisy.length}, teraz: ${S.przepisy.length}.`, 'Zastąp', () => { S = nowy; });
   } catch (e) { okno(`<h2>Nie udało się wczytać kopii</h2><p>${esc(e instanceof SyntaxError ? 'To nie jest plik z kopią.' : e.message)}</p>`); }
 }
 
@@ -197,6 +279,8 @@ function edytuj(p) {
 }
 const KLIK = {
   zakladka(v) { widok.zakladka = v; zmien(); naGore(); },
+  ustawienia() { KLIK.zakladka('ustawienia'); },
+  kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); },
   tydzien(v) { widok.tydzien = L.przesun(widok.tydzien, +v); zmien(); },
   losujTydzien() { L.losujTydzien(S.przepisy, doZmiany()); zmien(); },
   porcje(v) { const t = doZmiany(); t.porcje = Math.min(12, Math.max(1, t.porcje + +v)); zmien(); },
@@ -204,12 +288,13 @@ const KLIK = {
   losuj(v) { L.losujPosilek(S.przepisy, doZmiany(), +v[0], v[1]); zmien(); },
   wybierz: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
-  pokaz(v) { oknoPrzepisu(L.znajdz(S, v), tydzien().porcje); },
+  pokaz(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p, tydzien().porcje); },
   filtr(v) { widok.filtr = v; rysuj(); },
-  przepis(v) { oknoPrzepisu(L.znajdz(S, v)); },
+  przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
   nowy() { edytuj(null); },
-  zmienPrzepis(v) { $('okno').close(); edytuj(L.znajdz(S, v)); },
+  zmienPrzepis(v) { $('okno').close(); const p = L.znajdz(S, v); if (p) edytuj(p); },
   usunPrzepis(v) {
+    if (!L.znajdz(S, v)) return $('okno').close();
     const n = L.ileRazyWPlanie(S, v);
     potwierdz(`Usunąć przepis „${L.znajdz(S, v).nazwa}”?${n ? ` Zniknie też z planu (wpisów: ${n}).` : ''}`, 'Usuń przepis', () => L.usunPrzepisy(S, [v]));
   },
@@ -225,6 +310,13 @@ const KLIK = {
   usunZListy(v) { doZmiany().usuniete.push(v); zmien(); },
   przywroc(v) { const t = doZmiany(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
   wyczysc() { potwierdz('Odznaczyć wszystko i usunąć dopisane produkty?', 'Wyczyść', () => { const t = doZmiany(); t.kupione = {}; t.dopisane = []; }); },
+  logowanie() {
+    okno(`<h2>Wspólna baza</h2><form id="logowanie" novalidate>
+      <label class="pole"><span>E-mail</span><input id="g-email" type="email" autocomplete="username" autocapitalize="none"></label>
+      <label class="pole"><span>Hasło</span><input id="g-haslo" type="password" autocomplete="current-password"></label>
+      <p class="blad pole" id="g-blad" role="alert"></p></form>`, '<button class="glowny" id="g-zaloguj" form="logowanie">Zaloguj się</button><button data-zamknij>Anuluj</button>');
+  },
+  wyloguj() { potwierdz('Wylogować się? Zmiany z tego telefonu przestaną trafiać do wspólnej bazy.', 'Wyloguj', () => chmura.wyloguj()); },
   eksport, import() { $('plik').click(); },
   tak() { const a = poPotwierdzeniu; poPotwierdzeniu = null; $('okno').close(); a?.(); zmien(); },
   zamknij() { $('okno').close(); },
@@ -257,10 +349,17 @@ document.addEventListener('change', e => {
     else { szkic.skladniki[d.sp].produkt = t.value; zmien(); }
   } else if (t.id === 'plik' && t.files[0]) { wczytajKopie(t.files[0]); t.value = ''; }
 });
+async function zaloguj() {
+  $('g-zaloguj').disabled = true; $('g-blad').textContent = '';
+  try { await chmura.zaloguj($('g-email').value.trim(), $('g-haslo').value); $('okno').close(); }
+  catch (e) { const { opisBledu } = await import('./chmura.js'); if ($('g-blad')) { $('g-blad').textContent = opisBledu(e); $('g-zaloguj').disabled = false; } }
+}
 document.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id === 'logowanie') return zaloguj();
   if (e.target.id === 'dopisz') {
     const nazwa = $('dopisek').value.trim();
+    $('dopisek').value = '';
     if (nazwa) { doZmiany().dopisane.push({ id: Date.now().toString(36), nazwa, odhaczona: false }); zmien('dopisek'); }
   } else if (e.target.id === 'formularz') {
     const { bledy, przepis } = L.sprawdzPrzepis(szkic);
@@ -281,8 +380,12 @@ document.addEventListener('submit', e => {
 
 // ---- Start ----
 wczytaj();
-try { L.dolacz(S, L.sprawdzBaze(await (await fetch('dane/przepisy.json')).json())); }
+try {
+  plik = L.sprawdzBaze(await (await fetch('dane/przepisy.json')).json());
+  if (!baza) dolaczPlik(); // przy wspólnej bazie dopiero po danych z serwera
+}
 catch (e) { console.error(e); if (!S.przepisy.length) widok.komunikat = 'Nie udało się wczytać przepisów z pliku.'; }
 rysuj();
+polaczChmure();
 navigator.storage?.persist?.().catch(() => { });
 if (!probna && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);

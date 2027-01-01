@@ -1,6 +1,6 @@
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-:root{color-scheme:light dark;--tlo:#fff;--tekst:#2b0f0a;--czerwony:#c92a17;--jasny:#ffe9e4;--linia:#e7c3bb;--szary:#7a4a41;--zolty:#ffd34d;--blad:#b3200e}
+:root{color-scheme:light dark;--tlo:#fff;--tekst:#2b0f0a;--czerwony:#c92a17;--jasny:#ffe9e4;--linia:#e7c3bb;--szary:#7a4a41;--zolty:#ffd34d;--blad:#b3200e;--na-akcencie:#2b0f0a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--tlo:#1d0d0a;--tekst:#ffeee9;--czerwony:#b92714;--jasny:#3a1a14;--linia:#6b372d;--szary:#dba99e;--blad:#ff9d8c}}
 :root[data-theme=dark]{color-scheme:dark;--tlo:#1d0d0a;--tekst:#ffeee9;--czerwony:#b92714;--jasny:#3a1a14;--linia:#6b372d;--szary:#dba99e;--blad:#ff9d8c}
 :root[data-theme=light]{color-scheme:light}
@@ -17,13 +17,16 @@ h1{font-size:34px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}
 h2{font-size:20px;line-height:1.2;overflow-wrap:anywhere}
 h1:focus{outline:0}
 :focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
-.glowny,.wolne{background:var(--zolty);color:#2b0f0a;border-color:var(--zolty)}
+.glowny,.wolne{background:var(--zolty);color:var(--na-akcencie);border-color:var(--zolty)}
 .szary{color:var(--szary);font-size:14px}
 .blad{color:var(--blad);font-weight:600}
 .blad:empty{display:none}
 
 header{background:var(--czerwony);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 16px 22px}
 header>div,main{max-width:720px;margin:auto}
+#gora{position:relative}
+#gora h1{padding-right:52px}
+.ustaw{position:absolute;top:-4px;right:0}
 header .rzad{margin-top:16px}
 header p{margin-top:6px}
 header button:not(.glowny){background:transparent;border-color:#ffffff90}
@@ -68,6 +71,11 @@ label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)
 .wybory label:has(:checked){background:var(--jasny);border-color:var(--czerwony)}
 .skladnik{display:grid;grid-template-columns:minmax(0,1fr) 70px 48px 44px;gap:6px;align-items:center;margin-bottom:8px}
 .skladnik input{text-align:right}
+
+.kolory{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.kolory button{display:flex;align-items:center;gap:10px;text-align:left}
+.kolory i{width:28px;height:28px;border-radius:50%;flex:none;border:1px solid var(--linia)}
+.kolory [aria-pressed=true]{background:var(--jasny);border-color:var(--tekst);box-shadow:inset 0 0 0 1px var(--tekst)}
 
 nav{position:fixed;inset:auto 0 0;background:var(--tlo);border-top:1px solid var(--linia);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}

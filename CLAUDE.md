@@ -7,12 +7,18 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 - Etap 1 działa na danych przykładowych: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - Prawdziwych przepisów jeszcze nie ma. Użytkownik prześle notatki i zdjęcia; trzeba je wpisać do `dane/przepisy.json`.
-- Aplikacja nie ma jeszcze stałego adresu w internecie (potrzebny do instalacji na telefonie i działania bez zasięgu).
+- Etap 2 (wspólna baza Firebase) jest napisany i sprawdzony na emulatorze dwoma „telefonami”. Nie działa, dopóki w `firebase-config.js` jest `null`: użytkownik musi założyć projekt Firebase.
+- Ustawienia: 20 zestawów kolorów (osobno na każdym telefonie), wspólna baza, kopia zapasowa.
+- Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włącza użytkownik). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
 ## Pliki i polecenia
 
 - `logika.js`: zasady bez interfejsu (losowanie, lista, daty, kontrola danych). `app.js`: widoki, zdarzenia, zapis w localStorage.
+- `synchronizacja.js`: zamiana stanu na dokumenty i liczenie różnic, bez sieci. `chmura.js`: logowanie i Firestore. `firebase/`: biblioteka trzymana lokalnie, żeby działała bez zasięgu.
+- Wspólna baza: jedna kolekcja `dom`, wysyłane są tylko różnice. Ekran zawsze pracuje na danych z telefonu. Zmieniając model danych, popraw też `synchronizacja.js` i `sprawdzStan`.
+- Logowanie e-mailem i hasłem; konta zakłada się tylko w konsoli Firebase. Dostęp daje lista UID w regułach (wzór: `firestore.rules`). Prawdziwych UID, e-maili i haseł nie wpisuj do repozytorium.
+- `kolory.js`: zestawy kolorów; test pilnuje kontrastu.
 - `dane/przepisy.json`: produkty i przepisy na start. Nowe przepisy z pliku same dochodzą w telefonie, usunięte nie wracają, a zmiany z telefonu nie są nadpisywane (poprawka w pliku przepisu już wczytanego nie dotrze do telefonu).
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
 - `npm test`: testy. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
@@ -68,14 +74,13 @@ Lista zakupów:
 ## Ustalone 1 stycznia 2027
 
 - Przepisy są w notatkach lub dokumentach oraz na zdjęciach i kartkach.
-- Dwie osoby na dwóch telefonach: tak, ale później (etap 2).
+- Dwie osoby na dwóch telefonach: tak, przez Firebase w darmowym planie.
 - Lista zakupów musi działać bez zasięgu.
 - Domyślnie 3 porcje, tyle samo dla każdego posiłku.
 
 ## Do ustalenia
 
 - Czy potwierdzacie regułę: w dzień pracy dania szybkie, w wolny dowolne? (przed etapem 3)
-- Gdzie aplikacja ma mieć stały adres?
 
 ## Wskazówki techniczne (propozycja)
 
@@ -83,4 +88,4 @@ Lista zakupów:
 - Losowanie i sumowanie składników trzymaj w osobnych funkcjach bez interfejsu i pokryj testami.
 - Przepisy trzymaj w pliku JSON w repozytorium, dopóki nie ma wspólnej bazy.
 - Przy wspólnej bazie potrzebne jest logowanie i serwer. Wybór usługi uzgodnij, podając koszt.
-- Nie umieszczaj haseł ani kluczy w repozytorium.
+- Nie umieszczaj haseł ani kluczy w repozytorium. Wyjątek: `firebase-config.js`, te ustawienia są z założenia jawne.

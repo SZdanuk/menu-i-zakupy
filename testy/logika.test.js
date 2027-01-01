@@ -109,6 +109,8 @@ test('formularz przepisu i błędne dane', () => {
   const w = L.sprawdzPrzepis(sz).przepis;
   assert.equal(w.nazwa, 'Zupa'); assert.deepEqual(w.posilki, ['o', 'k']); assert.deepEqual(w.skladniki, [{ produkt: 'ryz', ilosc: 0.5 }]);
   assert.equal(L.sprawdzPrzepis({ ...sz, nazwa: '', posilki: [], skladniki: [] }).bledy.length, 3);
-  const s = stan(); s.przepisy[0].skladniki[0].produkt = 'brak'; assert.throws(() => L.sprawdzStan(s));
+  const s = stan(); s.przepisy[0].skladniki[0].produkt = 'brak'; assert.throws(() => L.sprawdzBaze(s));
+  const t = L.nowyTydzien(); t.dni[0].s = reczny(s.przepisy[0].id); L.sprawdzStan(s);
+  assert.ok(L.listaZakupow(s, t).some(p => p.nazwa === 'Usunięty produkt'));
   assert.throws(() => L.sprawdzBaze({}));
 });

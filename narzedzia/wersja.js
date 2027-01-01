@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const baza = new URL('../', import.meta.url);
-export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'manifest.webmanifest', 'dane/przepisy.json',
+export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'kolory.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js',
+  'firebase/firebase-app.js', 'firebase/firebase-auth.js', 'firebase/firebase-firestore.js', 'manifest.webmanifest', 'dane/przepisy.json',
   'czcionki/figtree-latin-wght-normal.woff2', 'czcionki/figtree-latin-ext-wght-normal.woff2',
   'ikony/180.png', 'ikony/192.png', 'ikony/512.png'];
 export function odcisk() {

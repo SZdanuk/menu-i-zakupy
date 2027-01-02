@@ -16,8 +16,8 @@ test('kategoria pojedynczej rzeczy', () => {
   for (const p of Object.values(stan.produkty)) assert.equal(kategoriaRzeczy(p.nazwa, stan), 'spozywcze', p.nazwa);
 });
 test('wlepka listy: od 3 rzeczy i od 80%, kupione też się liczą, wybór ręczny ma pierwszeństwo', () => {
-  assert.equal(kat(['Kawa', 'Mleko']), ''); assert.equal(kat(['Kawa', 'Mleko', 'Chleb']), 'spozywcze'); assert.equal(kat(['Kawa', 'Mleko', 'Chleb', 'Gips']), 'rozne', '75%'); assert.equal(kat(['Kawa', 'Mleko', 'Chleb', 'Masło', 'Gips']), 'spozywcze', 'równo 80%'); assert.equal(kat(['Kawa', 'qwerty', 'zxcv']), 'rozne'); assert.equal(kat([]), '');
+  assert.equal(kat(['Kawa', 'Mleko']), ''); assert.equal(kat(['Kawa', 'Mleko', 'Chleb']), 'spozywcze'); assert.equal(kat(['Kawa', 'Mleko', 'Chleb', 'Gips']), '', '75%'); assert.equal(kat(['Kawa', 'Mleko', 'Chleb', 'Masło', 'Gips']), 'spozywcze', 'równo 80%'); assert.equal(kat(['Kawa', 'qwerty', 'zxcv']), ''); assert.equal(kat([]), '');
   const l = lista(['Gips', 'Farba', 'Wkręty']); l.dopisane.forEach(d => { d.odhaczona = true; }); assert.equal(kategoriaListy(L.nowyStan(), l, D), 'budowlane');
   assert.equal(kat(['Kawa'], { wlepka: 'ogrod' }), 'ogrod'); assert.equal(kat(['Kawa', 'Mleko', 'Chleb'], { wlepka: 'brak' }), ''); assert.equal(kat(['Kawa', 'Mleko', 'Chleb'], { wlepka: 'nieznana' }), 'spozywcze');
-  assert.equal(kategoriaListy(L.nowyStan(), lista(['Kawa', 'Mleko', 'Chleb'], { wlepka: 'brak' }), D, true), 'spozywcze'); assert.equal(Object.keys(KATEGORIE).length, 9);
+  assert.equal(kategoriaListy(L.nowyStan(), lista(['Kawa', 'Mleko', 'Chleb'], { wlepka: 'brak' }), D, true), 'spozywcze'); assert.equal(Object.keys(KATEGORIE).length, 8);
 });

@@ -4,7 +4,7 @@ import { SLOWA_KATEGORII } from './slowa.js';
 
 export const KATEGORIE = {
   spozywcze: ['spożywcze', '🛒'], drogeria: ['drogeria', '🧴'], apteka: ['apteka', '💊'], budowlane: ['budowlane', '🔨'],
-  sportowe: ['sportowe', '⚽'], zwierzeta: ['dla zwierząt', '🐾'], dziecko: ['dla dziecka', '🍼'], ogrod: ['ogród', '🌱'], rozne: ['różne', '🧺'],
+  sportowe: ['sportowe', '⚽'], zwierzeta: ['dla zwierząt', '🐾'], dziecko: ['dla dziecka', '🍼'], ogrod: ['ogród', '🌱'],
 };
 const NAJMNIEJ = 3, WIEKSZOSC = .8;
 // Początki słów, kolejność ma znaczenie: „Krem na odparzenia” to rzecz dla dziecka, a „Farba do włosów” to drogeria
@@ -43,7 +43,7 @@ export function kategoriaRzeczy(tekst, stan) {
   for (const s of t.trim().split(' ')) { const k = PIERWSZE.get(s) || RDZENIE.get(s.slice(0, RDZEN)); if (k) return k; }
   return t.trim().split(' ').some(s => j.pierwsze.has(s.slice(0, RDZEN))) ? 'spozywcze' : '';
 }
-// Kategoria, do której należy co najmniej 80% rzeczy na liście, a gdy takiej nie ma, „różne” (kupione też się liczą). wlepka na liście: wybór ręczny, 'brak' = bez wlepki
+// Kategoria, do której należy co najmniej 80% rzeczy na liście, a gdy takiej nie ma, lista jest bez wlepki (kupione też się liczą). wlepka na liście: wybór ręczny, 'brak' = bez wlepki
 export function kategoriaListy(stan, l, dzis, sama = false) {
   if (!sama && l.wlepka === 'brak') return '';
   if (!sama && Object.hasOwn(KATEGORIE, l.wlepka ?? '')) return l.wlepka;
@@ -51,5 +51,5 @@ export function kategoriaListy(stan, l, dzis, sama = false) {
   if (razem < NAJMNIEJ) return '';
   if (produkty) ile.spozywcze = produkty; // produkty z przepisów to zawsze jedzenie
   for (const d of l.dopisane) { const k = kategoriaRzeczy(d.nazwa, stan); if (k) ile[k] = (ile[k] ?? 0) + 1; }
-  return Object.keys(ile).find(k => ile[k] >= razem * WIEKSZOSC - 1e-9) ?? 'rozne';
+  return Object.keys(ile).find(k => ile[k] >= razem * WIEKSZOSC - 1e-9) ?? '';
 }

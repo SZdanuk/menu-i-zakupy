@@ -11,7 +11,7 @@ const wl=n=>p.locator(`[data-otworz-liste=${n}] .wlepka`),tekst=async n=>await w
 const nachodzi=()=>p.evaluate(()=>{const zle=[];for(const n of document.querySelectorAll('.zwlepka')){const w=n.querySelector('.wlepka').getBoundingClientRect();if(w.right>innerWidth)zle.push('ekran');for(const s of['b','small','.ile','.pasek','.ptaszek','.olowek','.new']){const e=n.querySelector(s);if(!e)continue;let l;if(e.matches('svg,.pasek'))l=[e.getBoundingClientRect()];else{const r=document.createRange();r.selectNodeContents(e);l=[...r.getClientRects()]}
 // ołówek leży po skosie: liczy się jego gumka w prawym górnym rogu, 3 px luzu
 for(const r of l){const luz=3;if(r.left<w.right-luz&&r.right>w.left+luz&&r.top<w.bottom-luz&&r.bottom>w.top+luz)zle.push(n.dataset.otworzListe+' '+s+' '+Math.round(Math.min(w.bottom-r.top,r.bottom-w.top)))}}}if(document.documentElement.scrollWidth>innerWidth)zle.push('szerokość');return zle});
-await start();assert.deepEqual([await tekst('a'),await tekst('b'),await tekst('c'),await tekst('d'),await tekst('e'),await tekst('f')],['spożywcze','budowlane','apteka','dla zwierząt','różne','']);
+await start();assert.deepEqual([await tekst('a'),await tekst('b'),await tekst('c'),await tekst('d'),await tekst('e'),await tekst('f')],['spożywcze','budowlane','apteka','dla zwierząt','','']);
 await p.screenshot({path:D+'/wlep1.png'});const w=[await nachodzi()];
 // zmiana ręczna, brak i powrót do samoczynnej
 await p.locator('[data-otworz-liste=f]').click({button:'right'});await p.click('[data-wlepka-listy]');await p.screenshot({path:D+'/wlep2.png'});await p.click('[data-ustaw-wlepke="f sportowe"]');assert.equal(await tekst('f'),'sportowe');

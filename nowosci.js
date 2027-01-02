@@ -1,6 +1,7 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.3.3', '2027-01-02', ['Podpis listy utworzonej z menu to teraz „Lista z menu”.']],
   ['2.3.2', '2027-01-02', ['Wlepka z kategorią pojawia się dopiero, gdy pasuje do niej co najmniej 80% rzeczy na liście.']],
   ['2.3', '2027-01-02', [
     'Lista zakupów dostaje żółtą wlepkę z kategorią, np. „spożywcze” albo „budowlane”, gdy pasuje do niej większość rzeczy (od 3 na liście).',

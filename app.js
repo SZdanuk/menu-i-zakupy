@@ -1,6 +1,7 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
-import { ikona, kremowka, kremowkaTekst } from './ikony.js';
+import { ikona } from './ikony.js';
+import N from './dodatki.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
@@ -9,7 +10,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_ANIMACJI = 'menu-i-zakupy-animacje', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_PIEKARNIKA = 'menu-i-zakupy-piekarnik', KLUCZ_SEKRETU = 'menu-i-zakupy-sekret';
+const KLUCZ = 'menu-i-zakupy', KLUCZ_ANIMACJI = 'menu-i-zakupy-animacje', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_WARIANTU = N.klucze[0], KLUCZ_POZIOMU = N.klucze[1];
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -23,8 +24,8 @@ let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepad�
 let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: false, przesuwana: '', tydzien: L.poniedzialek(dzis()), posilki: [], zrodla: [], poziomy: [], bialko: false, ulubione: false, fraza: '', komunikat: '' };
 
 // ---- Kolory ----
-let kolor = K.DOMYSLNY, sekret = 0, stukniecia = 0; // sekret: ile razy odkryto ukryte zestawy (0-2)
-try { const s = localStorage.getItem(KLUCZ_SEKRETU); sekret = s === 'tak' ? 1 : Math.min(K.POZIOMY_SEKRETU, +s || 0); } catch { }
+let kolor = K.DOMYSLNY, poziom = 0, stukniecia = 0;
+try { const s = localStorage.getItem(KLUCZ_POZIOMU); poziom = s === 'tak' ? 1 : Math.min(K.POZIOMY, +s || 0); } catch { }
 try { kolor = localStorage.getItem(KLUCZ_KOLORU) ?? kolor; } catch { }
 let zdjecie = false; // zdjęcie w tle, osobno na każdym telefonie; plik pobiera się dopiero po włączeniu
 try { zdjecie = localStorage.getItem(KLUCZ_ZDJECIA) === 'tak'; } catch { }
@@ -41,6 +42,7 @@ function pokoloruj(id) {
   document.querySelector('meta[name=theme-color]').content = K.glowny(kolor);
   pokazZdjecie();
 }
+N.start();
 pokoloruj(kolor);
 
 // ---- Działanie przycisków losowania i kasowania (osobno na każdym telefonie) ----
@@ -240,13 +242,8 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
 const ZNAK = { serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
-// Niespodzianka: piekarnik (ikonka Ustawień) przytrzymany 7 sekund dostaje blond włosy i ciemne okulary, a po następnych 7 wraca do siebie
-let przebrany = false;
-try { przebrany = localStorage.getItem(KLUCZ_PIEKARNIKA) === 'tak'; } catch { }
-const CZAS_PRZEBRANIA = 7000;
-const PRZEBRANY = '<svg class="przebrany" width="32" height="37" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="20" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="17.800" width="10" height="5.800" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M9.800 20.800q2.500 1 4.500-.6" stroke="currentColor" stroke-width="1.3"/><path d="M3.200 11.500C1.800 4.500 5.500 1 12 1s10.200 3.500 8.800 10.500C20 9 19 7.800 17.500 7.200 14 8.300 9 8.200 6.500 7.200 5 7.800 4 9 3.200 11.500z" fill="#f4d160" stroke="#a87a12" stroke-width=".7"/><path d="M7 6.300C7.500 4 9 2.700 11 2.300M11 6.800c.2-2 1-3.400 2.600-4.200M15 6.700c0-1.600.5-2.800 1.600-3.600" stroke="#a87a12" stroke-width=".7"/><path d="M4.300 12.200h7l-.6 3.600q-2.900 1.900-5.300-.2zM12.700 12.200h7l-1.100 3.400q-2.400 2.100-5.300.2z" fill="#0a0a0c" stroke="#fff" stroke-width=".7"/><path d="M11 12.700q1-.7 2 0" stroke="#fff" stroke-width=".9"/><path d="M6 13.300l1.500 1.600M14.500 13.300l1.500 1.600" stroke="#8d95a3" stroke-width=".8"/></svg>';
-// W Gryffindorze: rozczochrane czarne włosy, blizna i okrągłe okulary
-const HARRY = '<svg class="przebrany" width="32" height="37" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="20" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="19.300" width="10" height="4.600" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M10 21.300q2 1 4 0" stroke="currentColor" stroke-width="1.2"/><path d="M3 12.500L2.400 8.500 1 7.500 2.800 5.500 2.300 3.300 5 3.200 6 1 8.500 2 11 .4 13 1.800 15.800.6 17 2.600 20 2.200 20 4.600 22.600 5.800 21.400 8 21 12.500 19.300 8.600 17.300 9.400 16.300 7.200 14.600 8.600 12.300 6.800 10.300 8.200 8.400 7.200 7 9.600 5 8.600z" fill="#17120f" stroke="#e8d9b5" stroke-width=".7"/><path d="M14.800 8.800l-1.500 1.700h1.700l-1.400 1.800" stroke="#ffd34d" stroke-width="1"/><g stroke="#e8d9b5" stroke-width="1.1"><circle cx="8.500" cy="15" r="2.700" fill="#fff"/><circle cx="15.500" cy="15" r="2.700" fill="#fff"/><path d="M11.200 14.700q.8-.6 1.600 0"/></g><circle cx="8.700" cy="15.200" r="1" fill="#1e7a3c"/><circle cx="15.300" cy="15.200" r="1" fill="#1e7a3c"/></svg>';
+let wariant = false;
+try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
 function zmianaTygodnia() {
   const teraz = L.poniedzialek(dzis()), t = widok.tydzien;
   const opis = { [teraz]: 'Ten tydzień', [L.przesun(teraz, 7)]: 'Następny tydzień', [L.przesun(teraz, -7)]: 'Poprzedni tydzień' }[t] ?? '', { rok, numer } = L.numerTygodnia(t);
@@ -372,8 +369,8 @@ const WIDOKI = {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa === 'zolte' ? kremowka(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
-    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', L.o2137(d.id) ? 'zolte' : ''), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
     for (const p of widoczne) if (!L.czyKupione(t, p)) naMiejscu.ids.add(p.id);
@@ -413,8 +410,8 @@ const WIDOKI = {
       zwijka('dzwieki', 'Dźwięki', `<p class="szary">„Tylko zakupy” to odhaczanie, komplet, archiwum i usuwanie listy. „Wszystkie” to także losowanie, kasowanie dań i przytrzymanie przycisku.</p><div class="wybory">${Object.entries(DZWIEKI).map(([k, n]) => `<label><input type="radio" name="dzwieki" id="dz-${k}" value="${k}" ${k === dzwieki ? 'checked' : ''}>${n}</label>`).join('')}</div>`, DZWIEKI[dzwieki]),
     ])}${grupa('Wygląd', tylkoTu, [
       zwijka('tekst', 'Wielkość tekstu', `<div class="wybory">${Object.entries(WIELKOSCI).map(([k, [n]]) => `<label><input type="radio" name="wielkosc" id="tk-${k}" value="${k}" ${k === wielkosc ? 'checked' : ''}>${n}</label>`).join('')}</div>`, WIELKOSCI[wielkosc][0]),
-      zwijka('ruch', 'Animacje', `<p class="szary">Losowanie jak na automacie, ołówek na liście, przesuwanie tygodni, śnieg i inne ozdoby.</p><div class="wybory"><label><input type="checkbox" id="animacje" ${animacje ? 'checked' : ''}>Pokazuj animacje</label></div>`, animacje ? 'Włączone' : 'Wyłączone'),
-      zwijka('kolory', 'Kolory', `<div class="wybory" style="margin-bottom:10px"><label><input type="checkbox" id="zdjecie" ${zdjecie ? 'checked' : ''}>Zdjęcie w tle</label></div>${opisZdjecia()}<div class="kolory">${Object.entries(K.naLiscie(sekret, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>`, K.nazwa(kolor)),
+      zwijka('ruch', 'Animacje', `<p class="szary">Losowanie jak na automacie, ołówek na liście, przesuwanie tygodni i inne ozdoby.</p><div class="wybory"><label><input type="checkbox" id="animacje" ${animacje ? 'checked' : ''}>Pokazuj animacje</label></div>`, animacje ? 'Włączone' : 'Wyłączone'),
+      zwijka('kolory', 'Kolory', `<div class="wybory" style="margin-bottom:10px"><label><input type="checkbox" id="zdjecie" ${zdjecie ? 'checked' : ''}>Zdjęcie w tle</label></div>${opisZdjecia()}<div class="kolory">${Object.entries(K.naLiscie(poziom, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>`, K.nazwa(kolor)),
     ])}
       <p class="szary" id="aktualizacja" style="margin-top:24px">Ostatnia aktualizacja aplikacji: ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`];
   },
@@ -444,7 +441,7 @@ function rysuj(fokus) {
   const aktywny = fokus ?? document.activeElement?.id;
   const [g, s, bok] = (szkic ? WIDOKI.edycja : WIDOKI[widok.zakladka])();
   const koniec = g.indexOf('</h1>') + 5, narzedzia = g.slice(koniec); // na górze zostaje sam tytuł, przyciski przewijają się z treścią
-  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${przebrany ? (kolor === 'gryffindor' ? HARRY : PRZEBRANY) : znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
+  $('gora').innerHTML = (bok?.lewo ?? '') + g.slice(0, koniec) + (szkic ? '<button class="anuluj" id="anuluj-gora" data-anuluj>Anuluj</button>' : widok.zakladka === 'ustawienia' ? '' : `${bok?.prawo ?? `<button class="kw ustaw" id="ustawienia" data-ustawienia aria-label="Ustawienia">${wariant ? N.znak(kolor) : znak('ustawienia')}</button>`}<button id="obecnosc" data-ostatnie hidden></button>`);
   $('srodek').innerHTML = (widok.komunikat ? `<p class="blad" role="alert" style="margin-top:12px">${esc(widok.komunikat)}</p>` : '') + (narzedzia ? `<div id="narzedzia">${narzedzia}</div>` : '') + s;
   $('srodek').dataset.widok = szkic ? 'edycja' : widok.zakladka;
   $('zakladki').hidden = !!szkic;
@@ -470,19 +467,11 @@ function szukaj(pole) {
 }
 
 // ---- Okna ----
-// Śnieg Epoki lodowcowej ma padać też nad otwartym oknem, a to potrafi tylko element pokazany po nim jako popover.
-// Starsze telefony tego nie znają: tam śnieg pada pod oknem.
-function snieg() {
-  const s = $('snieg');
-  if (!s.showPopover) return;
-  if (s.matches(':popover-open')) s.hidePopover();
-  if (kolor === 'epoka-lodowcowa') s.showPopover();
-}
 let poPotwierdzeniu = null;
 function okno(html, przyciski = '<button data-zamknij>Zamknij</button>', klasa = '') {
   wybor = ''; $('okno').className = klasa;
   $('okno').innerHTML = html + `<div class="rzad">${przyciski}</div>`;
-  if (!$('okno').open) { $('okno').showModal(); snieg(); }
+  if (!$('okno').open) { $('okno').showModal(); N.nadOknem(kolor); }
   $('okno').scrollTop = 0;
 }
 function potwierdz(pytanie, przycisk, akcja) {
@@ -636,7 +625,7 @@ const KLIK = {
   ustawienia() { KLIK.zakladka('ustawienia'); },
   osoba: oknoOsoby,
   usunOsobe() { S.osoby = S.osoby.filter(o => o.id !== osoba); $('okno').close(); zmien(); },
-  kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); if (Object.hasOwn(K.UKRYTE, kolor)) zagraj(kolor); papugi(); },
+  kolor(v) { pokoloruj(v); try { localStorage.setItem(KLUCZ_KOLORU, kolor); } catch { } rysuj(); if (Object.hasOwn(K.UKRYTE, kolor)) zagraj(kolor); przelot(); },
   tydzien(v) { zmienTydzien(+v); },
   ostatnie() {
     const { zmiany } = D.podglad(inne, telefon.zmiany, Date.now());
@@ -677,7 +666,7 @@ const KLIK = {
     if (!l) return;
     if (!L.naLiscie(l, L.produktyListy(S, l, dzis())).length && !l.dopisane.length) return dymek('Ta lista jest pusta.');
     // znacznik na początku: bez niego podgląd pliku na iPhonie potrafi zepsuć polskie znaki
-    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null, kremowka: kremowkaTekst }), 'text/plain');
+    wyslijPlik(`zakupy-${skrot(L.nazwaListy(l)) || 'lista'}.txt`, '\uFEFF' + L.tekstListy(S, l, dzis(), { opis: opisListy(l), ikona: ikonki ? ikona : null, znaczek: N.tekst }), 'text/plain');
   },
   kolorListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
@@ -917,11 +906,10 @@ document.addEventListener('pointercancel', e => { if (gest && e.pointerId === ge
 const przyciskiDan = () => [...document.querySelectorAll('#srodek [data-wybierz]')], nazwyDan = () => new Map(przyciskiDan().map(b => [b.id, b.firstChild.textContent]));
 function pokazLosowanie(przed) {
   A.automat(przyciskiDan().filter(b => b.firstChild.textContent !== przed.get(b.id)), L.widoczne(S).filter(p => !p.posilki.includes('i')).map(p => p.nazwa));
-  if (kolor === 'gryffindor') A.rozdzka();
+  A.dodatki.poLosowaniu(kolor);
 }
-// W Papugach falistych co jakiś czas przelatuje papużka
-const papugi = () => { if (kolor === 'papugi-faliste') A.papuzka(); };
-setTimeout(papugi, 2500); setInterval(papugi, 45e3);
+const przelot = () => A.dodatki.przelot(kolor);
+setTimeout(przelot, 2500); setInterval(przelot, 45e3);
 for (const k in AKCJE) KLIK[k] = (v, e) => {
   const tryb = tryby[AKCJE[k].przycisk === 'Losuj' ? 'losowanie' : 'czyszczenie'];
   // palcem działa tylko przytrzymanie; klawiatura i czytnik ekranu pytają
@@ -944,14 +932,13 @@ function zCofaniem(tekst, zrob) {
 }
 function dymek(tekst) { cofniecie = null; clearTimeout(chowanie); $('dymek').textContent = tekst; chowanie = setTimeout(() => { $('dymek').textContent = ''; }, 2500); }
 
-// Każde 7 dotknięć daty aktualizacji odkrywa dwa ukryte zestawy kolorów, a gdy są już wszystkie, chowa je
 document.addEventListener('click', e => {
   if (!e.target.closest('#aktualizacja')) { stukniecia = 0; return; }
-  if (++stukniecia < 7) return;
-  stukniecia = 0; sekret = (sekret + 1) % (K.POZIOMY_SEKRETU + 1);
-  try { localStorage.setItem(KLUCZ_SEKRETU, sekret); } catch { }
-  if (sekret) rozwiniete.add('kolory');
-  rysuj(); dymek(['Tajne zestawy znów ukryte.', '🌴⚡ Odkryte! Dwa tajne zestawy kolorów.', '🌰🦜 Odkryte! Jeszcze dwa tajne zestawy.'][sekret]);
+  if (++stukniecia < N.ile) return;
+  stukniecia = 0; poziom = (poziom + 1) % (K.POZIOMY + 1);
+  try { localStorage.setItem(KLUCZ_POZIOMU, poziom); } catch { }
+  if (poziom) rozwiniete.add('kolory');
+  rysuj(); dymek(N.poziom(poziom));
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1019,10 +1006,10 @@ document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#ustawienia') || trzymanie || !e.isPrimary || e.button) return;
   start = [e.clientX, e.clientY];
   trzymanie = setTimeout(() => {
-    pusc(); pominKlik = true; przebrany = !przebrany;
-    try { localStorage.setItem(KLUCZ_PIEKARNIKA, przebrany ? 'tak' : 'nie'); } catch { }
-    rysuj(); dymek(!przebrany ? 'Piekarnik wrócił do siebie.' : kolor === 'gryffindor' ? '⚡ Jesteś czarodziejem, piekarniku!' : '😎 7 seconds is all I can spare');
-  }, CZAS_PRZEBRANIA);
+    pusc(); pominKlik = true; wariant = !wariant;
+    try { localStorage.setItem(KLUCZ_WARIANTU, wariant ? 'tak' : 'nie'); } catch { }
+    rysuj(); dymek(N.zamiana(wariant, kolor));
+  }, N.czas);
 });
 document.addEventListener('pointerdown', e => {
   const b = doTrzymania(e);

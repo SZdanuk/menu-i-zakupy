@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ikona, kremowka, kremowkaTekst } from '../ikony.js';
+import { ikona } from '../ikony.js';
+import N from '../dodatki.js';
+const { rysunek: kremowka, tekst: kremowkaTekst } = N;
 
 test('ikonki: nazwy złożone i podobne początki słów nie mylą', () => {
   const { produkty } = JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));

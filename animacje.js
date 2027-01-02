@@ -1,5 +1,6 @@
 // Animacje: sama ozdoba. Dane i ekran zmieniają się od razu, a tu tylko coś po nich przelatuje, więc niczego nie wolno od nich uzależniać.
 // Ruch robi przeglądarka (element.animate), bez liczników czasu. Ograniczenie ruchu w telefonie albo ustawienie „Animacje” (data-bez-ruchu) wyłącza wszystko.
+import N from './dodatki.js';
 const wolno = () => !document.hidden && !('bezRuchu' in document.documentElement.dataset) && !matchMedia('(prefers-reduced-motion:reduce)').matches && !!Element.prototype.animate;
 const los = (a, b) => a + Math.random() * (b - a);
 const potem = (anim, f) => anim.finished.then(f, f); // także gdy ekran narysował się od nowa
@@ -128,25 +129,4 @@ export function zgniec(kafelek) {
   };
 }
 
-// Gryffindor: różdżka w miejscu dotknięcia sypie iskrami
-export function rozdzka() {
-  if (!wolno()) return;
-  const [x, y] = palec, r = dodaj('<svg width="90" height="90" viewBox="0 0 90 90"><path d="M4 4l58 58" stroke="#5b3517" stroke-width="5" stroke-linecap="round"/><path d="M58 58l24 24" stroke="#2e1808" stroke-width="9" stroke-linecap="round"/><path d="M57 63l6-6" stroke="#d3a625" stroke-width="3"/></svg>', x, y);
-  potem(r.animate([{ transform: 'rotate(25deg)', opacity: 0 }, { transform: 'rotate(-22deg)', opacity: 1, offset: .3 }, { transform: 'rotate(8deg)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 0 }], { duration: 900, easing: 'ease-in-out' }), () => r.remove());
-  for (let i = 0; i < 34; i++) {
-    const e = dodaj('<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>', x - 9, y - 9), kat = los(0, Math.PI * 2), d = los(50, 230), s = los(.4, 1.2);
-    e.style.color = ['#ffd34d', '#fff3c4', '#ff9d2e'][i % 3];
-    potem(e.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(kat) * d * .8}px,${Math.sin(kat) * d * .8}px) scale(${s}) rotate(90deg)`, opacity: 1, offset: .5 }, { transform: `translate(${Math.cos(kat) * d}px,${Math.sin(kat) * d + 70}px) scale(0) rotate(220deg)`, opacity: 0 }], { duration: los(600, 1300), delay: 150 + los(0, 250), easing: 'ease-out', fill: 'backwards' }), () => e.remove());
-  }
-}
-
-// Papugi faliste: papużka przelatuje przez nagłówek
-const PAPUZKA = '<svg width="46" height="34" viewBox="0 0 46 34"><path d="M15 20L0 27l3-6z" fill="#1f6fb5"/><path d="M10 20c2-8 12-12 20-11 5 .5 8 4 7 8-1 6-9 9-16 8-5-.7-8-2.500-11-5z" fill="#8fe04a" stroke="#24520a"/><path d="M29 9c1-5 11-6 13 0 1 4-1 8-5 9-5 0-8-4-8-9z" fill="#ffe84a" stroke="#24520a"/><path d="M42 9l4 3-5 2z" fill="#d98b2b"/><circle cx="38" cy="9" r="1.300" fill="#1a1a1a"/><circle cx="35" cy="14" r="1.200" fill="#3b62c4"/><path class="skrzydlo" d="M15 18C16 8 12 2 6 0c10 0 20 7 21 17z" fill="#5fae24" stroke="#24520a"/></svg>';
-export function papuzka() {
-  const h = document.querySelector('header');
-  if (!wolno() || !h || document.querySelector('#scena .papuzka')) return;
-  const wys = Math.max(6, Math.min(h.getBoundingClientRect().bottom - 46, 30)), e = dodaj(PAPUZKA, -50, wys), d = innerWidth + 110;
-  e.className = 'papuzka';
-  e.querySelector('.skrzydlo').animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(-.6)' }], { duration: 130, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  potem(e.animate([0, .2, .4, .6, .8, 1].map((t, i) => ({ transform: `translate(${d * t}px,${i % 2 ? -9 : 7}px) rotate(${i % 2 ? 5 : -5}deg)`, easing: 'ease-in-out' })), 4200), () => e.remove());
-}
+export const dodatki = N.ruch({ wolno, dodaj, potem, los, palec: () => palec });

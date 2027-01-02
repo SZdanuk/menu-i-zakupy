@@ -1,5 +1,6 @@
 // Dźwięki tworzone w telefonie (Web Audio), bez nagrań. Nic nie wie o aplikacji: app.js mówi, co i kiedy zagrać.
 // s = { c: kontekst, w: wyjście }, t = początek w sekundach
+import N from './dodatki.js';
 const szumy = new WeakMap();
 function bialy(c) {
   if (!szumy.has(c)) { const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; szumy.set(c, b); }
@@ -49,12 +50,7 @@ export const DZWIEKI = {
   kosz(s, t) { papier(s, t, .5, 1.1); },
   // drewniana szuflada
   archiwum(s, t) { szum(s, t, 420, .32, { doHz: 800, glos: .8, atak: .1, q: .9 }); drewno(s, t + .32, 230, .8); drewno(s, t + .36, 310, .35); },
-  // własne motywy ukrytych zestawów, bez melodii z gier i filmów
-  'vice-city'(s, t) { [[174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99]].forEach((a, i) => a.forEach((hz, k) => ton(s, t + i * .75 + k * .05, hz * 1.5, .95, { glos: .17, atak: .02 }))); [0, .375, .75, 1.125].forEach(k => papier(s, t + k, .06, .25)); },
-  gryffindor(s, t) { papier(s, t, .35, .35); [293.66, 369.99, 440, 493.88, 587.33].forEach((hz, i) => marimba(s, t + .35 + i * .13, hz, .6, .34)); szklanka(s, t + 1.05, 880, .08, .7); },
-  // kostki lodu w szklance
-  'epoka-lodowcowa'(s, t) { szum(s, t, 400, 1.5, { doHz: 650, glos: .28, atak: .6, q: 1.5 }); [.25, .36, .62, .7, .95, 1.1].forEach(k => { szklanka(s, t + k, los(950, 1500), .15, .3); drewno(s, t + k, los(700, 900), .14); }); },
-  'papugi-faliste'(s, t) { [[0, 1700, 2300], [.1, 2250, 1800], [.2, 1750, 2450], [.5, 2000, 2500], [.59, 2400, 1850], [.68, 1900, 2550], [1, 1600, 2200]].forEach(([k, a, b]) => ton(s, t + k, a, .09, { doHz: b, glos: .14, atak: .03 })); drewno(s, t + .36, 600, .25); drewno(s, t + .86, 540, .25); },
+  ...N.dzwieki({ ton, szum, papier, marimba, szklanka, drewno, los }),
 };
 const GLOSNOSC = .8;
 export function wyjscie(c) { const g = c.createGain(), f = c.createBiquadFilter(); g.gain.value = GLOSNOSC; f.type = 'lowpass'; f.frequency.value = 4200; f.Q.value = .5; g.connect(f).connect(c.destination); return { c, w: g }; }

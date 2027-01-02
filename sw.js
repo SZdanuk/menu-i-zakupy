@@ -1,7 +1,7 @@
 // Działanie bez zasięgu: cała aplikacja leży w pamięci telefonu i z niej się otwiera.
 // Dwie poniższe linie uzupełnia: npm run wersja
-const WERSJA = '98cc6498100f';
-const PLIKI = ["./","index.html","styl.css","app.js","logika.js","kolory.js","ikony.js","notatniki.js","dzwieki.js","animacje.js","zdjecia.js","synchronizacja.js","chmura.js","firebase-config.js","aktualizacja.js","firebase/firebase-app.js","firebase/firebase-auth.js","firebase/firebase-firestore.js","manifest.webmanifest","dane/przepisy.json","czcionki/figtree-latin-wght-normal.woff2","czcionki/figtree-latin-ext-wght-normal.woff2","papier/pognieciony-1.webp","papier/pognieciony-2.webp","papier/kubek-1.webp","papier/kubek-2.webp","ikony/180.png","ikony/192.png","ikony/512.png"];
+const WERSJA = '9853ef0a2fc2';
+const PLIKI = ["./","index.html","styl.css","app.js","logika.js","dodatki.js","kolory.js","ikony.js","notatniki.js","dzwieki.js","animacje.js","zdjecia.js","synchronizacja.js","chmura.js","firebase-config.js","aktualizacja.js","firebase/firebase-app.js","firebase/firebase-auth.js","firebase/firebase-firestore.js","manifest.webmanifest","dane/przepisy.json","czcionki/figtree-latin-wght-normal.woff2","czcionki/figtree-latin-ext-wght-normal.woff2","papier/pognieciony-1.webp","papier/pognieciony-2.webp","papier/kubek-1.webp","papier/kubek-2.webp","ikony/180.png","ikony/192.png","ikony/512.png"];
 const SCHOWEK = 'menu-' + WERSJA;
 
 self.addEventListener('install', e => {

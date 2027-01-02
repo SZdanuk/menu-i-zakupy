@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import N from '../dodatki.js';
 import * as L from '../logika.js';
 import { odcisk } from '../narzedzia/wersja.js';
 import { naTekst, zapamietaj, zGita } from '../narzedzia/baza.js';
@@ -511,8 +512,8 @@ test('kolejność list: ręczna ma pierwszeństwo, nowa jest na początku, archi
 
 test('dopiski z 21:37 są rozpoznawane po id, inne nie', () => {
   const id = (g, m) => new Date(2027, 0, 1, g, m, 30).getTime().toString(36);
-  assert.ok(L.o2137(id(21, 37))); assert.ok(L.o2137(id(21, 37) + '-03'));
-  const s = stan(), l = L.nowaLista({ rodzaj: 'dodatkowa', dopisane: [{ id: id(21, 37), nazwa: 'Leon', odhaczona: false }, { id: id(21, 38), nazwa: 'kawa', odhaczona: false }] }, '2027-01-01'), t = L.tekstListy(s, l, '2027-01-01', { ikona: () => '🍎', kremowka: n => '🍰' + n.length });
-  assert.match(t, /☐ 🍰4 Leon/); assert.match(t, /☐ 🍎 kawa/); assert.ok(!L.tekstListy(s, l, '2027-01-01', { kremowka: () => '🍰' }).includes('🍰'));
-  for (const x of [id(21, 36), id(21, 38), id(9, 37), 'a', 'zzzzzzzz', '']) assert.ok(!L.o2137(x), x);
+  assert.ok(N.klasa(id(21, 37))); assert.ok(N.klasa(id(21, 37) + '-03'));
+  const s = stan(), l = L.nowaLista({ rodzaj: 'dodatkowa', dopisane: [{ id: id(21, 37), nazwa: 'Leon', odhaczona: false }, { id: id(21, 38), nazwa: 'kawa', odhaczona: false }] }, '2027-01-01'), t = L.tekstListy(s, l, '2027-01-01', { ikona: () => '🍎', znaczek: n => '🍰' + n.length });
+  assert.match(t, /☐ 🍰4 Leon/); assert.match(t, /☐ 🍎 kawa/); assert.ok(!L.tekstListy(s, l, '2027-01-01', { znaczek: () => '🍰' }).includes('🍰'));
+  for (const x of [id(21, 36), id(21, 38), id(9, 37), 'a', 'zzzzzzzz', '']) assert.ok(!N.klasa(x), x);
 });

@@ -32,7 +32,6 @@ button:active{opacity:.7}
 .ustaw{position:absolute;top:0;right:-8px}
 header button{background:transparent;border-color:#ffffff90}
 header .ustaw{border:0;-webkit-touch-callout:none}
-.przebrany{margin-top:-5px}
 /* w Tygodniu ruch palcem w bok zmienia tydzień, więc przeglądarka ma zostawić sobie tylko przewijanie w pionie */
 :root:not([data-powiekszony]) #srodek[data-widok=tydzien],:root:not([data-powiekszony]) #srodek[data-widok=tydzien] *{touch-action:pan-y pinch-zoom}
 /* animacje.js */
@@ -112,15 +111,10 @@ label.pozycja{cursor:pointer;justify-content:flex-start}
 label.pozycja .ikona{flex:none;width:26px;font-size:calc(22px*var(--t));line-height:1;font-style:normal;text-align:center}
 label.pozycja .ikona svg{display:block;margin:auto}
 label.pozycja:has(:checked) .ikona{opacity:.45}
-.plomien{transform-box:fill-box;transform-origin:50% 100%;animation:plomien .7s ease-in-out infinite alternate}
-.plomien+.plomien{animation-duration:.5s}
-label.pozycja:has(:checked) .plomien{animation:none}
-@keyframes plomien{to{transform:scaleY(.82) skewX(5deg)}}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}
-/* dopiski z 21:37: żółte litery, a pod nimi ciemne tło, bo na białym nie byłoby ich widać */
-label.pozycja span.zolte{flex:0 1 auto;margin-right:auto;padding:2px 9px;border-radius:8px;background:#33240a;color:#ffd60a;font-weight:700}
+
 .zakup{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--linia);min-height:52px}
 .zakup .pozycja{border:0;flex:1}
 .zakup>button{flex:none;color:var(--szary);border:0;background:transparent}
@@ -302,46 +296,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 #panel .pole{margin-top:14px}
 #panel .pole:last-child{margin-bottom:4px}
 .stan{justify-content:space-between;margin-top:14px}
-/* ukryte zestawy */
 #aktualizacja{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:12px 0}
-/* zachód słońca powoli schodzi; skokami po ułamku piksela, żeby nie męczyć baterii */
-[data-zestaw=vice-city] header{background:linear-gradient(172deg,#3a2468,#55296f 22%,#9c2c6c 48%,#ab3c4f 68%,#7a2b63 84%,#3a2468) 0 20%/100% 420%;animation:zachod 50s steps(150) infinite alternate}
-@keyframes zachod{from{background-position:0 20%}to{background-position:0 85%}}
-[data-zestaw=vice-city] h1{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:calc(28px*var(--t))}
-[data-zestaw=gryffindor] header{background:linear-gradient(#8a0a0a,#5e0001);border-bottom:3px solid #d3a625}
-[data-zestaw=gryffindor] h1{font-family:Palatino,'Palatino Linotype',Georgia,serif;font-size:calc(25px*var(--t));color:#f3c94b;letter-spacing:.01em}
-[data-zestaw=gryffindor] h2{font-family:Palatino,'Palatino Linotype',Georgia,serif}
-[data-zestaw=gryffindor] :is(.dzien,.karta,.grupa){border-color:#d3a625}
-/* w Gryffindorze listy są księgami czarów */
-[data-zestaw=gryffindor] .notes{--ok:#7a0c0c;--grzbiet:#4a0001;padding:7px 7px 7px 22px;border-radius:5px 12px 12px 5px;background:repeating-linear-gradient(#0000 0 30px,#f3c94b 30px 34px) 0 0/16px 100% no-repeat,linear-gradient(90deg,var(--grzbiet) 16px,var(--ok) 16px);color:#fff;box-shadow:0 5px 0 -1px #f5e3b5,0 7px 0 var(--grzbiet)}
-[data-zestaw=gryffindor] .notes.stary{--ok:#6b4a26;--grzbiet:#3b2611}
-[data-zestaw=gryffindor] .notes.teraz{box-shadow:0 5px 0 -1px #f5e3b5,0 7px 0 var(--grzbiet),0 0 0 3px #f3c94b}
-[data-zestaw=gryffindor] .kartka{padding:10px;border:1.5px solid #f3c94b;border-radius:3px 8px 8px 3px;background:none}
-[data-zestaw=gryffindor] .kartka b{font-family:Palatino,'Palatino Linotype',Georgia,serif;color:#f3c94b}
-[data-zestaw=gryffindor] .kartka small{color:#ffe9c9}
-[data-zestaw=gryffindor] .pasek{width:100%;background:var(--grzbiet)}
-[data-zestaw=gryffindor] .pasek i{background:#f3c94b}
-[data-zestaw=gryffindor] .miniatury .notes{padding:5px 5px 5px 14px;border-radius:4px 9px 9px 4px;background:repeating-linear-gradient(#0000 0 22px,#f3c94b 22px 25px) 0 0/10px 100% no-repeat,radial-gradient(ellipse 30px 18px at 80% 85%,#0006,#0000),radial-gradient(ellipse 22px 30px at 40% 10%,#0005,#0000),linear-gradient(90deg,var(--grzbiet) 10px,var(--ok) 10px)}
-[data-zestaw=gryffindor] .miniatury .kartka{padding:8px 6px;box-shadow:none;clip-path:none;background:var(--papier),var(--kubek) var(--gdzie) no-repeat}
-[data-zestaw=gryffindor] .miniatury .kartka::after{display:none}
-[data-zestaw=gryffindor] .miniatury .ile{padding-left:0;color:#fff}
-[data-zestaw=gryffindor] .gwiazdka{display:block;margin:auto;color:#f3c94b}
-[data-zestaw=gryffindor] :is(.kolko,.klips,.olowek,.ptaszek){display:none}
-[data-zestaw=epoka-lodowcowa] header{background:linear-gradient(#2b5a73,#3d6f88);border-bottom:3px solid #cfe8f3}
-[data-zestaw=epoka-lodowcowa] h1::after{content:'🌰';margin-left:10px;font-size:calc(20px*var(--t))}
-/* śnieg: trzy warstwy płatków przesuwane o wysokość kafelka, więc pętla nie ma szwu; porusza nimi sama karta graficzna */
-#snieg{display:none}
-[data-zestaw=epoka-lodowcowa] #snieg{--platek:#8fbdd6;display:block;position:fixed;inset:0;z-index:5;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}
-#snieg i{position:absolute;inset:-260px -20px 0;will-change:transform;animation:snieg 9s linear infinite}
-#snieg i:nth-child(1){--k:160px;opacity:.55;background:radial-gradient(circle at 20px 30px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px,radial-gradient(circle at 95px 70px,var(--platek) 1.2px,transparent 2px) 0 0/160px 160px,radial-gradient(circle at 60px 130px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px,radial-gradient(circle at 140px 15px,var(--platek) 1px,transparent 1.8px) 0 0/160px 160px;animation-duration:16s}
-#snieg i:nth-child(2){--k:210px;opacity:.7;background:radial-gradient(circle at 40px 50px,var(--platek) 1.8px,transparent 2.6px) 0 0/210px 210px,radial-gradient(circle at 150px 110px,var(--platek) 1.6px,transparent 2.4px) 0 0/210px 210px,radial-gradient(circle at 85px 180px,var(--platek) 1.8px,transparent 2.6px) 0 0/210px 210px;animation-duration:13s}
-#snieg i:nth-child(3){--k:260px;opacity:.85;background:radial-gradient(circle at 60px 70px,var(--platek) 2.6px,transparent 3.4px) 0 0/260px 260px,radial-gradient(circle at 200px 190px,var(--platek) 2.3px,transparent 3.1px) 0 0/260px 260px;animation-duration:10s}
-@keyframes snieg{50%{transform:translate3d(14px,calc(var(--k)/2),0)}to{transform:translate3d(0,var(--k),0)}}
-@media(prefers-color-scheme:dark){[data-zestaw=epoka-lodowcowa]:not([data-theme=light]) #snieg{--platek:#fff}}
-[data-zestaw=epoka-lodowcowa][data-theme=dark] #snieg{--platek:#fff}
-@media(prefers-reduced-motion:reduce){[data-zestaw=epoka-lodowcowa] #snieg{display:none}}
-[data-zestaw=papugi-faliste] header{background:repeating-radial-gradient(circle at 50% -60px,transparent 0 9px,#0000001c 9px 12px) #3a7a12;border-bottom:3px solid #ffe84a}
-[data-zestaw=papugi-faliste] h1::after{content:'🦜';margin-left:10px;font-size:calc(20px*var(--t))}
 /* zdjęcie w tle: przykryte kolorem ekranu, a napisy leżące poza kartami mają pod sobą pełny kolor */
 [data-zdjecie] body::before{content:'';position:fixed;z-index:-1;top:0;left:0;right:0;height:100lvh;background:linear-gradient(color-mix(in srgb,var(--ekran) 22%,transparent),color-mix(in srgb,var(--ekran) 22%,transparent)),var(--zdjecie) center/cover no-repeat}
 [data-zdjecie] #srodek :is(h2,h3,p:not(:empty),.licznik b,.stan b,.daty b,.podtytul p):not(:is(.karta,.dzien,.notes,#formularz) *){width:fit-content;max-width:100%;padding:3px 10px;border-radius:10px;background:var(--ekran)}
@@ -367,4 +322,4 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 [data-kontrast=dark] nav [aria-current=page] svg{background:var(--zolty);color:#000}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 :root[data-bez-ruchu] *,:root[data-bez-ruchu] ::backdrop{animation:none!important;transition:none!important}
-:root[data-bez-ruchu] #snieg{display:none!important}
+

@@ -1,5 +1,5 @@
 import { mieszaj } from './kolory.js';
-// Rysunki kafelków z listami zakupów: kółka notatnika, ołówek, ptaszek i gwiazdka księgi czarów. Kolory i układ są w styl.css (.notes).
+// Rysunki kafelków z listami zakupów: kółka notatnika, ołówek, ptaszek i gwiazdka. Kolory i układ są w styl.css (.notes).
 const kolko = n => `<svg class="kolko k${n}" width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden="true"><circle cx="10" cy="19" r="3" fill="#2b1a14"/><path d="M10 19C3 17 2 3 10 3s7 9 3 13" stroke="#8b93a0" stroke-width="3" stroke-linecap="round"/><path d="M10 19C3 17 2 3 10 3" stroke="#dfe3e8" stroke-linecap="round"/></svg>`;
 const OLOWEK = '<svg class="olowek" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><g transform="translate(4 62) rotate(-45)"><path d="M0 0L14-7V7z" fill="#f6d9b0"/><path d="M0 0l5-2.500v5z" fill="#33261f"/><path d="M14-7h46v4.700H14z" fill="#ffd95e"/><path d="M14-2.300h46v4.600H14z" fill="#f2b62b"/><path d="M14 2.300h46V7H14z" fill="#cf8d12"/><path d="M60-7h6V7h-6z" fill="#aeb5bf"/><path d="M66-7h6q4 0 4 7t-4 7h-6z" fill="#d8604f"/><path d="M0 0L14-7h58q4 0 4 7t-4 7H14z" fill="none" stroke="#33261f" stroke-width="1.5" stroke-linejoin="round"/></g></svg>';
 const PTASZEK = '<svg class="ptaszek" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
@@ -7,7 +7,7 @@ const GWIAZDKA = '<svg class="gwiazdka" width="26" height="26" viewBox="0 0 24 2
 // Lista z menu to drewniana podkładka z klipsem i papierem w kratkę, a dodatkowa to notatnik na kółkach
 const KLIPS = '<span class="klips" aria-hidden="true"></span>', gora = rodzaj => rodzaj === 'dodatkowa' ? kolko(1) + kolko(2) : KLIPS, wyglad = rodzaj => rodzaj === 'dodatkowa' ? ' stary' : ' deska';
 export const DREWNO = '#a9713c';
-// Okładki do wyboru, wspólne dla obu telefonów. Ciemne, bo w Gryffindorze leży na nich jasny tekst (pilnuje tego test).
+// Okładki do wyboru, wspólne dla obu telefonów. Ciemne, bo bywa na nich jasny tekst (pilnuje tego test).
 export const OKLADKI = { czerwony: ['Czerwony', '#a8261d'], pomaranczowy: ['Pomarańczowy', '#a1470c'], zielony: ['Zielony', '#2a6b31'], morski: ['Morski', '#0f6a6f'], niebieski: ['Niebieski', '#235a9f'], fioletowy: ['Fioletowy', '#673b9b'], rozowy: ['Różowy', '#a62a67'], grafitowy: ['Grafitowy', '#475061'] };
 const okladka = k => Object.hasOwn(OKLADKI, k ?? '') ? ` data-okladka="${k}" style="--ok:${OKLADKI[k][1]};--grzbiet:${mieszaj(OKLADKI[k][1], '#000000', .45)}"` : '';
 // Miniatura do archiwum: stary, przybrudzony notatnik bez ołówka i paska postępu

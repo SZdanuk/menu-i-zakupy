@@ -1,5 +1,6 @@
 // Zasady działania aplikacji: bez interfejsu, zapisu i sieci. Testy: testy/logika.test.js
 
+import N from './dodatki.js';
 export const POSILKI = { s: 'Śniadanie', o: 'Obiad', k: 'Kolacja' };
 // „Inne”: przetwory i dodatki poza menu, nigdy nie są losowane
 export const KATEGORIE = { ...POSILKI, i: 'Inne' };
@@ -355,10 +356,10 @@ export function daniaListy(stan, l, dzis) {
 }
 export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsce; l.przywrocona = dzis; zamrozListy(stan, dzis); };
 // Lista jako zwykły tekst do wysłania. Bez wyrównywania w kolumnach, bo telefony pokazują txt różnymi czcionkami.
-export function tekstListy(stan, l, dzis, { opis = '', ikona = null, kremowka = () => '' } = {}) {
+export function tekstListy(stan, l, dzis, { opis = '', ikona = null, znaczek = () => '' } = {}) {
   const produkty = naLiscie(l, produktyListy(stan, l, dzis)), doKupienia = produkty.filter(p => !czyKupione(l, p)), kreska = '━'.repeat(22);
   const wiersz = (znak, nazwa, ilosc = '', druga = '', dzial = '', obrazek = '') => `${znak} ${ikona ? (obrazek || ikona(nazwa, dzial)) + ' ' : ''}${nazwa}${ilosc ? ` – ${ilosc}` : ''}${druga ? ` (${druga})` : ''}`;
-  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, '', '', '', o2137(d.id) ? kremowka(d.nazwa) : '');
+  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, '', '', '', N.klasa(d.id) ? znaczek(d.nazwa) : '');
   const dopisane = l.dopisane.filter(d => !d.odhaczona).map(zDopisku('☐'));
   const kupione = [...l.dopisane.filter(d => d.odhaczona).map(zDopisku('☑')), ...produkty.filter(p => czyKupione(l, p)).map(zProduktu('☑'))];
   const grupy = [...(dopisane.length ? [['Dopisane', dopisane]] : []), ...pogrupuj(doKupienia).map(g => [g.nazwa, g.pozycje.map(zProduktu('☐'))])];
@@ -414,8 +415,6 @@ export function pogrupuj(lista) {
 // Pozycja jest kupiona, dopóki potrzebna ilość nie przekroczy tej, przy której ją odhaczono.
 export const czyKupione = (tydzien, p) => Object.hasOwn(tydzien.kupione, p.id) && tydzien.kupione[p.id] >= (p.ilosc ?? 0);
 
-// Niespodzianka (życzenie użytkownika): dopiski z 21:37 są żółte. Id dopisku zaczyna się od czasu dodania.
-export function o2137(id) { const m = /^[0-9a-z]{8}(?=-|$)/.exec(id), d = m && new Date(parseInt(m[0], 36)); return !!d && d.getFullYear() > 2020 && d.getFullYear() < 2059 && d.getHours() === 21 && d.getMinutes() === 37; }
 export const naLiscie = (tydzien, lista) => lista.filter(p => !tydzien.usuniete.includes(p.id));
 
 // ---- Liczby ----

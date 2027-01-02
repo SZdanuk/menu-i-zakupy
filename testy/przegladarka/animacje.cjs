@@ -13,7 +13,7 @@ spr(await po(p,'[data-dopisane]'),'komplet');assert.equal((await p.locator('.kar
 await p.click('#zmien-liste');spr(await po(p,'#okno [data-do-archiwum]','.kulka'),'kulka');assert.equal(await p.locator('#srodek .notes').count(),0);await pusto(p);
 // zmiana tygodnia, a potem kilka szybkich pod rząd
 await p.click('[data-zakladka=tydzien]');spr(await po(p,'#dalej','.stary-tydzien'),'zmiana tygodnia');assert(await p.evaluate(()=>{const i=[...document.querySelectorAll('[id]')].map(x=>x.id);return new Set(i).size===i.length&&document.documentElement.scrollWidth<=innerWidth}),'bez powtórzonych id i przewijania w bok');await pusto(p);await p.click('#wstecz');await p.evaluate(()=>{for(let i=0;i<6;i++)document.getElementById(i%2?'wstecz':'dalej').click();for(let i=0;i<4;i++)document.getElementById('losuj').click()});await pusto(p);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
-const g=await nowa('gryffindor');assert(await po(g,'#losuj')>20,'iskry');await pusto(g);
+const g=await nowa('gryffindor');await g.waitForSelector('#scena .sowa',{state:'attached'});assert.match(await g.evaluate(()=>getComputedStyle(document.querySelector('h1'),'::after').content),/🦉/);assert(await po(g,'#losuj')>20,'iskry');await g.waitForFunction(()=>!document.querySelector('#scena>*'),null,{timeout:9000}); // sowa leci 6 s
 const f=await nowa('papugi-faliste');await f.waitForSelector('#scena .papuzka',{state:'attached'});
 const v=await nowa('vice-city');assert.equal(await v.evaluate(()=>getComputedStyle(document.querySelector('header')).animationName),'zachod');
 // wyłącznik w Ustawieniach działa od razu i zostaje po odświeżeniu

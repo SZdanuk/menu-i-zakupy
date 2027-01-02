@@ -341,7 +341,7 @@ function paryZakresu(stan, od, doDnia) {
 
 // ---- Listy zakupów ----
 // Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
-// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; wlepka: ręcznie wybrana kategoria z kategorie.js albo 'brak'; napis: własna wlepka obok kategorii; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu; poprawki: ręczne zmiany ilości, { id produktu: różnica względem ilości z przepisów }.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; wlepka: ręcznie wybrana kategoria z kategorie.js albo 'brak'; napis: własna wlepka obok kategorii; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu; poprawki: ręczne zmiany ilości, { id produktu: różnica względem ilości z przepisów }; pilne: { wiersz: true }, wiersz to „k-” i id produktu albo „d-” i id dopisku.
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
@@ -372,6 +372,15 @@ export function ustawIlosc(l, p, ile) {
   l.poprawki = { ...l.poprawki };
   if (r) l.poprawki[p.id] = r; else delete l.poprawki[p.id];
 }
+// „Pilne!” zostaje zapisane po odhaczeniu, a tylko przestaje być widoczne, więc wraca, gdy odhaczenie było pomyłką
+export const czyPilne = (l, wiersz) => l.pilne?.[wiersz] === true;
+export function ustawPilne(l, wiersz, tak) {
+  const p = { ...l.pilne };
+  if (tak) p[wiersz] = true; else delete p[wiersz];
+  if (Object.keys(p).length) l.pilne = p; else delete l.pilne;
+}
+// Czy na liście jest jeszcze coś pilnego do kupienia
+export const maPilne = (stan, l, dzis) => !!l.pilne && (l.dopisane.some(d => !d.odhaczona && czyPilne(l, 'd-' + d.id)) || naLiscie(l, produktyListy(stan, l, dzis)).some(p => czyPilne(l, 'k-' + p.id) && !czyKupione(l, p)));
 // Trwająca lista liczy się od dziś, a miniona w całości
 // Lista zamrożona nie patrzy już na menu ani na przepisy
 export const produktyListy = (stan, l, dzis) => l.zamrozone ? structuredClone(l.zamrozone) : sumuj(stan, l.rodzaj !== 'menu' ? [] : paryZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia), Object.values(l.dodane ?? {})).map(p => poprawiona(p, l.poprawki?.[p.id]));
@@ -444,6 +453,7 @@ function dolej(stan, cel, l, produkty, dzis) {
   for (const p of produkty) {
     const jest = przed.get(p.id), tak = czyKupione(l, p);
     if (jest && tak && !jest.kupione) continue; // ta część jest już kupiona, zostaje reszta
+    if (!tak && (czyPilne(l, 'k-' + p.id) || jest?.kupione)) ustawPilne(cel, 'k-' + p.id, czyPilne(l, 'k-' + p.id));
     const wpisy = l.rodzaj === 'menu' ? [{ produkt: p.id, ilosc: p.ilosc }] : Object.values(l.dodane ?? {}).filter(d => d.produkt === p.id), sam = jest?.kupione && !tak;
     if (sam || cel.usuniete.includes(p.id)) { // liczy się tylko to, co dochodzi
       if (cel.rodzaj !== 'menu') cel.dodane = Object.fromEntries(Object.entries(cel.dodane ?? {}).filter(([, d]) => d.produkt !== p.id));
@@ -459,7 +469,9 @@ function dolej(stan, cel, l, produkty, dzis) {
   const gotowe = po(); for (const id of kupione) cel.kupione[id] = gotowe.get(id)?.ilosc ?? 0;
   for (const d of l.dopisane) {
     let suma; const x = cel.dopisane.find(x => kluczSlowa(x.nazwa) === kluczSlowa(d.nazwa) && !!x.odhaczona === !!d.odhaczona && (suma = sumaDopiskow(x, d)));
-    if (x) Object.assign(x, suma); else cel.dopisane.push({ ...d, id: cel.dopisane.some(y => y.id === d.id) ? nowyNr() : d.id });
+    const id = x?.id ?? (cel.dopisane.some(y => y.id === d.id) ? nowyNr() : d.id);
+    if (x) Object.assign(x, suma); else cel.dopisane.push({ ...d, id });
+    if (!d.odhaczona && czyPilne(l, 'd-' + d.id)) ustawPilne(cel, 'd-' + id, true);
   }
 }
 // Zwraca listę, na której jest teraz wszystko. Pozostałe idą do archiwum. nowa: dane nowej listy, gdy łączą się dwie z menu.
@@ -487,9 +499,12 @@ export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
 // sklad: { listy: listy sprzed połączenia, w całości; ids: wpisy, które były na wspólnej liście zaraz po połączeniu }
 // Co było kupione albo odznaczone na wspólnej liście, przechodzi na listę sprzed połączenia. Gdy nie wiadomo, której części dotyczy, zostaje jak było.
 function przeniesKupione(stan, l, listy, dzis) {
+  // „Pilne!” zmienione na wspólnej liście dotyczy wszystkich części, a niezmienione zostaje tam, gdzie było; wpisy: [lista, wiersz]
+  const pilne = (tak, wpisy) => { if (wpisy.some(([o, w]) => czyPilne(o, w)) !== tak) for (const [o, w] of wpisy) ustawPilne(o, w, tak); };
   const widac = x => naLiscie(x, produktyListy(stan, x, dzis)), czesci = listy.map(o => [o, new Map(widac(o).map(p => [p.id, p]))]);
   for (const p of widac(l)) {
     const maja = czesci.filter(([, m]) => m.has(p.id));
+    if (maja.length) pilne(czyPilne(l, 'k-' + p.id), maja.map(([o]) => [o, 'k-' + p.id]));
     if (czyKupione(l, p)) { for (const [o, m] of maja) { const q = m.get(p.id); if (!czyKupione(o, q)) o.kupione[p.id] = Math.min(q.ilosc ?? 0, l.kupione[p.id]); } }
     else if (!Object.hasOwn(l.kupione, p.id) && maja.every(([o, m]) => czyKupione(o, m.get(p.id)))) for (const [o] of maja) delete o.kupione[p.id];
   }
@@ -497,6 +512,10 @@ function przeniesKupione(stan, l, listy, dzis) {
   for (const d of listy.flatMap(o => o.dopisane)) {
     const te = poId.has(d.id) ? [poId.get(d.id)] : l.dopisane.filter(x => kluczSlowa(x.nazwa) === kluczSlowa(d.nazwa)); // zsumowany dopisek ma id z drugiej listy
     if (te.length && te.every(x => !!x.odhaczona === !!te[0].odhaczona)) d.odhaczona = !!te[0].odhaczona;
+  }
+  for (const x of l.dopisane) {
+    const wpisy = listy.flatMap(o => o.dopisane.filter(d => d.id === x.id || (!poId.has(d.id) && kluczSlowa(d.nazwa) === kluczSlowa(x.nazwa))).map(d => [o, 'd-' + d.id]));
+    if (wpisy.length) pilne(czyPilne(l, 'd-' + x.id), wpisy);
   }
 }
 // Kopie list, z których powstała ta lista (albo jej samej). Rzeczy dodane po połączeniu trafiają na listę dom.
@@ -509,6 +528,7 @@ function rozlozona(stan, l, dzis, wraca = () => true) {
   przeniesKupione(stan, { ...l, dopisane: l.dopisane.filter(d => znane.has(d.id)) }, listy, dzis);
   if (dodane.length) { dodajNaListe(dom, structuredClone(Object.fromEntries(dodane))); przeniesKupione(stan, { ...l, dopisane: [] }, [dom], dzis); }
   dom.dopisane.push(...structuredClone(dopisane));
+  for (const d of dopisane) if (czyPilne(l, 'd-' + d.id)) ustawPilne(dom, 'd-' + d.id, true);
   return listy;
 }
 // Ta sama lista może być w obu stosach (wyjęta z archiwum i dołączona znowu); liczy się ta, którą właśnie łączymy
@@ -738,6 +758,7 @@ export function sprawdzStan(s) {
   ok(Array.isArray(s.listy));
   const okDodane = d => d === undefined || (d && typeof d === 'object' && !Array.isArray(d) && Object.values(d).every(x => typeof x?.produkt === 'string' && (x.ilosc === null || (Number.isFinite(x.ilosc) && x.ilosc >= 0))));
   const okCala = l => {
+    if (l?.pilne !== undefined && (!l.pilne || typeof l.pilne !== 'object' || Array.isArray(l.pilne) || !Object.values(l.pilne).every(x => x === true))) delete l.pilne; // to tylko oznaczenie, więc zły wpis znika
     ok(l?.poprawki === undefined || (l.poprawki && typeof l.poprawki === 'object' && !Array.isArray(l.poprawki) && Object.values(l.poprawki).every(Number.isFinite)));
     ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.napis === undefined || typeof l.napis === 'string') && (l.polaczone === undefined || (Array.isArray(l.polaczone) && l.polaczone.every(n => typeof n === 'string'))) && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
     ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));

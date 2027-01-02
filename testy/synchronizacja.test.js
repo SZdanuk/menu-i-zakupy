@@ -153,3 +153,13 @@ test('ręczne zmiany ilości: dwa telefony naraz, kasowanie i pierwsze połącze
   const moj = structuredClone(s); moj.produkty = { moj: { nazwa: 'A', jednostka: 'g' } }; moj.listy = [{ ...moj.listy[0], id: 'y1', poprawki: { moj: 7 } }];
   assert.deepEqual(polacz(moj, s).listy.find(l => l.id === 'y1').poprawki, { a: 7 });
 });
+
+test('„Pilne!” przechodzi przez wspólną bazę: dwa telefony naraz, kasowanie i pierwsze połączenie', () => {
+  const s = L.nowyStan(); s.produkty = { a: { nazwa: 'A', jednostka: 'g' } };
+  s.listy = [{ id: 'x1', rodzaj: 'dodatkowa', nazwa: 'X', zmiana: '2027-01-04', kupione: {}, dopisane: [], usuniete: [], pilne: { 'k-a': true } }];
+  const n = structuredClone(s); L.ustawPilne(n.listy[0], 'k-a', false); L.ustawPilne(n.listy[0], 'd-b', true);
+  assert.deepEqual(roznice(naDokumenty(s), naDokumenty(n))[0].dane, { pilne: { 'd-b': true, 'k-a': USUN } });
+  assert.deepEqual(zDokumentow(naDokumenty(n)).listy[0].pilne, { 'd-b': true });
+  const moj = structuredClone(s); moj.produkty = { moj: { nazwa: 'A', jednostka: 'g' } }; moj.listy = [{ ...moj.listy[0], id: 'y1', pilne: { 'k-moj': true, 'd-z': true } }];
+  assert.deepEqual(polacz(moj, s).listy.find(l => l.id === 'y1').pilne, { 'k-a': true, 'd-z': true });
+});

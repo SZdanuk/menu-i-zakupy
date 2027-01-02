@@ -123,6 +123,7 @@ export function polacz(lokalny, wspolny) {
     for (const d of Object.values(l.dodane ?? {})) d.produkt = nowyId(d.produkt);
     l.kupione = naMape(Object.entries(l.kupione), ([id, v]) => [nowyId(id), v]); l.usuniete = l.usuniete.map(nowyId);
     if (l.poprawki) l.poprawki = naMape(Object.entries(l.poprawki), ([id, v]) => [nowyId(id), v]);
+    if (l.pilne) l.pilne = naMape(Object.entries(l.pilne), ([w, v]) => [w.startsWith('k-') ? 'k-' + nowyId(w.slice(2)) : w, v]);
     l.sklad?.listy.forEach(noweId);
   };
   for (const l of structuredClone(noweListy)) { noweId(l); s.listy.push(l); }

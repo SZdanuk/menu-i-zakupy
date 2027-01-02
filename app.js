@@ -4,7 +4,7 @@ import { ikona as ikonaNazwy, INNE } from './ikony.js';
 import { SLOWA } from './slowa.js';
 import { KATEGORIE, kategoriaListy, kategoriaRzeczy } from './kategorie.js';
 import N from './dodatki.js';
-import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
+import { notatnik, miniatura, OKLADKI, DREWNO, PILNE } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
 import * as G from './dzwieki.js';
 import * as A from './animacje.js';
@@ -272,7 +272,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { rozlacz: 'M10 17l-1 1a4 4 0 0 1-6-6l3-3M14 7l1-1a4 4 0 0 1 6 6l-3 3M5 5l2.500 2.500M19 19l-2.500-2.500', polacz: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1.500 1.500M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1.500-1.500', wlepka: 'M5 4h14v10l-5 6H5zM14 20v-6h5', lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', koszOtwarty: 'M6 10l1 11h10l1-11zM10 14v3.500M14 14v3.500M3.500 7.500L18.500 3M8.300 6l-.8-2.700L13.200 1.600l.8 2.700', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { pilne: 'M12 4v10M12 19.500h.01', rozlacz: 'M10 17l-1 1a4 4 0 0 1-6-6l3-3M14 7l1-1a4 4 0 0 1 6 6l-3 3M5 5l2.500 2.500M19 19l-2.500-2.500', polacz: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1.500 1.500M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1.500-1.500', wlepka: 'M5 4h14v10l-5 6H5zM14 20v-6h5', lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', koszOtwarty: 'M6 10l1 11h10l1-11zM10 14v3.500M14 14v3.500M3.500 7.500L18.500 3M8.300 6l-.8-2.700L13.200 1.600l.8 2.700', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 let wariant = false;
 try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
@@ -343,7 +343,7 @@ function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length, p = listy.find(l => l.id === widok.przesuwana);
   if (!p) widok.przesuwana = '';
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + (p ? `<div class="rzad stan"><b>Przeciągnij „${esc(L.nazwaListy(p))}” w nowe miejsce albo dotknij kafelka, na którego miejsce ma trafić.</b><button class="glowny" id="koniec-przesuwania" data-koniec-przesuwania>Gotowe</button></div>` : `<button class="glowny" id="nowa-lista" data-nowa-lista>${znak('plus')}Nowa lista</button>`),
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: opisKafelka(l) + podpis(l), zlaczone: L.ileZlaczonych(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], napis: l.napis && esc(l.napis), nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: opisKafelka(l) + podpis(l), zlaczone: L.ileZlaczonych(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], napis: l.napis && esc(l.napis), pilne: L.maPilne(S, l, dzis()), nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu utwórz w zakładce Tydzień.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
@@ -398,8 +398,8 @@ const WIDOKI = {
   zakupy() {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
-    const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '', inna = false) => `<div class="zakup"><label class="pozycja" data-menu-pozycji><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b${inna ? ' class="zmieniona"' : ''}>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const odlozona = L.wArchiwum(t, dzis()), menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '', inna = false, pilne = !tak && !odlozona && L.czyPilne(t, id)) => `<div class="zakup${pilne ? ' pilny' : ''}"><label class="pozycja" data-menu-pozycji><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}${pilne ? `${PILNE}<span class="sr">, pilne</span>` : ''}</span><b${inna ? ' class="zmieniona"' : ''}>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
     const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, L.iloscDopisku(d), d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial, '', p.zPrzepisow !== undefined);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
@@ -843,6 +843,7 @@ const KLIK = {
   ilosc(v) { const p = produktZMenu(); if (p) zmienIlosc(p, L.krokIlosci(p.ilosc, p.jednostka, v === '1')); },
   iloscPrzepisow() { const p = produktZMenu(); if (p) zmienIlosc(p, p.zPrzepisow ?? p.ilosc); },
   usunPozycje(v) { $('okno').close(); KLIK[v[0] === 'd' ? 'usunDopisane' : 'usunZListy'](v.slice(2)); },
+  pilne(v) { const t = listaDoZmiany(); $('okno').close(); if (t) { L.ustawPilne(t, v, !L.czyPilne(t, v)); zmien(); } },
   nazwaPozycji(v) {
     const d = otwartaLista()?.dopisane.find(x => x.id === v); if (!d) return $('okno').close();
     okno(`<h2>Zmień nazwę</h2><form id="nazwa-pozycji" data-id="${esc(v)}" novalidate><label class="pole"><span>Nazwa</span><input id="n-nazwa" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.nazwa)}"></label></form>`, '<button class="glowny" form="nazwa-pozycji">Zapisz</button><button data-zamknij>Anuluj</button>');
@@ -932,7 +933,7 @@ function menuPozycji(id) {
   const q = d ? dopisekZMenu(d) : p, ile = d || (p.ilosc !== null && !t.zamrozone), opcja = (klucz, v, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(v)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
   okno(`<h2 tabindex="-1" autofocus>${esc((d || p).nazwa)}</h2>${ile ? `<p class="szary" id="m-opis"${d ? ' hidden' : ''}></p>
     <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(q.jednostka)}</span></label><button type="button" class="kw" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
-    <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile && p ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
+    <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${(d ? d.odhaczona : L.czyKupione(t, p)) || L.wArchiwum(t, dzis()) ? '' : opcja('pilne', id, 'pilne', L.czyPilne(t, id) ? 'Już nie pilne' : 'Pilne!')}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile && p ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
   if (ile) pokazIlosc(q);
   ustawPrzy(r, ile && p && p.zPrzepisow === undefined ? 50 : 0);
 }
@@ -1013,7 +1014,7 @@ function zapiszPodNazwa(nazwa, { rodzaj, id, dni, wzor: idWzoru }) {
 }
 function wyczyscPozycje() {
   const t = listaDoZmiany(); if (!t) return;
-  t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; if (t.poprawki) { const sa = new Set(policzListe().map(p => p.id)); t.poprawki = Object.fromEntries(Object.entries(t.poprawki).filter(([id]) => sa.has(id))); }
+  t.kupione = {}; t.dopisane = []; delete t.pilne; if (t.dodane && !t.zamrozone) t.dodane = {}; if (t.poprawki) { const sa = new Set(policzListe().map(p => p.id)); t.poprawki = Object.fromEntries(Object.entries(t.poprawki).filter(([id]) => sa.has(id))); }
   if (t.rodzaj === 'menu') t.usuniete = [...new Set([...t.usuniete, ...policzListe().map(p => p.id)])]; // produkty z menu liczą się same, więc schodzą do „Usunięte z listy”
 }
 const AKCJE = {

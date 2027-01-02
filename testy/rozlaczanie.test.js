@@ -68,3 +68,16 @@ test('skład przechodzi przez wspólną bazę, a uszkodzony nie blokuje danych',
   const z = structuredClone(s); we(z, 'b').sklad.listy[0].dopisane = 'źle'; L.sprawdzStan(z); assert.equal(we(z, 'b').sklad, undefined);
   assert.equal(L.poRozlaczeniu(z, we(z, 'b'), DZIS).dom, undefined); assert.deepEqual(L.rozlaczListe(z, we(z, 'b'), DZIS), []);
 });
+test('„Pilne!”: znika po kupieniu, przechodzi przy łączeniu i wraca przy rozłączaniu', () => {
+  const s = stan(), a = lista(s, 'a', ['Kawa', 'Sól'], { dodane: dod('p', { [A]: 100, [B]: 50 }), pilne: { ['k-' + A]: true, 'd-ax0': true } }), b = lista(s, 'b', ['Kawa', 'Ser'], { dodane: dod('q', { [A]: 30 }) });
+  assert.ok(L.maPilne(s, a, DZIS)); assert.ok(!L.maPilne(s, b, DZIS));
+  kup(s, a, A); a.dopisane[0].odhaczona = true; assert.ok(!L.maPilne(s, a, DZIS)); a.kupione = {}; assert.ok(L.maPilne(s, a, DZIS)); a.dopisane[0].odhaczona = false;
+  const przed = structuredClone(zrzut(s)); L.polaczListy(s, a, b, DZIS); assert.deepEqual(b.pilne, { ['k-' + A]: true, 'd-bx0': true });
+  const t = structuredClone(s); L.rozlaczListe(t, we(t, 'b'), DZIS); assert.deepEqual(zrzut(t), przed, 'bez zmian po połączeniu');
+  // zmienione na wspólnej liście i dopisane po połączeniu
+  L.ustawPilne(b, 'k-' + A, false); L.ustawPilne(b, 'k-' + B, true); b.dopisane.push({ id: 'n', nazwa: 'Nowe', odhaczona: false }); L.ustawPilne(b, 'd-n', true);
+  L.rozlaczListe(s, b, DZIS); assert.deepEqual(we(s, 'a').pilne, { 'd-ax0': true, ['k-' + B]: true }); assert.deepEqual(we(s, 'b').pilne, { 'd-n': true });
+  // kupione i pilne na jednej, zwykłe na drugiej: zostaje zwykłe
+  const c = lista(s, 'c', [], { dodane: dod('r', { [C]: 100 }), pilne: { ['k-' + C]: true } }), d = lista(s, 'd', [], { dodane: dod('t', { [C]: 40 }) }); kup(s, c, C); L.polaczListy(s, d, c, DZIS); assert.ok(!L.maPilne(s, c, DZIS));
+  assert.equal(L.sprawdzStan({ ...structuredClone(s), listy: [{ ...structuredClone(a), pilne: ['x'] }] }).listy[0].pilne, undefined);
+});

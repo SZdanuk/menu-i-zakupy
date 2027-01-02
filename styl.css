@@ -121,6 +121,10 @@ label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
 /* ilość zmieniona ręcznie: delikatnie inny kolor, a w wysokim kontraście podkreślenie */
 .zmieniona{color:var(--zmieniona)}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .zmieniona{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+/* „Pilne!”: pogrubiona nazwa i wykrzyknik przy produkcie, a na kafelku listy przy jej nazwie */
+.pilne{display:inline-grid;place-items:center;width:1.4em;height:1.4em;margin-left:7px;border-radius:50%;background:#c4200e;color:#fff;font-size:calc(14px*var(--t));font-style:normal;font-weight:800;line-height:1;vertical-align:middle}
+.naliscie .pilny label.pozycja span{font-weight:800}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .pilne{outline:2px solid #fff;background:#000}
 .naliscie label.pozycja{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .naliscie .zakup:has(.trzymany){background:var(--jasny);transition:background .4s}
 .ilosc{display:flex;align-items:center;gap:8px;margin:10px 0}

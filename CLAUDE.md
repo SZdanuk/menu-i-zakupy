@@ -21,7 +21,7 @@ Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście, okno zmi
 
 1. Wartości odżywcze 129 starszych przepisów (bez nich pomija je filtr „Wysokobiałkowe”): tylko za zgodą użytkownika, wcześniej było „nie teraz”.
 
-**Dom rodzeństwa** (życzenie użytkownika, 2 stycznia 2027): kod gotowy i sprawdzony na emulatorze, czeka na użytkownika w konsoli Firebase: wkleić nowe reguły z `firestore.rules` (pierwszy dom ze swoimi obecnymi UID) i założyć konta. Do tego czasu nowych kont nie dopisywać do listy pierwszego domu. Liczby osób i telefonów nie podał. Przepisy dodane w aplikacji są osobne w każdym domu.
+**Dom rodzeństwa** (życzenie użytkownika, 2 stycznia 2027): kod gotowy i sprawdzony na emulatorze, a użytkownik opublikował nowe reguły w konsoli Firebase 2 stycznia 2027 (po dwa konta w każdym domu). Zostało potwierdzenie, że rodzeństwo się zalogowało, a pierwszy dom działa jak dotąd. Przepisy dodane w aplikacji są osobne w każdym domu.
 
 Nowe funkcje są wstrzymane do czasu usprawnień. Z porównania z ośmioma podobnymi aplikacjami polecone zostały: tryb gotowania z minutnikami, własna kolejność działów i nazwa dania przy produkcie, gotowanie na dwa dni.
 

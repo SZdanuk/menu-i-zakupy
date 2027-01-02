@@ -10,7 +10,7 @@ assert(!await p.isVisible('#podpowiedzi'));
 // dotknięcie dodaje, kursor zostaje w polu
 await pisz('maslo');assert((await pod()).includes('Masło'));await p.screenshot({path:D+'/pod1.png'});await p.click('#podpowiedzi button:has-text("Masło")');assert.deepEqual(await dop(),[{nazwa:'Masło',odhaczona:false}]);assert.equal(await fokus(),'dopisek');assert.equal(await p.inputValue('#dopisek'),'');assert(!await p.isVisible('#podpowiedzi'));
 // już na liście: nic nie dochodzi; przyciski mają co najmniej 44
-await pisz('ma');await p.click('#podpowiedzi .jest');assert.equal((await dop()).length,1);assert.match(await p.textContent('#dymek'),/już jest/);assert.equal(await p.inputValue('#dopisek'),'ma');assert.equal(await fokus(),'dopisek');
+await pisz('ma');await p.click('#podpowiedzi .jest');assert.match(await p.textContent('#dymek'),/już jest/);assert.equal((await dop()).length,1);assert.equal(await p.inputValue('#dopisek'),'ma');assert.equal(await fokus(),'dopisek');
 await p.screenshot({path:D+'/pod2.png'});assert(await p.evaluate(()=>[...document.querySelectorAll('#podpowiedzi button')].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)&&document.documentElement.scrollWidth<=innerWidth));
 assert(await p.evaluate(()=>document.getElementById('dymek').getBoundingClientRect().bottom<=document.querySelector('.dolny').getBoundingClientRect().top),'komunikat nad paskiem');
 // ilość: wpisana ręcznie i z podpowiedzią

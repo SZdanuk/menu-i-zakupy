@@ -293,9 +293,9 @@ const podpis = l => l.autor ? `<br>${esc(l.autor)}` : ''; // na kafelku autor je
 const opisListy = l => rodzajListy(l) + (l.autor ? ` · ${l.autor}` : '');
 function rodzajListy(l) {
   if (l.rodzaj !== 'menu') return 'Lista dodatkowa';
-  if (l.nazwa) return 'Z menu, ' + L.opisDni(l.od, l.doDnia);
+  if (l.nazwa) return 'Utworzona z menu, ' + L.opisDni(l.od, l.doDnia);
   const t = L.poniedzialek(l.od), teraz = L.poniedzialek(dzis()), kiedy = { [teraz]: 'ten tydzień', [L.przesun(teraz, 7)]: 'następny tydzień', [L.przesun(teraz, -7)]: 'poprzedni tydzień' }[t];
-  return 'Z menu' + (kiedy && L.poniedzialek(l.doDnia) === t ? ', ' + kiedy : '');
+  return 'Utworzona z menu' + (kiedy && L.poniedzialek(l.doDnia) === t ? ', ' + kiedy : '');
 }
 const stanChmuryHtml = () => konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : '';
 const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz aria-label="Wróć">${znak('wstecz')}</button>`;
@@ -320,7 +320,7 @@ function kafelki() {
 function archiwum() { // miniatury pogrupowane miesiącami, od najnowszych
   const dzien = l => l.doDnia ?? l.zmiana, grupy = new Map();
   for (const l of S.listy.filter(l => L.wArchiwum(l, dzis())).sort((a, b) => dzien(b).localeCompare(dzien(a)))) { const m = dzien(l).slice(0, 7); grupy.set(m, [...(grupy.get(m) ?? []), l]); }
-  const opis = l => l.rodzaj !== 'menu' ? data(l.zmiana) : l.nazwa ? L.opisDni(l.od, l.doDnia) : 'Z menu';
+  const opis = l => l.rodzaj !== 'menu' ? data(l.zmiana) : l.nazwa ? L.opisDni(l.od, l.doDnia) : 'Utworzona z menu';
   return ['<h1 tabindex="-1">Archiwum</h1>', `<p class="szary" style="margin-top:12px">${grupy.size ? 'Dotknij, żeby otworzyć. Przytrzymaj, żeby przywrócić albo usunąć.' : 'Lista trafia tu sama miesiąc po ostatnim dniu zakupów, a dodatkowa miesiąc po ostatniej zmianie. Możesz ją też przenieść od razu: przytrzymaj ją w Zakupach.'}</p>
     ${[...grupy].map(([m, listy]) => `<h2 class="miesiac">${data(m + '-01', { month: 'long', year: 'numeric' })}</h2><div class="miniatury">${listy.map(l => miniatura({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(opis(l)) + podpis(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor })).join('')}</div>`).join('') || '<p class="pusto szary">Archiwum jest puste.</p>'}`, { lewo: wsteczDoList('wstecz-archiwum') }];
 }

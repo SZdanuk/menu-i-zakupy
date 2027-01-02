@@ -100,6 +100,19 @@ test('losowanie tygodnia dobiera dania o wspólnych składnikach', () => {
   assert.ok(krotsze < zwykle * 0.8, `${krotsze} z ${zwykle}`);
 });
 
+test('ulubione wypadają ok. dwa razy częściej, a lista zakupów prawie się nie wydłuża', () => {
+  const s = stan(), T = '2027-01-04'; s.przepisy = s.przepisy.filter(p => !p.przyklad);
+  let ziarno = 7; const los = () => (ziarno = ziarno * 48271 % 2147483647) / 2147483647;
+  const lubiane = Object.keys(L.POSILKI).flatMap(m => s.przepisy.filter(p => p.posilki.includes(m)).filter((_, i) => i % 9 === 4).slice(0, 10).map(p => p.id));
+  const proba = () => { let n = 0, pr = 0; for (let i = 0; i < 15; i++) { const t = L.nowyTydzien(); L.losujTydzien(s.przepisy, t, los, undefined, L.wskazowki(s, T)); n += t.dni.flatMap(d => Object.keys(L.POSILKI).map(m => d[m].przepis)).filter(id => lubiane.includes(id)).length; pr += L.listaZakupow(s, t).filter(p => !p.wDomu).length; } return [n, pr]; };
+  const [przed, prod] = proba(); for (const id of lubiane) L.ustawUlubione(s, id, true); const [po, prodPo] = proba();
+  assert.ok(po > przed * 1.5 && po < przed * 3.5, `${po} zamiast ${przed}`); assert.ok(prodPo < prod * 1.2, `${prodPo} z ${prod}`);
+  // jeden posiłek: dwa losy
+  const a = przepis('a', ['o']), b = przepis('b', ['o']), t = L.nowyTydzien(); let ile = 0;
+  for (let i = 0; i < 900; i++) { t.dni[0].o = null; L.losujPosilek([a, b], t, 0, 'o', los, { ulubione: new Set(['b']) }); if (t.dni[0].o.przepis === 'b') ile++; }
+  assert.ok(ile > 540 && ile < 660, String(ile));
+  const stare = stan(); delete stare.ulubione; assert.deepEqual(L.sprawdzStan(stare).ulubione, []);
+});
 test('składniki przepisu na listę: porcje, zaokrąglenie i dania z menu', () => {
   const s = L.nowyStan(), T = '2027-01-04';
   s.produkty = { ser: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false }, jajko: { nazwa: 'Jajko', jednostka: 'szt.', dzial: 'Nabiał', wDomu: false }, sol: { nazwa: 'Sól', jednostka: 'g', dzial: 'Przyprawy', wDomu: true } };

@@ -122,7 +122,10 @@ test('ukryte przepisy: osobny mały dokument, brak go w starszych danych nic nie
   assert.deepEqual(r, [{ id: 'ukryte', rodzaj: 'pola', dane: { lista: { [id]: true } } }]);
   assert.match(opiszZmiany(r, a, b).o, /^ukryty przepis „/); assert.match(opiszZmiany(roznice(b, a), b, a).o, /^przywrócony przepis „/);
   assert.deepEqual(zDokumentow(b).ukryte, [id]); assert.deepEqual(polacz(k, s).ukryte, [id]);
-  const stara = { ...a }; delete stara.ukryte;
+  const u = structuredClone(s); L.ustawUlubione(u, id, true); const c = naDokumenty(u), ru = roznice(a, c);
+  assert.deepEqual(ru, [{ id: 'ulubione', rodzaj: 'pola', dane: { lista: { [id]: true } } }]); assert.match(opiszZmiany(ru, a, c).o, /^ulubione danie „/);
+  assert.deepEqual(zDokumentow(c).ulubione, [id]); assert.deepEqual(polacz(u, s).ulubione, [id]);
+  const stara = { ...a }; delete stara.ukryte; delete stara.ulubione;
   assert.deepEqual(roznice(stara, a), []); assert.deepEqual(zDokumentow(stara).ukryte, []);
 });
 

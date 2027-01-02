@@ -20,7 +20,7 @@ const probna = !!window.claude; // podgląd na claude.ai: bez pobierania plików
 
 let S = L.nowyStan();
 let szkic = null;           // edytowany przepis; zapisywany, żeby nie przepadł po przełączeniu aplikacji
-let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: false, przesuwana: '', tydzien: L.poniedzialek(dzis()), posilki: [], zrodla: [], poziomy: [], bialko: false, fraza: '', komunikat: '' };
+let widok = { zakladka: 'tydzien', edycjaListy: false, lista: '', archiwum: false, przesuwana: '', tydzien: L.poniedzialek(dzis()), posilki: [], zrodla: [], poziomy: [], bialko: false, ulubione: false, fraza: '', komunikat: '' };
 
 // ---- Kolory ----
 let kolor = K.DOMYSLNY, sekret = 0, stukniecia = 0; // sekret: ile razy odkryto ukryte zestawy (0-2)
@@ -238,7 +238,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 // Niespodzianka: piekarnik (ikonka Ustawień) przytrzymany 7 sekund dostaje blond włosy i ciemne okulary, a po następnych 7 wraca do siebie
 let przebrany = false;
@@ -264,7 +264,8 @@ function kalorieDnia(d) {
   return `<p class="szary kalorie">${esc(t.trim())}${osoby}</p>`;
 }
 const zrodlo = p => p.przyklad ? 'Przykładowy' : p.zrodlo?.nazwa ?? '', BEZ_ZRODLA = 'Bez podanego źródła';
-const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(L.tekstPrzepisu(S, p))}"><span>${esc(p.nazwa)}${zrodlo(p) ? `<small class="zrodlo">${esc(zrodlo(p))}</small>` : ''}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
+const ulubiony = p => S.ulubione.includes(p.id), serce = p => ulubiony(p) ? `<i class="serce">${znak('serce')}<span class="sr">, ulubione</span></i>` : '';
+const wiersz = (p, atrybut) => `<button class="pozycja" ${atrybut} data-nazwa="${esc(L.tekstPrzepisu(S, p))}"><span>${esc(p.nazwa)}${serce(p)}${zrodlo(p) ? `<small class="zrodlo">${esc(zrodlo(p))}</small>` : ''}</span><span class="szary">${p.kcal ? kcal(p) + ', ' : ''}${L.POZIOMY[p.poziom].toLowerCase()}</span></button>`;
 const poNazwie = l => [...l].sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
 const szukajka = (id, v = '', opis = 'Szukaj przepisu po nazwie lub składniku', krotko = 'Szukaj: nazwa lub składnik') => `<input class="szukaj" id="${id}" type="search" data-szukaj aria-label="${opis}" placeholder="${krotko}" autocomplete="off" value="${esc(v)}">`;
 
@@ -348,7 +349,7 @@ const WIDOKI = {
   przepisy() {
     // W jednej grupie wystarczy, że pasuje którekolwiek zaznaczenie; grupy działają razem. Liczby przy opcjach uwzględniają pozostałe grupy.
     const { posilki, zrodla, poziomy, bialko } = widok, naz = p => zrodlo(p) || BEZ_ZRODLA;
-    const GRUPY = { posilki: p => !posilki.length || p.posilki.some(m => posilki.includes(m)), zrodla: p => !zrodla.length || zrodla.includes(naz(p)), poziomy: p => !poziomy.length || poziomy.includes(String(p.poziom)), bialko: p => !bialko || L.wysokobialkowy(p) };
+    const GRUPY = { posilki: p => !posilki.length || p.posilki.some(m => posilki.includes(m)), zrodla: p => !zrodla.length || zrodla.includes(naz(p)), poziomy: p => !poziomy.length || poziomy.includes(String(p.poziom)), bialko: p => !bialko || L.wysokobialkowy(p), ulubione: p => !widok.ulubione || ulubiony(p) };
     const wszystkie = L.widoczne(S), pasujace = (bez = '') => wszystkie.filter(p => Object.keys(GRUPY).every(g => g === bez || GRUPY[g](p)));
     const ukryte = L.ukryte(S).length, lista = poNazwie(pasujace()), przyklady = S.przepisy.filter(p => p.przyklad).length;
     const doZrodel = pasujace('zrodla'), doPoziomow = pasujace('poziomy'), doBialka = pasujace('bialko'), nazwy = [...new Set([...doZrodel.map(naz), ...zrodla])].sort((a, b) => a.localeCompare(b, 'pl')); // wybrane źródło zostaje na liście także z zerem
@@ -360,10 +361,10 @@ const WIDOKI = {
         <fieldset class="pole"><legend>Białko</legend><div class="wybory">${pole('bialko', 'bialko', 'tak', bialko, 'Wysokobiałkowe', doBialka.filter(L.wysokobialkowy).length)}</div><p class="szary" style="margin-top:6px">Co najmniej 20 g białka w porcji i 20% energii z białka. Przepisy bez podanego białka (${doBialka.filter(p => !p.makro).length}) się tu nie pokażą.</p></fieldset>
         <fieldset id="zrodla" class="pole"><legend>Źródła</legend><div class="wybory">${pole('zrodlo', 'zr-wszystkie', '', !zrodla.length, 'Wszystkie', doZrodel.length)}${nazwy.map((n, i) => pole('zrodlo', 'zr' + i, n, zrodla.includes(n), n, doZrodel.filter(p => naz(p) === n).length)).join('')}</div></fieldset>
       </div>
-      <div class="rzad chipy">${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => { const tak = k ? posilki.includes(k) : !posilki.length; return `<button id="f${k}" data-filtr="${k}" aria-pressed="${tak}" class="${tak ? 'glowny' : ''}">${n}</button>`; }).join('')}</div>
-      ${wPanelu || posilki.length ? `<div class="podtytul"><p class="szary" role="status">Pasuje przepisów: <span id="pasuje">${lista.length}</span></p><button data-wyczysc-filtry>Wyczyść filtry</button></div>` : ''}`,
+      <div class="rzad chipy"><button id="f-ulubione" data-filtr-ulubione aria-pressed="${widok.ulubione}" class="${widok.ulubione ? 'glowny' : ''}">${znak('serce')}Ulubione</button>${[['', 'Wszystkie'], ...Object.entries(L.KATEGORIE)].map(([k, n]) => { const tak = k ? posilki.includes(k) : !posilki.length && !widok.ulubione; return `<button id="f${k}" data-filtr="${k}" aria-pressed="${tak}" class="${tak ? 'glowny' : ''}">${n}</button>`; }).join('')}</div>
+      ${wPanelu || posilki.length || widok.ulubione ? `<div class="podtytul"><p class="szary" role="status">Pasuje przepisów: <span id="pasuje">${lista.length}</span></p><button data-wyczysc-filtry>Wyczyść filtry</button></div>` : ''}`,
     `${dodawanie ? '<div class="rzad" style="margin-top:10px"><button class="glowny" data-nowy>Dodaj przepis</button></div>' : ''}
-      <div class="karta">${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}</div><p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>Brak przepisów.</p>
+      <div class="karta">${lista.map(p => wiersz(p, `data-przepis="${esc(p.id)}"`)).join('')}</div><p class="pusto szary" id="brak" ${lista.length ? 'hidden' : ''}>${widok.ulubione && !S.ulubione.length ? 'Nie ma jeszcze ulubionych. Otwórz przepis i dotknij serduszka.' : 'Brak przepisów.'}</p>
       <div class="stopka">${ukryte ? `<p class="szary">Ukryte przepisy: ${ukryte}. Nie są losowane.</p><div class="rzad" style="margin:10px 0 24px"><button id="ukryte" data-ukryte>Pokaż ukryte</button></div>` : ''}${przyklady ? `<p class="szary">Przykładowe przepisy: ${przyklady}. Usuń je, gdy dodasz własne.</p><div class="rzad" style="margin:10px 0 24px"><button data-usun-przyklady>Usuń przykładowe</button></div>` : ''}</div>`];
   },
 
@@ -510,7 +511,7 @@ function oknoPrzepisu(p, dzien, gdzie = '') {
   const porcje = dzien ? L.porcjeDnia(S, tydzien(), dzien) : p.porcje, ile = (v, j) => L.zapisIlosci(dzien ? L.doGotowania(v, j) : v, j);
   const osoby = dzien ? L.porcjeOsob(S, dzien) : [];
   const opcja = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(p.id)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
-  okno(`${gdzie ? `<p class="szary">${DNI[gdzie[0]]}, ${L.POSILKI[gdzie[1]].toLowerCase()}</p>` : ''}<h2 tabindex="-1" autofocus>${esc(p.nazwa)}</h2>${gdzie ? `<div class="rzad"><button class="glowny" data-zmien-danie="${gdzie}">Zmień danie</button><button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button></div><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="blokada" data-blokada="${gdzie}" ${dzien[gdzie[1]].reczny ? 'checked' : ''}>Nie zmieniaj przy losowaniu</label></div>` : ''}<p class="szary" style="margin-top:10px">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
+  okno(`${gdzie ? `<p class="szary">${DNI[gdzie[0]]}, ${L.POSILKI[gdzie[1]].toLowerCase()}</p>` : ''}<div class="tytul"><h2 tabindex="-1" autofocus>${esc(p.nazwa)}</h2><button class="kw" data-ulubione="${esc(p.id)}" aria-pressed="${ulubiony(p)}" aria-label="Ulubione">${znak('serce')}</button></div>${gdzie ? `<div class="rzad"><button class="glowny" data-zmien-danie="${gdzie}">Zmień danie</button><button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button></div><div class="wybory" style="margin-top:10px"><label><input type="checkbox" id="blokada" data-blokada="${gdzie}" ${dzien[gdzie[1]].reczny ? 'checked' : ''}>Nie zmieniaj przy losowaniu</label></div>` : ''}<p class="szary" style="margin-top:10px">${L.POZIOMY[p.poziom]}. ${p.posilki.map(m => L.KATEGORIE[m]).join(', ')}. Porcje: ${L.liczba(porcje)}${p.kcal ? `. Jedna porcja: ${kcal(p)}` : '. Kalorie: nieznane'}</p>${p.krotkiOpis ? `<p style="margin-top:10px">${esc(p.krotkiOpis)}</p>` : ''}${szczegoly(p)}
     ${osoby.length > 1 || osoby.some(o => o.osoba.kcal) ? `<p style="margin-top:10px">${osoby.map(o => `<b>${esc(o.osoba.nazwa)}</b>: ${Math.round(o.porcja / porcje * 100)}% całości${p.kcal ? `, ${Math.round(p.kcal * o.porcja)} kcal` : ''}`).join('<br>')}</p>` : ''}
     <ul>${p.skladniki.map(s => { const pr = L.produkt(S, s.produkt); return `<li>${esc(pr.nazwa)}: ${s.ilosc === null ? 'do smaku' : esc(ile(s.ilosc / p.porcje * porcje, pr.jednostka)) + (L.drugaMiara(s.ilosc / p.porcje * porcje, pr) && ` <span class="szary">(${L.drugaMiara(s.ilosc / p.porcje * porcje, pr)})</span>`)}</li>`; }).join('')}</ul>${p.opis ? `<p class="opis">${esc(p.opis)}</p>` : ''}${p.zamienniki ? `<p class="opis" style="margin-top:12px"><b>Zamienniki:</b> ${esc(p.zamienniki)}</p>` : ''}${opisAlergenow(p)}${zrodlo(p) ? `<p class="szary" id="zrodlo" style="margin-top:12px">Źródło: ${p.zrodlo?.link ? `<a href="${esc(p.zrodlo.link)}" target="_blank" rel="noopener noreferrer">${esc(zrodlo(p))}</a>` : esc(zrodlo(p))}${p.zrodlo?.miejsce ? `, ${esc(p.zrodlo.miejsce)}` : ''}</p>` : ''}
     <div class="rzad"><button class="glowny" data-do-zakupow="${porcje} ${esc(p.id)}">Dodaj do listy zakupów</button><button data-zamknij>Zamknij</button></div>
@@ -521,9 +522,9 @@ function oknoUkrytych() {
 }
 // Nad listą jest tylko szukanie i zamykanie (zostają u góry przy przewijaniu), żeby zmieściło się jak najwięcej dań. Danie usuwa się w oknie przepisu, przez które się tu wchodzi.
 function oknoWyboru(gdzie) {
-  const i = +gdzie[0], m = gdzie[1], t = tydzien(), jest = t.dni[i][m], p = L.znajdz(S, jest?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m)));
+  const i = +gdzie[0], m = gdzie[1], t = tydzien(), jest = t.dni[i][m], p = L.znajdz(S, jest?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m))).sort((a, b) => ulubiony(b) - ulubiony(a)); // ulubione na początku
   const opis = x => [zrodlo(x), x.kcal ? kcal(x) : '', L.POZIOMY[x.poziom].toLowerCase()].filter(Boolean).join(' · ');
-  const danie = x => `<button class="pozycja" data-ustaw="${gdzie}${esc(x.id)}" data-nazwa="${esc(L.tekstPrzepisu(S, x))}"><span>${esc(x.nazwa)}</span><span class="szary">${esc(opis(x))}</span></button>`;
+  const danie = x => `<button class="pozycja" data-ustaw="${gdzie}${esc(x.id)}" data-nazwa="${esc(L.tekstPrzepisu(S, x))}"><span>${esc(x.nazwa)}${serce(x)}</span><span class="szary">${esc(opis(x))}</span></button>`;
   const bez = klasa => jest && !p ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : `<button class="${klasa}" data-ustaw="${gdzie}">Zostaw bez dania</button>`;
   okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>${p ? `<p class="szary">Teraz: ${esc(p.nazwa)}</p>` : ''}
     ${lista.length ? `<div class="szukanie">${szukajka('szukaj-okno')}<button class="kw" data-zamknij aria-label="Zamknij">${znak('usun')}</button></div>${bez('pozycja')}${lista.map(danie).join('')}<p class="pusto szary" id="brak" hidden>Nie ma takiego dania.</p>` : '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
@@ -619,7 +620,7 @@ const KLIK = {
   wiecej(v, e) { // rzadsze działania w oknie przepisu; za każdym razem zwinięte
     const b = e.target.closest('button'), tak = b.nextElementSibling.hidden;
     b.setAttribute('aria-expanded', tak); b.nextElementSibling.hidden = !tak;
-    if (tak) b.parentElement.scrollIntoView({ block: 'end' });
+    if (tak) $('okno').scrollTop = $('okno').scrollHeight;
   },
   rozwin(v, e) { // bez rysowania od nowa, żeby ekran nie skakał
     const b = e.target.closest('button'), otworz = !rozwiniete.has(v);
@@ -627,7 +628,7 @@ const KLIK = {
     b.setAttribute('aria-expanded', otworz); b.nextElementSibling.hidden = !otworz;
   },
   filtry() { if (rozwiniete.has('filtry')) rozwiniete.delete('filtry'); else rozwiniete.add('filtry'); rysuj(); },
-  wyczyscFiltry() { Object.assign(widok, { posilki: [], zrodla: [], poziomy: [], bialko: false }); rysuj('filtry'); },
+  wyczyscFiltry() { Object.assign(widok, { posilki: [], zrodla: [], poziomy: [], bialko: false, ulubione: false }); rysuj('filtry'); },
   edytujListe() { widok.edycjaListy = !widok.edycjaListy; rysuj(); },
   zakladka(v) { // dotknięcie Zakupów, gdy już w nich jesteśmy, wraca do kafelków
     if (v === 'zakupy' && widok.zakladka === v) { widok.lista = ''; widok.archiwum = false; }
@@ -697,7 +698,12 @@ const KLIK = {
   zmienDanie: oknoWyboru,
   ustaw(v) { doZmiany().dni[v[0]][v[1]] = { przepis: v.slice(2) || null, reczny: true }; $('okno').close(); zmien('w' + v.slice(0, 2)); },
   pokaz(v) { const d = tydzien().dni[v[0]], p = L.znajdz(S, d[v[1]]?.przepis); if (p) oknoPrzepisu(p, d, v); },
-  filtr(v) { widok.posilki = v ? przelacz(widok.posilki, v) : []; rysuj(); },
+  filtr(v) { widok.posilki = v ? przelacz(widok.posilki, v) : []; if (!v) widok.ulubione = false; rysuj(); },
+  filtrUlubione() { widok.ulubione = !widok.ulubione; rysuj('f-ulubione'); },
+  ulubione(v, e) { // okno zostaje otwarte
+    const b = e.target.closest('button'), tak = !S.ulubione.includes(v);
+    L.ustawUlubione(S, v, tak); b.setAttribute('aria-pressed', tak); zmien();
+  },
   przepis(v) { const p = L.znajdz(S, v); if (p) oknoPrzepisu(p); },
   nowy() { edytuj(null); },
   zmienPrzepis(v) { $('okno').close(); const p = L.znajdz(S, v); if (p) edytuj(p); },

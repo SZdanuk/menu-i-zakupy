@@ -54,7 +54,7 @@ header .ustaw{border:0;-webkit-touch-callout:none}
 #gora h1:has(~.anuluj){padding-right:100px}
 #narzedzia .rzad{margin-top:10px}
 #narzedzia p{margin-top:6px}
-.rzad.chipy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
+.rzad.chipy{flex-wrap:nowrap;scroll-padding-inline:16px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
 .chipy button{flex:none;border-radius:99px;padding-inline:16px}
 .karta{margin-top:10px;padding:0 14px;border:1px solid var(--linia);border-radius:16px;background:var(--tlo)}
 .karta>:last-child{border-bottom:0}
@@ -148,6 +148,12 @@ dialog h3{margin:24px 0 0}
 .opcje .pozycja{justify-content:flex-start;border-bottom:0;border-top:1px solid var(--linia)}
 .opcje .pozycja svg{flex:none}
 dialog h3+.opcje{margin-top:8px}
+.tytul{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tytul h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.tytul [aria-pressed=true] svg,.serce svg,.chipy [aria-pressed=true]>svg{fill:currentColor}
+.tytul [aria-pressed=true],.serce{color:var(--blad)}
+.serce svg{width:16px;height:16px;margin-left:6px;vertical-align:-2px}
+.chipy button:has(>svg){display:inline-flex;align-items:center;gap:6px}
 .wiecej{margin-top:16px;border-top:1px solid var(--linia)}
 #dopisz button{flex:none}
 .stopka{margin-top:28px;padding-top:16px}

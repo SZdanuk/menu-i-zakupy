@@ -33,7 +33,7 @@ export function numerTygodnia(tydzien) {
 export const dniOd = (tydzien, dzis) => DNI_TYGODNIA.filter(i => przesun(tydzien, i) >= dzis);
 
 // ---- Stan ----
-export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], osoby: [], listy: [] });
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], ulubione: [], osoby: [], listy: [] });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
   dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, pusty: false, s: null, o: null, k: null })),
@@ -116,9 +116,10 @@ export const zBazy = (stan, p) => !p.przyklad && stan.znane.includes(p.id);
 export const widoczne = stan => { const u = new Set(stan.ukryte); return stan.przepisy.filter(p => !u.has(p.id)); };
 export const ukryte = stan => { const u = new Set(stan.ukryte); return stan.przepisy.filter(p => u.has(p.id)); };
 export function ukryj(stan, id, tak = true) { stan.ukryte = stan.ukryte.filter(x => x !== id); if (tak) stan.ukryte.push(id); }
+export function ustawUlubione(stan, id, tak) { stan.ulubione = stan.ulubione.filter(x => x !== id); if (tak) stan.ulubione.push(id); }
 export function usunPrzepisy(stan, ids) {
   const usun = new Set(ids.filter(id => { const p = znajdz(stan, id); return p && !zBazy(stan, p); }));
-  stan.ukryte = stan.ukryte.filter(id => !usun.has(id));
+  stan.ukryte = stan.ukryte.filter(id => !usun.has(id)); stan.ulubione = stan.ulubione.filter(id => !usun.has(id));
   stan.przepisy = stan.przepisy.filter(p => !usun.has(p.id));
   stan.znane = [...new Set([...stan.znane, ...usun])]; // usunięte nie wracają z pliku ani z drugiego telefonu
   for (const t of Object.values(stan.tygodnie))
@@ -155,13 +156,13 @@ export function alergeny(stan, p) {
 // Pusty dzień: nic nie gotujemy. Dania zostają zapamiętane, ale nie liczą się nigdzie, dopóki dzień jest pusty.
 // Koszt powtórzenia dania z poprzedniego tygodnia i sprzed dwóch tygodni.
 const ZA_TYDZIEN = [100, 10];
-// Wskazówki do losowania: cele kcal osób, dania z poprzednich tygodni (id i koszt), wszystkie przepisy (także ukryte, bo mogą być w menu) i produkty.
+// Wskazówki do losowania: cele kcal osób, dania z poprzednich tygodni (id i koszt), ulubione, wszystkie przepisy (także ukryte, bo mogą być w menu) i produkty.
 export function wskazowki(stan, data) {
   const unikaj = new Map();
   ZA_TYDZIEN.forEach((koszt, i) => {
     for (const d of stan.tygodnie[przesun(data, -7 * (i + 1))]?.dni ?? []) if (!d.pusty) for (const m in POSILKI) { const id = d[m]?.przepis; if (id && !unikaj.has(id)) unikaj.set(id, koszt); }
   });
-  return { cele: stan.osoby.map(o => o.kcal).filter(Boolean), unikaj, wszystkie: new Map(stan.przepisy.map(p => [p.id, p])), produkty: stan.produkty };
+  return { cele: stan.osoby.map(o => o.kcal).filter(Boolean), unikaj, ulubione: new Set(stan.ulubione), wszystkie: new Map(stan.przepisy.map(p => [p.id, p])), produkty: stan.produkty };
 }
 // O ile kcal dzień mija się z celami po przeliczeniu porcji. Niepełny dzień i danie bez kalorii niczego nie przesądzają.
 function pudlo(dania, cele = []) {
@@ -170,7 +171,7 @@ function pudlo(dania, cele = []) {
   return cele.reduce((n, cel) => n + Math.abs(Math.round(cel - suma * porcjaNaCel(cel, suma))), 0);
 }
 const pulaNa = (przepisy, dzien, m) => przepisy.filter(p => p.posilki.includes(m) && (!dzien.praca || p.poziom === 1));
-export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random, { cele, unikaj, wszystkie } = {}) {
+export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random, { cele, unikaj, ulubione, wszystkie } = {}) {
   const dzien = tydzien.dni[nr], teraz = dzien[m]?.przepis;
   let pula = pulaNa(przepisy, dzien, m);
   if (pula.length > 1) pula = pula.filter(p => p.id !== teraz);
@@ -187,13 +188,14 @@ export function losujPosilek(przepisy, tydzien, nr, m, los = Math.random, { cele
     const ocenione = pula.map(p => [p, pudlo([...reszta, p], cele)]).sort((a, b) => a[1] - b[1]), trafione = ocenione.filter(x => !x[1]);
     pula = (trafione.length ? trafione : ocenione.slice(0, 5)).map(x => x[0]); // gdy nic nie pasuje, pięć najbliższych
   }
+  if (ulubione) pula = pula.flatMap(p => ulubione.has(p.id) ? [p, p] : [p]); // dwa losy zamiast jednego
   const wybor = pula[Math.floor(los() * pula.length)];
   dzien[m] = wybor ? { przepis: wybor.id, reczny: false } : null;
 }
 // Losuje naraz wszystkie wolne posiłki dnia: próbuje różnych zestawów i zostawia najlepszy.
-// Koszt zestawu: kcal poza celem, 300 za każde użycie dania w tym tygodniu, 100 za danie z poprzedniego (10 sprzed dwóch), 3 za każdy nowy produkt do kupienia; dwa razy to samo jednego dnia to ostateczność.
-const PROBY = 80, ZA_PRODUKT = 3;
-function losujDzien(przepisy, tydzien, nr, los, { cele, unikaj, wszystkie, produkty }) {
+// Koszt zestawu: kcal poza celem, 300 za każde użycie dania w tym tygodniu, 100 za danie z poprzedniego (10 sprzed dwóch), 3 za każdy nowy produkt do kupienia, 7 za danie spoza ulubionych (o ile są jakieś; ulubione wypadają wtedy ok. dwa razy częściej); dwa razy to samo jednego dnia to ostateczność.
+const PROBY = 80, ZA_PRODUKT = 3, ZA_ZWYKLE = 7;
+function losujDzien(przepisy, tydzien, nr, los, { cele, unikaj, ulubione, wszystkie, produkty }) {
   const dzien = tydzien.dni[nr], uzycia = new Map();
   tydzien.dni.forEach((d, i) => { if (i !== nr && !d.pusty) for (const m in POSILKI) if (d[m]?.przepis) uzycia.set(d[m].przepis, (uzycia.get(d[m].przepis) ?? 0) + 1); });
   const stale = [], wolne = [];
@@ -211,7 +213,7 @@ function losujDzien(przepisy, tydzien, nr, los, { cele, unikaj, wszystkie, produ
   const koszt = zestaw => {
     const dania = [...stale, ...zestaw];
     return pudlo(dania, cele) + (produkty ? new Set(dania.flatMap(noweW)).size * ZA_PRODUKT : 0) + (dania.length - new Set(dania.map(p => p.id)).size) * 1e5
-      + zestaw.reduce((n, p) => n + (uzycia.get(p.id) ?? 0) * 300 + (unikaj?.get(p.id) ?? 0), 0);
+      + zestaw.reduce((n, p) => n + (uzycia.get(p.id) ?? 0) * 300 + (unikaj?.get(p.id) ?? 0) + (ulubione?.size && !ulubione.has(p.id) ? ZA_ZWYKLE : 0), 0);
   };
   const traf = lista => lista[Math.floor(los() * lista.length)];
   let najlepszy, min = Infinity;
@@ -533,7 +535,8 @@ export function sprawdzStan(s) {
   ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');
   const okLista = l => ok(l.kupione && typeof l.kupione === 'object' && Array.isArray(l.dopisane) && l.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string') && Array.isArray(l.usuniete) && l.usuniete.every(id => typeof id === 'string'));
   s.ukryte ??= []; // dane sprzed wprowadzenia ukrywania
-  ok(Array.isArray(s.ukryte) && s.ukryte.every(id => typeof id === 'string'));
+  s.ulubione ??= []; // dane sprzed wprowadzenia ulubionych
+  for (const k of ['ukryte', 'ulubione']) ok(Array.isArray(s[k]) && s[k].every(id => typeof id === 'string'));
   if (s.zakres) { ok(!sprawdzZakres(String(s.zakres.od), String(s.zakres.doDnia))); okLista(s.zakres); } else delete s.zakres; // dawne „wybrane dni”
   s.listy ??= []; // dane sprzed wprowadzenia list
   const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);

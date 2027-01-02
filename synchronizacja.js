@@ -45,6 +45,7 @@ export function naDokumenty(stan) {
     ...naMape(Object.entries(stan.tygodnie), ([d, t]) => ['tydzien:' + d, tydzienNaDok(t)]),
     znane: { lista: naMape(stan.znane, id => [id, true]) },
     ukryte: { lista: naMape(stan.ukryte, id => [id, true]) },
+    ulubione: { lista: naMape(stan.ulubione, id => [id, true]) },
     ...(stan.zakres ? { zakres: { od: stan.zakres.od, doDnia: stan.zakres.doDnia, ...listaNaDok(stan.zakres) } } : {}),
     ...naMape(stan.listy, ({ id, kupione, dopisane, usuniete, ...l }) => ['lista:' + id, { ...l, ...listaNaDok({ kupione, dopisane, usuniete }) }]),
     osoby: { lista: naMape(stan.osoby, o => [o.id, { nazwa: o.nazwa, kcal: o.kcal }]) },
@@ -55,7 +56,7 @@ export function zDokumentow(dok) {
   for (const [klucz, v] of Object.entries(dok)) {
     const i = klucz.indexOf(':'), id = klucz.slice(i + 1);
     if (klucz === 'znane') s.znane = Object.keys(v.lista ?? {});
-    else if (klucz === 'ukryte') s.ukryte = Object.keys(v.lista ?? {});
+    else if (klucz === 'ukryte' || klucz === 'ulubione') s[klucz] = Object.keys(v.lista ?? {});
     else if (klucz === 'zakres') { if (v.od && v.doDnia) s.zakres = { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) }; }
     // bez rodzaju: ktoś usunął listę, gdy druga osoba odhaczała na niej bez zasięgu
     else if (klucz.startsWith('lista:')) { if (v.rodzaj) { const { kupione, dopisane, usuniete, ...l } = v; s.listy.push({ id, ...l, ...dokNaListe(v) }); } }
@@ -90,7 +91,7 @@ export function roznice(stare, nowe) {
   for (const [id, n] of Object.entries(nowe)) {
     const tydzien = id.startsWith('tydzien:');
     // lista zawsze jako pola: dwa telefony mogą przenieść te same dane na tę samą listę
-    if (id === 'znane' || id === 'ukryte' || id === 'osoby' || tydzien || id.startsWith('lista:') || (id === 'zakres' && stare[id])) {
+    if (id === 'znane' || id === 'ukryte' || id === 'ulubione' || id === 'osoby' || tydzien || id.startsWith('lista:') || (id === 'zakres' && stare[id])) {
       const dane = roznicaPol(stare[id] ?? (tydzien ? tydzienNaDok(nowyTydzien()) : {}), n);
       if (dane) zmiany.push({ id, rodzaj: 'pola', dane });
     } else if (!rowne(stare[id], n)) zmiany.push({ id, rodzaj: 'calosc', dane: n });
@@ -121,7 +122,7 @@ export function polacz(lokalny, wspolny) {
   }
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
-  s.ukryte = [...new Set([...s.ukryte, ...lokalny.ukryte])];
+  for (const k of ['ukryte', 'ulubione']) s[k] = [...new Set([...s[k], ...lokalny[k]])];
   return s;
 }
 
@@ -153,8 +154,9 @@ export function opiszZmiany(zmiany, stare, nowe) {
       const l = nowe[z.id] ?? stare[z.id];
       o.push(`${z.rodzaj === 'usun' ? 'usunięta lista' : stare[z.id] ? 'lista' : 'nowa lista'} zakupów „${nazwaListy(l)}”`);
     }
-    else if (z.id === 'ukryte') {
+    else if (z.id === 'ukryte' || z.id === 'ulubione') {
       const nazwy = tak => Object.entries(z.dane.lista).filter(([p, v]) => (v === true) === tak && nowe['przepis:' + p]).map(([p]) => nowe['przepis:' + p].nazwa);
+      if (z.id === 'ulubione') { grupa(nazwy(true), 'ulubione danie', 'ulubione dania'); grupa(nazwy(false), 'już nie ulubione danie', 'już nie ulubione dania'); continue; }
       grupa(nazwy(true), 'ukryty przepis', 'ukryte przepisy'); grupa(nazwy(false), 'przywrócony przepis', 'przywrócone przepisy');
     } else if (z.id === 'osoby') o.push('osoby i kalorie');
     else if (z.id.startsWith('przepis:')) (z.rodzaj === 'usun' ? usunietePrzepisy : zmienionePrzepisy).push((nowe[z.id] ?? stare[z.id]).nazwa);

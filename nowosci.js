@@ -1,6 +1,7 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.6', '2027-01-02', ['Na listę możesz przykleić własną wlepkę, np. „LIDL”. Pojawi się obok kategorii. Przytrzymaj listę i wybierz „Zmień wlepkę”.', 'Nowa kategoria wlepek: „chemia”, czyli środki do prania, zmywania i sprzątania.']],
   ['2.5', '2027-01-02', [
     'Listy można łączyć: przytrzymaj listę i wybierz „Połącz z inną”. Te same rzeczy się sumują, a dołączona lista trafia do archiwum.',
     'Połączone listy wyglądają jak notatniki spięte spinaczem.',

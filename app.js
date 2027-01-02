@@ -343,7 +343,7 @@ function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length, p = listy.find(l => l.id === widok.przesuwana);
   if (!p) widok.przesuwana = '';
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + (p ? `<div class="rzad stan"><b>Przeciągnij „${esc(L.nazwaListy(p))}” w nowe miejsce albo dotknij kafelka, na którego miejsce ma trafić.</b><button class="glowny" id="koniec-przesuwania" data-koniec-przesuwania>Gotowe</button></div>` : `<button class="glowny" id="nowa-lista" data-nowa-lista>${znak('plus')}Nowa lista</button>`),
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: opisKafelka(l) + podpis(l), zlaczone: L.ileZlaczonych(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: opisKafelka(l) + podpis(l), zlaczone: L.ileZlaczonych(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], napis: l.napis && esc(l.napis), nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu utwórz w zakładce Tydzień.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
@@ -742,8 +742,16 @@ const KLIK = {
   },
   wlepkaListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
-    const sama = KATEGORIE[kategoriaListy(S, l, dzis(), true)], wybrana = l.wlepka === 'brak' || Object.hasOwn(KATEGORIE, l.wlepka ?? '') ? l.wlepka : '';
-    okno(`<h2 tabindex="-1" autofocus>Wlepka na liście</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p><div class="kolory wlepki">${[['', [`Sama się dobiera (${sama ? sama[0] : 'teraz brak'})`, '✨']], ...Object.entries(KATEGORIE), ['brak', ['Bez wlepki', '✕']]].map(([k, [n, i]]) => `<button data-ustaw-wlepke="${l.id} ${k}" aria-pressed="${k === wybrana}"><span aria-hidden="true">${i}</span>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+    const sama = KATEGORIE[kategoriaListy(S, l, dzis(), true)], wybrana = l.wlepka === 'brak' || Object.hasOwn(KATEGORIE, l.wlepka ?? '') ? l.wlepka : '', uzyte = L.uzyteNapisy(S.listy, l.napis);
+    okno(`<h2 tabindex="-1" autofocus>Wlepki na liście</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p>
+      <form id="wlasna-wlepka" data-id="${l.id}" novalidate><label class="pole"><span>Własna wlepka</span><span class="rzad" style="flex-wrap:nowrap"><input id="w-napis" style="flex:1;min-width:0" maxlength="${L.MAX_NAPIS}" autocomplete="off" enterkeyhint="done" placeholder="Np. LIDL" value="${esc(l.napis ?? '')}"><button class="glowny">Przyklej</button></span></label></form>
+      ${uzyte.length || l.napis ? `<div class="rzad" style="margin-top:10px">${uzyte.map(n => `<button data-przyklej="${l.id} ${esc(n)}">${esc(n)}</button>`).join('')}${l.napis ? `<button class="blad" data-przyklej="${l.id} ">Odklej „${esc(l.napis)}”</button>` : ''}</div>` : ''}
+      <h3 style="margin-top:20px">Kategoria</h3><div class="kolory wlepki">${[['', [`Sama się dobiera (${sama ? sama[0] : 'teraz brak'})`, '✨']], ...Object.entries(KATEGORIE), ['brak', ['Bez wlepki', '✕']]].map(([k, [n, i]]) => `<button data-ustaw-wlepke="${l.id} ${k}" aria-pressed="${k === wybrana}"><span aria-hidden="true">${i}</span>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+  },
+  przyklej(v) { // własna wlepka; pusty napis ją odkleja
+    const i = v.indexOf(' '), l = S.listy.find(x => x.id === v.slice(0, i)), napis = L.czytajNapis(v.slice(i + 1));
+    if (l) { if (napis) l.napis = napis; else delete l.napis; }
+    $('okno').close(); zmien();
   },
   ustawWlepke(v) {
     const [id, k] = v.split(' '), l = S.listy.find(x => x.id === id);
@@ -1291,6 +1299,8 @@ document.addEventListener('submit', e => {
     const { nazwa, ...ile } = L.rozbijDopisek($('n-nazwa').value), d = otwartaLista()?.dopisane.find(x => x.id === e.target.dataset.id);
     if (!nazwa) return $('n-nazwa').focus();
     $('okno').close(); if (d && (d.nazwa !== nazwa || ile.ilosc)) { listaDoZmiany(); Object.assign(d, { nazwa }, ile); zmien(); }
+  } else if (e.target.id === 'wlasna-wlepka') {
+    KLIK.przyklej(`${e.target.dataset.id} ${$('w-napis').value}`);
   } else if (e.target.id === 'inna-nazwa') {
     const nazwa = $('i-nazwa').value.trim(), z = zajeta;
     if (!nazwa) return $('i-nazwa').focus();

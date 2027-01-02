@@ -341,11 +341,15 @@ function paryZakresu(stan, od, doDnia) {
 
 // ---- Listy zakupów ----
 // Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
-// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; wlepka: ręcznie wybrana kategoria z kategorie.js albo 'brak'; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu; poprawki: ręczne zmiany ilości, { id produktu: różnica względem ilości z przepisów }.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; wlepka: ręcznie wybrana kategoria z kategorie.js albo 'brak'; napis: własna wlepka obok kategorii; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu; poprawki: ręczne zmiany ilości, { id produktu: różnica względem ilości z przepisów }.
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
 export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l.doDnia) : 'Lista zakupów');
+// Napisy z własnych wlepek na innych listach, do ponownego użycia: od ostatnio zmienianej listy, bez powtórek
+export const MAX_NAPIS = 12;
+export const czytajNapis = t => t.replace(/\s+/g, ' ').trim().slice(0, MAX_NAPIS).trim();
+export const uzyteNapisy = (listy, bez = '') => [...new Map([...listy].filter(l => l.napis && l.napis !== bez).sort((a, b) => a.zmiana.localeCompare(b.zmiana)).map(l => [l.napis.toLocaleLowerCase('pl'), l.napis])).values()].reverse().slice(0, 6);
 // Ten sam dzień następnego miesiąca, a gdy go nie ma, ostatni dzień tamtego miesiąca
 export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
 export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
@@ -465,7 +469,7 @@ export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
   const odloz = [zrodlo];
   if (cel.rodzaj === 'menu' && zrodlo.rodzaj === 'menu') {
     const stara = cel; odloz.push(stara);
-    cel = nowaLista({ rodzaj: 'dodatkowa', nazwa: wolnaNazwa(stan.listy.filter(l => !odloz.includes(l) && !wArchiwum(l, dzis)), stara.nazwa || `Menu ${opisDni(stara.od, stara.doDnia)}`), ...Object.fromEntries(['kolor', 'wlepka', 'miejsce', 'autor'].filter(k => stara[k] !== undefined).map(k => [k, stara[k]])), ...nowa }, dzis);
+    cel = nowaLista({ rodzaj: 'dodatkowa', nazwa: wolnaNazwa(stan.listy.filter(l => !odloz.includes(l) && !wArchiwum(l, dzis)), stara.nazwa || `Menu ${opisDni(stara.od, stara.doDnia)}`), ...Object.fromEntries(['kolor', 'wlepka', 'napis', 'miejsce', 'autor'].filter(k => stara[k] !== undefined).map(k => [k, stara[k]])), ...nowa }, dzis);
     dolej(stan, cel, stara, widac(stara), dzis);
     // dni, które są na obu listach, liczą się raz
     const od = zrodlo.od < dzis && zrodlo.doDnia >= dzis ? dzis : zrodlo.od, odC = stara.od < dzis && stara.doDnia >= dzis ? dzis : stara.od, kawalki = [[od, [zrodlo.doDnia, przesun(odC, -1)].sort()[0]], [[od, przesun(stara.doDnia, 1)].sort()[1], zrodlo.doDnia]].filter(([a, b]) => a <= b);
@@ -473,6 +477,7 @@ export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
     dolej(stan, cel, zrodlo, naLiscie(zrodlo, sumuj(stan, pary, Object.values(zrodlo.dodane ?? {})).map(p => poprawiona(p, zrodlo.poprawki?.[p.id]))), dzis);
     stan.listy.push(cel);
   } else dolej(stan, cel, zrodlo, widac(zrodlo), dzis);
+  if (!cel.napis && zrodlo.napis) cel.napis = zrodlo.napis;
   cel.polaczone = polaczone; cel.zmiana = dzis;
   for (const l of odloz) doArchiwum(stan, l, dzis);
   return cel;
@@ -681,7 +686,7 @@ export function sprawdzStan(s) {
   const okDodane = d => d === undefined || (d && typeof d === 'object' && !Array.isArray(d) && Object.values(d).every(x => typeof x?.produkt === 'string' && (x.ilosc === null || (Number.isFinite(x.ilosc) && x.ilosc >= 0))));
   for (const l of s.listy) {
     ok(l?.poprawki === undefined || (l.poprawki && typeof l.poprawki === 'object' && !Array.isArray(l.poprawki) && Object.values(l.poprawki).every(Number.isFinite)));
-    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.polaczone === undefined || (Array.isArray(l.polaczone) && l.polaczone.every(n => typeof n === 'string'))) && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
+    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.napis === undefined || typeof l.napis === 'string') && (l.polaczone === undefined || (Array.isArray(l.polaczone) && l.polaczone.every(n => typeof n === 'string'))) && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
     ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
     okLista(l); ok(okDodane(l.dodane));

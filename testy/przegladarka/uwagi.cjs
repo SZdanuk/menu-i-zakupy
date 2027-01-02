@@ -11,7 +11,7 @@ await p.click('[data-zakladka=przepisy]');await foto(2);await p.click('[data-now
 // „Anuluj” w nagłówku jest pod ręką także po przewinięciu; bez zmian wychodzi od razu, ze zmianami pyta
 const wFormularzu=()=>p.locator('#formularz').count();await p.evaluate(()=>scrollTo(0,9999));await foto('a');await p.click('#anuluj-gora');assert(!await otwarte());assert.equal(await wFormularzu(),0);
 await p.click('[data-nowy]');await p.fill('#e-nazwa','x');await p.click('#anuluj-gora');assert(await otwarte());await p.click('#okno [data-zamknij]');assert.equal(await wFormularzu(),1);await p.click('#anuluj-gora');await p.click('[data-tak]');assert.equal(await wFormularzu(),0);
-await p.locator('#srodek [data-przepis]').first().click();await p.click('[data-zmien-przepis]');await p.click('#anuluj-gora');assert.equal(await wFormularzu(),0);
+await p.locator('#srodek [data-przepis]').first().click();await p.click('[data-wiecej]');await p.click('[data-zmien-przepis]');await p.click('#anuluj-gora');assert.equal(await wFormularzu(),0);
 await p.click('[data-nowy]');await p.fill('#e-nazwa','Tosty');await p.check('[name=posilek][value=s]');
 await p.click('#sp0');assert(await otwarte());await p.touchscreen.tap(190,15);assert(!await otwarte(),'dotknięcie obok zamyka');
 await p.click('#sp0');await p.fill('#szukaj-skladnik','tostowy');assert.equal(await p.locator('[data-wez-produkt]').count(),1);await foto(3);
@@ -28,7 +28,7 @@ await p.click('#e-dodaj');await p.fill('#szukaj-skladnik','Pasta domowa');await 
 await p.click('[data-uzupelnij]');await p.fill('#p-kcal','200');await p.click('[form=produkt]');assert(!await otwarte());assert.match(await p.textContent('#policzone'),/ok\. 190 kcal/);
 await p.click('#formularz .glowny');await p.fill('#szukaj','Tosty');await p.locator('[data-przepis^=tosty-]').click();const o=await p.textContent('#okno');assert.match(o,/ok\. 190 kcal/);assert.match(o,/Chleb tostowy: 4 kromki \(ok\. 100 g\)/);await foto(6);
 // zmiana przepisu przelicza kalorie
-await p.click('[data-zmien-przepis]');await p.fill('#si0','2');assert.equal(await p.inputValue('#e-kcal'),'');await p.click('#formularz .glowny');await p.locator('[data-przepis^=tosty-]').click();assert.match(await p.textContent('#okno'),/ok\. 120 kcal/);await p.click('[data-zamknij]');
+await p.click('[data-wiecej]');await p.click('[data-zmien-przepis]');await p.fill('#si0','2');assert.equal(await p.inputValue('#e-kcal'),'');await p.click('#formularz .glowny');await p.locator('[data-przepis^=tosty-]').click();assert.match(await p.textContent('#okno'),/ok\. 120 kcal/);await p.click('[data-zamknij]');
 // kasowanie jednego dania: z menu i z okna posiłku; celowo puste zostaje przy losowaniu, skasowane się wypełnia
 await p.click('[data-zakladka=tydzien]');await p.click('#dalej');await p.click('#losuj');const w=id=>p.textContent(id);assert.equal(await p.locator('#srodek [data-oproznij]').count(),0,'kasowanie jest w oknie dania');await szer('menu');await foto(12);
 const trzymaj=async(s,ms=1200)=>{await p.locator(s).scrollIntoViewIfNeeded();await p.locator(s).hover();await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up()};

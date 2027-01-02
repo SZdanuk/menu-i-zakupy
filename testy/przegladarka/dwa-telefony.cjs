@@ -24,7 +24,7 @@ await A.click('[data-ustaw="3komlet"]');await B.waitForFunction(()=>/Ala, przed 
 await B.evaluate(()=>document.getElementById('w3k').scrollIntoView({block:'center'}));await B.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/o2.png'});await B.click('#obecnosc');await B.waitForSelector('.wpis');await B.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/o3.png'});await B.click('#okno [data-zamknij]');
 // zmiana z A w trakcie trzymania przycisku na B nie psuje trzymania
 const r=await B.locator('#losuj').boundingBox();await B.mouse.move(r.x+20,r.y+20);await B.mouse.down();await A.click('#w4k');await A.click('[data-ustaw="4komlet"]');await B.waitForTimeout(500);await B.mouse.up();await B.waitForFunction(()=>/Omlet/.test(document.getElementById('w4k').textContent));
-await tab(A,'przepisy');await A.click('[data-przepis=omlet]');await A.click('[data-zmien-przepis]');await B.waitForFunction(()=>/Ala teraz zmienia przepis/.test(document.getElementById('obecnosc').textContent));await A.click('#anuluj-gora');await B.waitForFunction(()=>!/teraz/.test(document.getElementById('obecnosc').textContent));
+await tab(A,'przepisy');await A.click('[data-przepis=omlet]');await A.click('[data-wiecej]');await A.click('[data-zmien-przepis]');await B.waitForFunction(()=>/Ala teraz zmienia przepis/.test(document.getElementById('obecnosc').textContent));await A.click('#anuluj-gora');await B.waitForFunction(()=>!/teraz/.test(document.getElementById('obecnosc').textContent));
 await A.waitForFunction(()=>!document.querySelector('#okno').open);await lista(A);await lista(B);console.log('3b podgląd drugiej osoby');
 // oba offline, różne zmiany, A zamyka aplikację w trybie offline
 const cdp=async(p,o)=>p.context().setOffline(o);
@@ -38,10 +38,10 @@ console.log('4 zmiany offline z obu połączone');
 await tab(B,'zakupy');await A2.waitForSelector('#wstecz-lista');await A2.click('#wstecz-lista');assert.equal(await A2.locator('.notes').count(),1,'jedna wspólna lista');await B.click('#nowa-lista');await B.fill('#l-nazwa','Drogeria');await B.click('[form=lista]');await B.click('.notes.nowa');await A2.locator('.notes.stary').click();await A2.fill('#dopisek','mydło');await A2.press('#dopisek','Enter');await B.waitForSelector('text=mydło');assert.match(await A2.textContent('#narzedzia'),/Lista dodatkowa · \S/,'autor na drugim telefonie');
 await B.click('#zmien-liste');await B.click('#okno [data-skasuj-liste]');await B.click('[data-tak]');await A2.waitForFunction(()=>document.querySelectorAll('.notes').length===1);console.log('4b listy na obu telefonach');
 // usunięcie przepisu
-await tab(B,'przepisy');await B.click('[data-przepis=omlet]');await B.click('[data-usun-przepis]');await B.click('[data-tak]');await tab(A2,'przepisy');await A2.waitForFunction(()=>!document.querySelector('[data-przepis=omlet]'));
+await tab(B,'przepisy');await B.click('[data-przepis=omlet]');await B.click('[data-wiecej]');await B.click('[data-usun-przepis]');await B.click('[data-tak]');await tab(A2,'przepisy');await A2.waitForFunction(()=>!document.querySelector('[data-przepis=omlet]'));
 await stan(B,'aktualna').catch(()=>{});await A2.reload();await A2.waitForSelector('.dzien');await A2.waitForTimeout(1500);await tab(A2,'przepisy');assert.equal(await A2.locator('[data-przepis=omlet]').count(),0);console.log('5 usunięty przepis nie wraca');
 // ukrycie przepisu działa na obu telefonach i daje się cofnąć
-await B.click('[data-przepis=dorsz-z-cukinia]');await B.click('#okno [data-ukryj]');await A2.waitForFunction(()=>!document.querySelector('#srodek [data-przepis=dorsz-z-cukinia]')&&/ukryty przepis/.test(document.getElementById('obecnosc').textContent));
+await B.click('[data-przepis=dorsz-z-cukinia]');await B.click('[data-wiecej]');await B.click('#okno [data-ukryj]');await A2.waitForFunction(()=>!document.querySelector('#srodek [data-przepis=dorsz-z-cukinia]')&&/ukryty przepis/.test(document.getElementById('obecnosc').textContent));
 await A2.click('#ukryte');await A2.click('[data-odkryj=dorsz-z-cukinia]');await B.waitForSelector('#srodek [data-przepis=dorsz-z-cukinia]');console.log('6 ukrywanie na obu telefonach');
 await A2.screenshot({path:(process.env.ROBOCZY||'/tmp')+'/11.png'});
 assert.deepEqual(err,[]);console.log('SYNC OK');await b.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

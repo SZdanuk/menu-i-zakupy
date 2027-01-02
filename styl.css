@@ -148,6 +148,7 @@ dialog h3{margin:24px 0 0}
 .opcje .pozycja{justify-content:flex-start;border-bottom:0;border-top:1px solid var(--linia)}
 .opcje .pozycja svg{flex:none}
 dialog h3+.opcje{margin-top:8px}
+.wiecej{margin-top:16px;border-top:1px solid var(--linia)}
 #dopisz button{flex:none}
 .stopka{margin-top:28px;padding-top:16px}
 .szukaj{margin-top:12px}
@@ -277,7 +278,7 @@ dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 .zwijka{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;border:0;background:none;text-align:left}
 .zwijka>span:first-child{flex:1}
 .zwijka svg{flex:none;color:var(--szary);transition:transform .15s}
-.zwijka[data-rozwin][aria-expanded=false] svg{transform:rotate(90deg)}
+.zwijka:is([data-rozwin],[data-wiecej])[aria-expanded=false] svg{transform:rotate(90deg)}
 .zwijka[aria-expanded=true] svg{transform:rotate(-90deg)}
 .zwijana .tresc{padding-bottom:14px}
 /* Ustawienia: wiersze jednej grupy w jednej karcie */

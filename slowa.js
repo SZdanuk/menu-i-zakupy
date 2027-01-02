@@ -21,9 +21,11 @@ Chipsy, Paluszki, Krakersy, Precelki, Popcorn, Nachosy, Chrupki kukurydziane, Or
 Lody, Lody na patyku, Lody waniliowe, Lód w kostkach, Pierogi, Pierogi ruskie, Uszka, Kopytka, Pyzy, Kluski śląskie, Krokiety, Naleśniki, Pizza mrożona, Zapiekanki mrożone, Warzywa mrożone, Warzywa na patelnię, Mieszanka warzywna mrożona, Brokuły mrożone, Kalafior mrożony, Fasolka szparagowa mrożona, Truskawki mrożone, Maliny mrożone, Owoce mrożone, Placki ziemniaczane, Nuggetsy, Sushi, Kotlety sojowe, Burgery, Burgery roślinne, Tofu, Tofu wędzone, Tempeh, Seitan
 `),
   drogeria: lista(`
-Papier toaletowy, Ręczniki papierowe, Chusteczki higieniczne, Chusteczki nawilżane, Serwetki, Worki na śmieci
-Płyn do naczyń, Tabletki do zmywarki, Sól do zmywarki, Nabłyszczacz do zmywarki, Proszek do prania, Płyn do prania, Kapsułki do prania, Płyn do płukania, Odplamiacz, Płyn do podłóg, Płyn do szyb, Płyn do WC, Kostka do WC, Mleczko do czyszczenia, Odkamieniacz, Płyn do łazienki, Środek do udrażniania rur, Wybielacz, Odświeżacz powietrza, Gąbki do naczyń, Zmywaki, Ściereczki, Rękawiczki gumowe, Mop, Szczotka do zamiatania
+Papier toaletowy, Ręczniki papierowe, Chusteczki higieniczne, Chusteczki nawilżane, Serwetki
 Mydło w płynie, Mydło w kostce, Żel pod prysznic, Płyn do kąpieli, Szampon, Odżywka do włosów, Maska do włosów, Lakier do włosów, Farba do włosów, Pasta do zębów, Szczoteczka do zębów, Nić dentystyczna, Płyn do płukania ust, Dezodorant, Antyperspirant, Krem do rąk, Krem do twarzy, Balsam do ciała, Krem z filtrem, Płyn micelarny, Waciki, Patyczki do uszu, Maszynki do golenia, Pianka do golenia, Podpaski, Tampony, Wkładki higieniczne, Pomadka ochronna
+`),
+  chemia: lista(`
+Worki na śmieci, Płyn do naczyń, Tabletki do zmywarki, Sól do zmywarki, Nabłyszczacz do zmywarki, Proszek do prania, Płyn do prania, Kapsułki do prania, Płyn do płukania, Odplamiacz, Płyn do podłóg, Płyn do szyb, Płyn do WC, Kostka do WC, Mleczko do czyszczenia, Odkamieniacz, Płyn do łazienki, Środek do udrażniania rur, Wybielacz, Odświeżacz powietrza, Gąbki do naczyń, Zmywaki, Ściereczki, Rękawiczki gumowe, Mop, Szczotka do zamiatania
 `),
   apteka: lista(`
 Plastry, Witaminy, Witamina C, Witamina D, Magnez, Tabletki przeciwbólowe, Tabletki na gardło, Syrop na kaszel, Krople do nosa, Termometr, Bandaż, Elektrolity, Probiotyk, Maść na stłuczenia, Woda utleniona, Gaza opatrunkowa, Spray do nosa, Środek odkażający

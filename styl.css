@@ -267,12 +267,16 @@ header .cofnij{border:0}
 :root[data-theme=dark]:not([data-kontrast=light],[data-kontrast=dark]) .notes:not(.stary){--kartka:#f6f3ec;--linie:#c9d6e6;--szary:#564842;--jasny:#ddd6ca;--zaznaczenie:var(--czerwony);color:#241814}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.notes:not(.stary),.notes.stary){--linie:var(--kartka)}
 /* żółta wlepka z kategorią: wystaje za prawy brzeg, nad ołówkiem; stoi w układzie kartki, więc nie zasłania napisów */
-.wlepka{align-self:flex-end;position:relative;z-index:1;display:flex;align-items:center;gap:5px;margin:auto -24px 15px 0;padding:5px 11px 5px 8px;border-radius:3px;background:#ffd633;box-shadow:1px 2px 3px #0005;color:#2c1a08;font-size:calc(14px*var(--t));font-weight:700;line-height:1.1;white-space:nowrap;rotate:-4deg}
+.naklejki{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px 3px;margin:auto -24px 15px -12px}
+.wlepka{display:flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;border-radius:3px;background:#ffd633;box-shadow:1px 2px 3px #0005;color:#2c1a08;font-size:calc(14px*var(--t));font-weight:700;line-height:1.1;white-space:nowrap;rotate:-4deg}
 .wlepka i{font-style:normal}
+/* własna wlepka z dowolnym napisem: niebieska, obok kategorii, a gdy się nie mieści, nad nią */
+.wlepka.wlasna{padding-inline:7px;background:#9fdcff;white-space:normal;overflow-wrap:anywhere;rotate:3deg}
 .zwlepka .kartka small{margin-bottom:10px}
 .zwlepka .ile{margin-top:0}
-.wlepka+.sr+.pieczatka{margin-top:0}
+.naklejki+.sr+.pieczatka{margin-top:0}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .wlepka{outline:2px solid #000;background:#ffe14d;color:#000}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .wlepka.wlasna{background:#fff}
 .wlepki button>span{width:26px;text-align:center}
 /* połączone listy: stos spięty spinaczem. Okładki pod spodem to cienie, żeby nie wychodziły na wierzch przy przesuwaniu. */
 .notes.polaczona[class]{--spod1:color-mix(in srgb,var(--ok),#fff 28%);--spod2:color-mix(in srgb,var(--ok),#000 32%);box-shadow:0 0 0 1px #0003,5px 5px 0 var(--spod1),6px 7px 2px #0003}

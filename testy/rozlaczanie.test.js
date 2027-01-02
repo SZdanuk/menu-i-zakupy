@@ -15,7 +15,7 @@ const kup = (s, l, id) => { l.kupione[id] = L.produktyListy(s, l, DZIS).find(p =
 const tak = (s, l) => L.produktyListy(s, l, DZIS).filter(p => L.czyKupione(l, p)).map(p => p.id);
 
 test('bez zmian po połączeniu wraca dokładnie to, co było', () => {
-  const s = stan(); lista(s, 'a', ['Kawa 1', 'Sól'], { kolor: 'zielony', miejsce: 1, dodane: dod('p', { [A]: 100, [B]: 50 }), kupione: { [A]: 100 }, poprawki: { [B]: 20 } }).dopisane[1].odhaczona = true;
+  const s = stan(); lista(s, 'a', ['Kawa 1', 'Sól'], { kolor: 'zielony', wlepka: 'apteka', napis: 'LIDL', miejsce: 1, dodane: dod('p', { [A]: 100, [B]: 50 }), kupione: { [A]: 100 }, poprawki: { [B]: 20 } }).dopisane[1].odhaczona = true;
   lista(s, 'b', ['Kawa 2', 'Sól'], { dodane: dod('q', { [A]: 30, [C]: 10 }), usuniete: [B] }); lista(s, 'c', ['Ser']); lista(s, 'd', ['Gips']);
   const przed = structuredClone(zrzut(s));
   for (const x of ['a', 'c', 'd']) L.polaczListy(s, we(s, x), we(s, 'b'), DZIS); // czwarta: na kafelku widać 2, a wracają wszystkie

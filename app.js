@@ -71,6 +71,10 @@ let wielkosc = 'zwykly'; // tekst w całej aplikacji, osobno na każdym telefoni
 try { const w = localStorage.getItem(KLUCZ_TEKSTU); if (Object.hasOwn(WIELKOSCI, w)) wielkosc = w; } catch { }
 const ustawTekst = () => document.documentElement.style.setProperty('--t', WIELKOSCI[wielkosc][1]);
 ustawTekst();
+// Produkty na otwartej liście: wiersze albo kafelki, osobno na telefonie
+const KLUCZ_UKLADU = 'menu-i-zakupy-uklad';
+let kafle = false;
+try { kafle = localStorage.getItem(KLUCZ_UKLADU) === 'kafle'; } catch { }
 const podpowiedz = k => tryby[k] === 'przytrzymaj' ? '<small>przytrzymaj 1 s</small>' : '';
 
 // ---- Zapis w telefonie ----
@@ -265,7 +269,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 let wariant = false;
 try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
@@ -398,13 +402,13 @@ const WIDOKI = {
     const produkty = naDole => widoczne.filter(p => naMiejscu.ids.has(p.id) !== naDole), dopisane = naDole => t.dopisane.filter(d => naMiejscu.ids.has('d-' + d.id) !== naDole);
     const doKupienia = t.dopisane.filter(d => !d.odhaczona).length + widoczne.filter(p => !p.wDomu && !L.czyKupione(t, p)).length, ileKupionych = dopisane(true).length + produkty(true).length;
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
-    const sa = widoczne.length || t.dopisane.length;
-    return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}</div>${sa ? `<button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button>` : ''}</div>${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
+    const sa = widoczne.length || t.dopisane.length, klasa = kafle ? 'kafle' : 'karta';
+    return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}</div></div>${sa ? `<div class="rzad uklad"><div class="dwa" role="group" aria-label="Wygląd listy">${[['lista', 'Lista'], ['kafle', 'Kafelki']].map(([k, n]) => `<button id="u-${k}" data-uklad="${k}" aria-pressed="${(k === 'kafle') === kafle}">${znak(k)}${n}</button>`).join('')}</div><button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button></div>` : ''}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
     `<div class="naliscie"><form id="dopisz" class="dolny"><div id="podpowiedzi" role="group" aria-label="Podpowiedzi" hidden></div><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa 2" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
-      ${dopisane(false).length ? `<h2>Dopisane</h2><div class="karta">${dopisane(false).map(pozD).join('')}</div>` : ''}
-      ${L.pogrupuj(produkty(false)).map(g => `<h2>${esc(g.nazwa)}</h2><div class="karta">${g.pozycje.map(pozP).join('')}</div>`).join('')}
+      ${dopisane(false).length ? `<h2>Dopisane</h2><div class="${klasa}">${dopisane(false).map(pozD).join('')}</div>` : ''}
+      ${L.pogrupuj(produkty(false)).map(g => `<h2>${esc(g.nazwa)}</h2><div class="${klasa}">${g.pozycje.map(pozP).join('')}</div>`).join('')}
       ${lista.length || t.dopisane.length ? '' : `<p class="pusto szary">${menu ? 'W te dni nie ma jeszcze dań. Wybierz je w zakładce Tydzień, a produkty pojawią się tutaj.' : 'Lista jest pusta. Dopisz pierwszy produkt.'}</p>`}
-      <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')) : ''}
+      <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, `<div class="${kafle ? 'kafle' : ''}">${dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')}</div>`) : ''}
       ${usuniete.length ? zwijka('usuniete', `Usunięte z listy (${usuniete.length})`, usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')) : ''}
       ${sa ? '<p class="szary" style="margin-top:16px">Przytrzymaj produkt, żeby zobaczyć więcej opcji.</p>' : ''}
       ${lista.length || t.dopisane.length ? `<div class="rzad" style="margin-top:20px">${t.rodzaj === 'menu' ? '<button data-wyczysc>Odznacz wszystko i usuń dodane</button>' : `<button id="wyczysc-liste" data-wyczysc-liste data-tryb="czyszczenie">Wyczyść listę${podpowiedz('czyszczenie')}</button>`}</div>` : ''}</div></div>`,
@@ -804,6 +808,7 @@ const KLIK = {
   },
   wyloguj() { potwierdz('Wylogować się? Zmiany z tego telefonu przestaną trafiać do wspólnej bazy.', 'Wyloguj', () => chmura.wyloguj()); },
   podpowiedz(v, e) { if (e.target.closest('.jest')) { dymek(`„${v}” już jest na liście.`); $('dopisek').focus({ preventScroll: true }); } else dopisz(v); },
+  uklad(v) { kafle = v === 'kafle'; try { localStorage.setItem(KLUCZ_UKLADU, v); } catch { } rysuj('u-' + v); },
   niePodpowiadaj(v) { L.niePodpowiadaj(S, v, dzis(), Date.now()); $('okno').close(); zmien('dopisek'); },
   eksport, import() { $('plik').click(); },
   tak() { const a = poPotwierdzeniu; poPotwierdzeniu = null; $('okno').close(); a?.(); zmien(); },

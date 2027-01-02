@@ -3,7 +3,7 @@
 Aplikacja na telefon: z własnej bazy przepisów układa menu na tydzień, a z menu listę zakupów.
 Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
-## Stan na 2 stycznia 2027 (wersja 2.1)
+## Stan na 2 stycznia 2027 (wersja 2.2)
 
 - Etap 1 działa: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 259 prawdziwych przepisów i 12 przykładowych (`przyklad: true`). Prawdziwe: 58 ze źródłem „Zeszyt” (głównie zeszyt po babci), 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl i 130 ze stron dodanych 1 stycznia 2027: Ania Gotuje 44, Dietetycznie Zakręcona 35, Kuchcik Gotuje 20, Jadłonomia 12, Kuchnia Agaty 10, Kwestia Smaku 9. Kolejne dojdą ze zdjęć i notatek.
@@ -130,6 +130,8 @@ Produkty na liście:
 4. Pogrupuj według działów.
 
 Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Przytrzymanie produktu (0,5 s, także prawy przycisk myszy; życzenie użytkownika) otwiera menu (`menuPozycji`): ilość z „−” i „+” (`krokIlosci`: gramy i mililitry do okrągłych 50, a do 100 co 10; sztuki i kromki co 1) albo wpisana, „Przywróć” ilość z przepisów i „Usuń z listy”; dopisek ma też „Zmień nazwę”, a produkt „do smaku” i zamrożona lista z archiwum samo usuwanie. Zmiana dotyczy tylko tej listy i jest różnicą, więc nowe danie w menu dolicza swoje. Zmieniona ilość ma przygaszony kolor zestawu (`--zmieniona`, `.zmieniona`), a w wysokim kontraście podkreślenie. Pilnuje tego `testy/przegladarka/pozycja.cjs`. Licznik „Do kupienia” jest w nagłówku, a dopisywanie na stałym pasku na dole (`.dolny`, nad klawiaturą dzięki `--klawiatura`). Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Na dole listy dodatkowej jest „Wyczyść listę” (życzenie użytkownika; przytrzymanie 1 s, zależnie od ustawienia kasowania, z „Cofnij”), a na liście z menu nadal „Odznacz wszystko i usuń dodane” z pytaniem, bo produkty z menu tam zostają. Pilnuje tego `testy/przegladarka/wyczysc.cjs`. Zwijane części robi `zwijka` w `app.js`.
+
+Przełącznik „Lista” / „Kafelki” na górze otwartej listy (życzenie użytkownika, 2 stycznia 2027; osobno na telefonie, klucz `menu-i-zakupy-uklad`, domyślnie lista): te same pozycje w siatce `.kafle`, z dużą ikonką; dotknięcie odhacza, przytrzymanie otwiera menu. Pilnuje tego `testy/przegladarka/kafle.cjs`.
 
 Podpowiedzi przy dopisywaniu (pomysł użytkownika, 2 stycznia 2027; `podpowiedzi` w `logika.js`): pasek nad polem, dotknięcie dodaje, rzecz już czekająca na liście ma ptaszek i się nie dodaje. Kolejność: nazwy zaczynające się od wpisanych liter, wśród nich najczęściej kupowane, potem najkrótsze. Źródła: kupione rzeczy (`slowa`; uczy odhaczenie, a nie wpisanie, żeby nie zapamiętywać pomyłek), produkty z przepisów i startowa baza `slowa.js` (ok. 510 nazw bez marek). Przytrzymanie ma „Nie podpowiadaj”; słowo wraca, gdy ktoś wpisze je ponownie i kupi. „Kawa 2” zapisuje się jako Kawa, 2 szt. (życzenie użytkownika; `rozbijDopisek`, także „1,5 kg”, „2 x”), a liczby należące do nazwy („Mleko 3,2%”, „Omega 3”, „Śmietana 18”) zostają. Ilość dopisku zmienia się po przytrzymaniu, jak produktu. Pilnuje tego `testy/przegladarka/podpowiedzi.cjs`.
 

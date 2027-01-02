@@ -22,8 +22,8 @@ await p.click('[data-ilosc-przepisow]');assert.equal(+await p.inputValue('#m-ilo
 await wiersz(p,'k-schab').click();assert(await p.locator('#k-schab').isChecked());await trzymaj(p,'k-schab');assert(await p.locator('#k-schab').isChecked());await p.click('#okno [data-ilosc="1"]');assert(!await p.locator('#k-schab').isChecked());
 // zmiana zostaje po ponownym otwarciu; usunięcie z cofnięciem
 await p.reload();await p.click('[data-zakladka=zakupy]');await p.click('.notes');assert(await p.locator('.zmieniona').count());await trzymaj(p,'k-schab');await p.click('[data-usun-pozycje]');assert.equal(await p.locator('#k-schab').count(),0);await p.click('[data-cofnij]');assert(await p.locator('.zmieniona').count());
-// dopisek: nazwa i usuwanie, bez ilości
-await trzymaj(p,'d-kawa');assert.equal(await p.locator('#m-ilosc').count(),0);await foto(p,'dopisek');await p.click('[data-nazwa-pozycji]');await p.fill('#n-nazwa','kawa <b>ziarnista');await p.press('#n-nazwa','Enter');assert.match(await wiersz(p,'d-kawa').textContent(),/kawa <b>ziarnista/);
+// dopisek: ilość (bez wpisanej liczy się jak 1 szt.), nazwa i usuwanie
+await trzymaj(p,'d-kawa');assert.equal(await p.inputValue('#m-ilosc'),'1');assert(!await p.locator('[data-ilosc-przepisow]').count());await foto(p,'dopisek');await p.click('[data-nazwa-pozycji]');await p.fill('#n-nazwa','kawa <b>ziarnista');await p.press('#n-nazwa','Enter');assert.match(await wiersz(p,'d-kawa').textContent(),/kawa <b>ziarnista/);
 await trzymaj(p,'d-kawa');await p.click('[data-usun-pozycje]');assert.equal(await p.locator('#d-kawa').count(),0);await p.click('[data-cofnij]');assert.equal(await p.locator('#d-kawa').count(),1);
 // przewijanie palcem nie otwiera menu; prawy przycisk myszy otwiera
 const r=await wiersz(p,'k-schab').boundingBox();await p.mouse.move(r.x+60,r.y+20);await p.mouse.down();await p.mouse.move(r.x+60,r.y+50);await p.clock.runFor(700);await p.mouse.up();assert(!await p.locator('#okno[open]').count());

@@ -158,6 +158,25 @@ body:has(#podpowiedzi:not([hidden])) :is(#dymek,#nowa){bottom:calc(var(--nav) + 
 .naliscie .zakup{min-height:48px}
 .naliscie label.pozycja{min-height:48px;padding:4px 0;line-height:1.25}
 .naliscie .stopka{margin-top:14px;padding-top:0}
+/* wygląd listy: wiersze albo kafelki */
+.uklad{justify-content:space-between}
+.dwa{display:flex}
+.dwa button{display:flex;align-items:center;gap:6px;border-radius:0;padding-inline:12px}
+.dwa button:first-child{border-radius:12px 0 0 12px;border-right-width:0}
+.dwa button:last-child{border-radius:0 12px 12px 0}
+.dwa [aria-pressed=true]{background:var(--zolty);color:var(--na-akcencie);border-color:var(--zolty)}
+.dwa svg{width:20px;height:20px}
+.naliscie .kafle{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(100px*var(--t)),1fr));gap:8px;margin-top:8px}
+.naliscie .kafle .zakup{position:relative;border:1px solid var(--linia);border-radius:16px;background:var(--tlo);overflow:hidden}
+.naliscie .kafle label.pozycja{flex-direction:column;align-self:stretch;justify-content:center;gap:4px;min-height:calc(112px*var(--t));padding:12px 6px 10px;text-align:center}
+.naliscie .kafle label.pozycja .ikona{width:auto;font-size:calc(38px*var(--t))}
+.naliscie .kafle label.pozycja span{max-width:100%;font-size:calc(15px*var(--t));font-weight:600;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.naliscie .kafle label.pozycja b{margin:0;font-size:calc(14px*var(--t));font-weight:500;text-align:center;white-space:normal}
+.naliscie .kafle label.pozycja b:empty{display:none}
+.naliscie .kafle input{position:absolute;top:8px;left:8px;width:20px;height:20px}
+.naliscie .kafle .zakup:has(:checked){background:transparent;border-style:dashed}
+.naliscie .kafle .zakup>.kw{position:absolute;top:0;right:0}
+.naliscie .kafle+.kafle{margin-top:8px}
 .minione{margin-top:20px}
 .minione .tresc .dzien:first-child{margin-top:0}
 dialog h3{margin:24px 0 0}

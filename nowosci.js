@@ -1,6 +1,10 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.0.1', '2027-01-02', [
+    'Przycisk „Nowa lista” w Zakupach jest na dole z prawej, pod kciukiem.',
+    '„Lista dodatkowa” nazywa się teraz „Lista zakupów”.',
+  ]],
   ['2.0', '2027-01-02', [
     'Przytrzymaj produkt na liście zakupów, żeby zmienić ilość, usunąć go albo zmienić nazwę dopisku.',
     'Ulubione dania: serduszko w przepisie, przycisk „Ulubione” w Przepisach i częstsze losowanie.',

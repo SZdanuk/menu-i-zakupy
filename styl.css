@@ -82,6 +82,11 @@ main h2{margin:22px 0 4px}
 #dymek:has(button){display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
 #dymek button{pointer-events:auto;flex:none;border:0;background:var(--zolty);color:var(--na-akcencie);font-weight:700}
 body:has(.dolny) :is(#dymek,#nowa){bottom:calc(var(--nav) + 76px)}
+/* „Nowa lista” pod kciukiem: stoi nad dolnym paskiem, a treść da się spod niej wysunąć */
+#nowa-lista{position:fixed;z-index:2;right:max(16px,calc(50% - 344px));bottom:calc(var(--nav) + 16px);display:flex;align-items:center;gap:8px;min-height:56px;padding:0 22px 0 16px;border-radius:28px;box-shadow:0 4px 14px #0005}
+#nowa-lista svg{stroke-width:2.6}
+body:has(#nowa-lista) :is(#dymek,#nowa){bottom:calc(var(--nav) + 84px)}
+main:has(#nowa-lista){padding-bottom:calc(var(--nav) + 92px)}
 #nowa{position:fixed;left:50%;bottom:calc(var(--nav) + 12px);transform:translateX(-50%);width:calc(100% - 24px);max-width:520px;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--tekst);color:var(--tlo);font-weight:600}
 #nowa span{flex:1}
 #nowa .kw{border:0;background:transparent;font-size:calc(24px*var(--t));line-height:1}
@@ -209,7 +214,6 @@ dialog .rzad{margin-top:16px}
 header .cofnij{border:0}
 .cofnij+h1{padding-left:40px}
 #gora h1{overflow:hidden}
-.szeroki{width:100%}
 #lista-tygodnia{display:flex;align-items:center;gap:8px}
 .notatniki{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 18px;padding:8px 8px 0 0;margin-top:18px}
 .notes{--ok:var(--okladka);--kartka:var(--tlo);--linie:#cfdcec;position:relative;display:flex;min-height:170px;padding:9px 7px 8px;border:0;border-radius:16px;background:var(--ok);text-align:left;box-shadow:2px 4px 0 #0000002e}

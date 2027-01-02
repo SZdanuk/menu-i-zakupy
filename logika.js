@@ -299,7 +299,7 @@ function paryZakresu(stan, od, doDnia) {
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
-export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l.doDnia) : 'Lista dodatkowa');
+export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l.doDnia) : 'Lista zakupów');
 // Ten sam dzień następnego miesiąca, a gdy go nie ma, ostatni dzień tamtego miesiąca
 export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
 export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }

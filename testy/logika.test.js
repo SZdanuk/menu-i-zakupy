@@ -445,7 +445,7 @@ test('plik uzupełnia wagę i kalorie, nie dokłada drugiego takiego samego prod
 test('listy: nazwa z dat, archiwum po miesiącu, przywracanie', () => {
   const menu = (od, doDnia, x = {}) => L.nowaLista({ rodzaj: 'menu', od, doDnia, ...x }, '2027-01-01'), dod = (zmiana, x = {}) => L.nowaLista({ rodzaj: 'dodatkowa', ...x }, zmiana);
   assert.equal(L.nazwaListy(menu('2027-01-04', '2027-01-10')), '4 – 10 sty'); assert.equal(L.nazwaListy(menu('2026-12-28', '2027-01-03')), '28 gru – 3 sty');
-  assert.equal(L.nazwaListy(menu('2027-01-04', '2027-01-04')), '4 sty'); assert.equal(L.nazwaListy(dod('2027-01-01')), 'Lista dodatkowa'); assert.equal(L.nazwaListy(dod('2027-01-01', { nazwa: 'Drogeria' })), 'Drogeria');
+  assert.equal(L.nazwaListy(menu('2027-01-04', '2027-01-04')), '4 sty'); assert.equal(L.nazwaListy(dod('2027-01-01')), 'Lista zakupów'); assert.equal(L.nazwaListy(dod('2027-01-01', { nazwa: 'Drogeria' })), 'Drogeria');
   assert.deepEqual(['2027-01-31', '2026-12-31', '2027-03-15'].map(L.zaMiesiac), ['2027-02-28', '2027-01-31', '2027-04-15']);
   const l = menu('2027-01-04', '2027-01-10'); assert.ok(!L.wArchiwum(l, '2027-02-10')); assert.ok(L.wArchiwum(l, '2027-02-11'));
   l.przywrocona = '2027-02-11'; assert.ok(!L.wArchiwum(l, '2027-03-11')); assert.ok(L.wArchiwum(l, '2027-03-12'));

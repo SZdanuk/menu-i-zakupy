@@ -406,7 +406,7 @@ const WIDOKI = {
       <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')) : ''}
       ${usuniete.length ? zwijka('usuniete', `Usunięte z listy (${usuniete.length})`, usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')) : ''}
       ${sa ? '<p class="szary" style="margin-top:16px">Przytrzymaj produkt, żeby zobaczyć więcej opcji.</p>' : ''}
-      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dodane</button></div>' : ''}</div></div>`,
+      ${lista.length || t.dopisane.length ? `<div class="rzad" style="margin-top:20px">${t.rodzaj === 'menu' ? '<button data-wyczysc>Odznacz wszystko i usuń dodane</button>' : `<button id="wyczysc-liste" data-wyczysc-liste data-tryb="czyszczenie">Wyczyść listę${podpowiedz('czyszczenie')}</button>`}</div>` : ''}</div></div>`,
     { lewo: wsteczDoList('wstecz-lista'), prawo: `<button class="kw ustaw" id="zmien-liste" data-zmien-liste aria-label="Opcje listy">${znak('zmien')}</button>` }];
   },
 
@@ -783,7 +783,7 @@ const KLIK = {
     zmien(); dymek('Cofnięte.');
   },
   przywroc(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
-  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć produkty dopisane oraz dodane z przepisów?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; if (t.poprawki) { const sa = new Set(policzListe().map(p => p.id)); t.poprawki = Object.fromEntries(Object.entries(t.poprawki).filter(([id]) => sa.has(id))); } }); }); },
+  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć produkty dopisane oraz dodane z przepisów?', 'Wyczyść', () => zCofaniem('Lista wyczyszczona.', wyczyscPozycje)); },
   logowanie() {
     okno(`<h2>Wspólna baza</h2><form id="logowanie" novalidate>
       <label class="pole"><span>E-mail</span><input id="g-email" type="email" autocomplete="username" autocapitalize="none"></label>
@@ -911,6 +911,10 @@ function zapiszListe() {
   if (l.od !== dane.od || l.doDnia !== dane.doDnia) delete l.zamrozone; // inne dni, więc produkty liczymy od nowa
   Object.assign(l, dane, { zmiana: dzis() }); L.zamrozListy(S, dzis()); $('okno').close(); zmien();
 }
+function wyczyscPozycje() {
+  const t = listaDoZmiany(); if (!t) return;
+  t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; if (t.poprawki) { const sa = new Set(policzListe().map(p => p.id)); t.poprawki = Object.fromEntries(Object.entries(t.poprawki).filter(([id]) => sa.has(id))); }
+}
 const AKCJE = {
   losujTydzien: {
     przycisk: 'Losuj', sprawdz() { const sa = zostaloDni().length > 0; if (!sa) dymek('Ten tydzień już minął.'); return sa; },
@@ -920,6 +924,8 @@ const AKCJE = {
   },
   losuj: { przycisk: 'Losuj', gotowe: () => 'Danie wylosowane.', pytanie: v => `Wylosować danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { L.losujPosilek(L.widoczne(S), doZmiany(), +v[0], v[1], Math.random, L.wskazowki(S, widok.tydzien)); zmien(); } },
   losujDni: { przycisk: 'Losuj', gotowe: () => 'Dania wylosowane.', sprawdz: czytajDaty, pytanie: () => `Wylosować dania na dni ${data(odDzis(daty.od))} – ${data(daty.doDnia)}? Dania z kłódką i puste dni zostaną bez zmian.`, zrob() { L.losujZakres(S, odDzis(daty.od), daty.doDnia); widok.tydzien = L.poniedzialek(odDzis(daty.od)); $('okno').close(); zmien(); naGore(); } },
+  // lista dodatkowa; na liście z menu zostają produkty z menu, więc tam jest „Odznacz wszystko i usuń dodane”
+  wyczyscListe: { przycisk: 'Wyczyść listę', gotowe: () => 'Lista wyczyszczona.', pytanie: () => `Usunąć wszystko z tej listy?${konto ? ' Zniknie na obu telefonach.' : ''}`, zrob() { wyczyscPozycje(); zmien(); } },
   // wolna pozycja: losowanie może ją wypełnić
   oproznij: { przycisk: 'Usuń danie', gotowe: () => 'Danie usunięte.', pytanie: v => `Usunąć danie: ${D.opisPosilku(widok.tydzien, v[0], v[1])}?`, zrob(v) { doZmiany().dni[v[0]][v[1]] = null; $('okno').close(); zmien('w' + v); } },
   wyczyscTydzien: { przycisk: 'Skasuj dania', gotowe: () => 'Dania skasowane.', pytanie: () => `Skasować wszystkie dania z tygodnia ${D.opisTygodnia(widok.tydzien)}, także te z kłódką?${konto ? ' Znikną na obu telefonach.' : ''}`, zrob() { L.wyczyscTydzien(doZmiany()); zmien(); naGore(); } },

@@ -3,7 +3,7 @@
 Aplikacja na telefon: z własnej bazy przepisów układa menu na tydzień, a z menu listę zakupów.
 Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
-## Stan na 2 stycznia 2027 (wersja 2.0.1)
+## Stan na 2 stycznia 2027 (wersja 2.0.2)
 
 - Etap 1 działa: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 259 prawdziwych przepisów i 12 przykładowych (`przyklad: true`). Prawdziwe: 58 ze źródłem „Zeszyt” (głównie zeszyt po babci), 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl i 130 ze stron dodanych 1 stycznia 2027: Ania Gotuje 44, Dietetycznie Zakręcona 35, Kuchcik Gotuje 20, Jadłonomia 12, Kuchnia Agaty 10, Kwestia Smaku 9. Kolejne dojdą ze zdjęć i notatek.
@@ -22,6 +22,8 @@ Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście, okno zmi
 1. Wartości odżywcze 129 starszych przepisów (bez nich pomija je filtr „Wysokobiałkowe”): tylko za zgodą użytkownika, wcześniej było „nie teraz”.
 
 **Dom rodzeństwa** (życzenie użytkownika, 2 stycznia 2027): kod gotowy i sprawdzony na emulatorze, a użytkownik opublikował nowe reguły w konsoli Firebase 2 stycznia 2027 (po dwa konta w każdym domu). Zostało potwierdzenie, że rodzeństwo się zalogowało, a pierwszy dom działa jak dotąd. Przepisy dodane w aplikacji są osobne w każdym domu.
+
+**Podpowiedzi przy dopisywaniu na listę** (pomysł użytkownika, 2 stycznia 2027; propozycja czeka na zgodę): pasek z pasującymi nazwami nad polem „Dopisz”, startowa baza słów ze sklepu, a nowe słowa z kupionych rzeczy, wspólne dla obu telefonów.
 
 Nowe funkcje są wstrzymane do czasu usprawnień. Z porównania z ośmioma podobnymi aplikacjami polecone zostały: tryb gotowania z minutnikami, własna kolejność działów i nazwa dania przy produkcie, gotowanie na dwa dni.
 
@@ -128,7 +130,7 @@ Produkty na liście:
 3. Pomiń produkty usunięte ręcznie z tej listy (można je przywrócić).
 4. Pogrupuj według działów.
 
-Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Przytrzymanie produktu (0,5 s, także prawy przycisk myszy; życzenie użytkownika) otwiera menu (`menuPozycji`): ilość z „−” i „+” (`krokIlosci`: gramy i mililitry do okrągłych 50, a do 100 co 10; sztuki i kromki co 1) albo wpisana, „Przywróć” ilość z przepisów i „Usuń z listy”; dopisek ma „Zmień nazwę” i „Usuń z listy”, a produkt „do smaku” i zamrożona lista z archiwum samo usuwanie. Zmiana dotyczy tylko tej listy i jest różnicą, więc nowe danie w menu dolicza swoje. Zmieniona ilość ma przygaszony kolor zestawu (`--zmieniona`, `.zmieniona`), a w wysokim kontraście podkreślenie. Pilnuje tego `testy/przegladarka/pozycja.cjs`. Licznik „Do kupienia” jest w nagłówku, a dopisywanie na stałym pasku na dole (`.dolny`, nad klawiaturą dzięki `--klawiatura`). Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Zwijane części robi `zwijka` w `app.js`.
+Odhaczone produkty i dopiski zostają skreślone na swoim miejscu, także te odhaczone na drugim telefonie, a na dół do zwiniętej grupy „Kupione” schodzą dopiero po ponownym wejściu do listy (życzenie użytkownika; `naMiejscu` w `app.js`), a ✕ przy produktach widać dopiero po „Edytuj”. Przytrzymanie produktu (0,5 s, także prawy przycisk myszy; życzenie użytkownika) otwiera menu (`menuPozycji`): ilość z „−” i „+” (`krokIlosci`: gramy i mililitry do okrągłych 50, a do 100 co 10; sztuki i kromki co 1) albo wpisana, „Przywróć” ilość z przepisów i „Usuń z listy”; dopisek ma „Zmień nazwę” i „Usuń z listy”, a produkt „do smaku” i zamrożona lista z archiwum samo usuwanie. Zmiana dotyczy tylko tej listy i jest różnicą, więc nowe danie w menu dolicza swoje. Zmieniona ilość ma przygaszony kolor zestawu (`--zmieniona`, `.zmieniona`), a w wysokim kontraście podkreślenie. Pilnuje tego `testy/przegladarka/pozycja.cjs`. Licznik „Do kupienia” jest w nagłówku, a dopisywanie na stałym pasku na dole (`.dolny`, nad klawiaturą dzięki `--klawiatura`). Licznik „Do kupienia” pomija produkty z grupy „Sprawdź, czy jest w domu”. Na dole listy dodatkowej jest „Wyczyść listę” (życzenie użytkownika; przytrzymanie 1 s, zależnie od ustawienia kasowania, z „Cofnij”), a na liście z menu nadal „Odznacz wszystko i usuń dodane” z pytaniem, bo produkty z menu tam zostają. Pilnuje tego `testy/przegladarka/wyczysc.cjs`. Zwijane części robi `zwijka` w `app.js`.
 
 Kalendarz w Tygodniu służy do losowania na wybrane dni i do zrobienia z nich listy; dni nie są zapamiętywane.
 

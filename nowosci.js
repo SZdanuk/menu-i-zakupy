@@ -1,6 +1,7 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.0.2', '2027-01-02', ['Na liście zakupów, która nie powstała z menu, jest przycisk „Wyczyść listę”. Działa po przytrzymaniu przez 1 sekundę, a listę można jeszcze przywrócić przyciskiem „Cofnij”.']],
   ['2.0.1', '2027-01-02', [
     'Przycisk „Nowa lista” w Zakupach jest na dole z prawej, pod kciukiem.',
     '„Lista dodatkowa” nazywa się teraz „Lista zakupów”.',

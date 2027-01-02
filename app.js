@@ -464,6 +464,7 @@ function szukaj(pole) {
   for (const w of wiersze) w.hidden = !L.pasuje(w.dataset.nazwa, pole.value);
   const brak = ekran.querySelector('#brak');
   if (brak) brak.hidden = wiersze.some(w => !w.hidden);
+  if (pole.id === 'szukaj-okno') ekran.scrollTop = 0; // wyniki od początku
   if (pole.id === 'szukaj' && $('pasuje')) $('pasuje').textContent = wiersze.filter(w => !w.hidden).length;
 }
 
@@ -516,13 +517,15 @@ function oknoPrzepisu(p, dzien, gdzie = '') {
 function oknoUkrytych() {
   okno(`<h2>Ukryte przepisy</h2>${poNazwie(L.ukryte(S)).map(p => `<div class="zakup"><button class="pozycja" data-przepis="${esc(p.id)}"><span>${esc(p.nazwa)}</span></button><button class="przywroc" data-odkryj="${esc(p.id)}" data-z-listy aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')}`);
 }
+// Nad listą jest tylko szukanie i zamykanie (zostają u góry przy przewijaniu), żeby zmieściło się jak najwięcej dań. Danie usuwa się w oknie przepisu, przez które się tu wchodzi.
 function oknoWyboru(gdzie) {
-  const i = +gdzie[0], m = gdzie[1], t = tydzien(), p = L.znajdz(S, t.dni[i][m]?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m)));
-  const przyciski = `${t.dni[i][m] ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : ''}<button data-ustaw="${gdzie}">Zostaw bez dania</button><button data-zamknij>Zamknij</button>`; // nad listą i pod nią
-  okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>
-    ${p ? `<div class="rzad"><button data-pokaz="${gdzie}">Przepis: ${esc(p.nazwa)}</button></div>` : ''}
-    ${lista.length > 8 ? szukajka('szukaj-okno') : ''}${lista.length ? `<div class="rzad">${przyciski}</div>` : ''}${lista.map(x => wiersz(x, `data-ustaw="${gdzie}${esc(x.id)}"`)).join('') || '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
-    przyciski);
+  const i = +gdzie[0], m = gdzie[1], t = tydzien(), jest = t.dni[i][m], p = L.znajdz(S, jest?.przepis), lista = poNazwie(L.widoczne(S).filter(x => x.posilki.includes(m)));
+  const opis = x => [zrodlo(x), x.kcal ? kcal(x) : '', L.POZIOMY[x.poziom].toLowerCase()].filter(Boolean).join(' · ');
+  const danie = x => `<button class="pozycja" data-ustaw="${gdzie}${esc(x.id)}" data-nazwa="${esc(L.tekstPrzepisu(S, x))}"><span>${esc(x.nazwa)}</span><span class="szary">${esc(opis(x))}</span></button>`;
+  const bez = klasa => jest && !p ? `<button data-oproznij="${gdzie}" data-tryb="czyszczenie">Usuń danie${podpowiedz('czyszczenie')}</button>` : `<button class="${klasa}" data-ustaw="${gdzie}">Zostaw bez dania</button>`;
+  okno(`<h2 tabindex="-1" autofocus>${DNI[i]}, ${L.POSILKI[m].toLowerCase()}</h2>${p ? `<p class="szary">Teraz: ${esc(p.nazwa)}</p>` : ''}
+    ${lista.length ? `<div class="szukanie">${szukajka('szukaj-okno')}<button class="kw" data-zamknij aria-label="Zamknij">${znak('usun')}</button></div>${bez('pozycja')}${lista.map(danie).join('')}<p class="pusto szary" id="brak" hidden>Nie ma takiego dania.</p>` : '<p class="pusto szary">Brak przepisów na ten posiłek.</p>'}`,
+    `${bez('')}<button data-zamknij>Zamknij</button>`, 'dania');
   wybor = gdzie; nadaj();
 }
 function oknoProduktow() {

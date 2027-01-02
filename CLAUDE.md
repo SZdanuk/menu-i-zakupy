@@ -17,9 +17,9 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
 ## Następny krok
 
-Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście jest zrobione 2 stycznia 2027 (wybór użytkownika). Zostały, w proponowanej kolejności:
+Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście i okno zmiany dania są zrobione 2 stycznia 2027 (wybór użytkownika). Zostały, w proponowanej kolejności:
 
-1. Okno zmiany dania: nad listą dań są trzy rzędy przycisków i szukanie, na małym ekranie widać tylko cztery dania.
+1. Ulubione dania (życzenie użytkownika z 2 stycznia 2027, propozycja czeka na potwierdzenie): jedno wspólne serduszko w oknie przepisu i znak przy nazwie na listach, „Ulubione” na początku filtrów w Przepisach zamiast czwartej zakładki, ulubione na początku okna wyboru dania, losowane ok. dwa razy częściej (siłę dobrać symulacją, bez psucia kalorii i długości listy).
 2. Okno przepisu: ma siedem przycisków i opcji; „Edytuj”, „Ukryj” i „Usuń” schować pod jednym „Więcej”.
 3. Wartości odżywcze 129 starszych przepisów (bez nich pomija je filtr „Wysokobiałkowe”): tylko za zgodą użytkownika, wcześniej było „nie teraz”.
 
@@ -97,7 +97,7 @@ Losować można cały tydzień albo dowolny zakres dat z kalendarza (do 62 dni).
 Chronione danie (`reczny: true` w planie) ma w Tygodniu kłódkę. Włącza ją wybór ręczny, a przełącza „Nie zmieniaj przy losowaniu” w oknie dania, także dla dań z losowania (decyzja użytkownika).
 „Skasuj dania z tygodnia” usuwa wszystkie dania, także ręczne; rodzaj dni i listy zakupów zostają.
 
-Dotknięcie dania w Tygodniu otwiera przepis, a w nim są „Zmień danie” (okno posiłku) i „Usuń danie”; puste miejsce otwiera od razu okno posiłku. „Usuń danie” opróżnia jedną pozycję i działa zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. Przyciski okna posiłku są nad listą dań i pod nią.
+Dotknięcie dania w Tygodniu otwiera przepis, a w nim są „Zmień danie” (okno posiłku) i „Usuń danie”; puste miejsce otwiera od razu okno posiłku. „Usuń danie” opróżnia jedną pozycję i działa zależnie od ustawienia kasowania (domyślnie przytrzymanie 1 s); losowanie może ją wypełnić. „Zostaw bez dania” blokuje ją przed losowaniem. W oknie posiłku nad listą dań jest tylko szukanie z ✕ (przyklejone u góry) i „Zostaw bez dania” jako pierwszy wiersz; to samo jest w przyciskach pod listą. Kasowanie jest tu tylko dla pozycji „Bez dania”, zwykłe danie usuwa się w oknie przepisu. Źródło, kalorie i pracochłonność są pod nazwą, żeby mieściło się więcej dań (test: co najmniej 6 na iPhonie 13).
 
 Powtórki są możliwe, gdy przepisów jest mniej niż dni.
 

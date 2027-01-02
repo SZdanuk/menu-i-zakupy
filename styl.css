@@ -185,6 +185,11 @@ dialog[open]{animation:wjazd .22s ease-out}
 dialog:has(.szukaj){inset:var(--gora) 0 auto;height:calc(var(--widac,100dvh) - var(--gora))}
 dialog .szukaj{position:sticky;margin-top:20px;top:0;z-index:1;box-shadow:0 0 0 20px var(--tlo);clip-path:inset(-20px -20px -6px)}
 dialog::backdrop{background:#000a}
+/* wybór dania: szukanie i zamykanie przyklejone u góry, opis pod nazwą, żeby mieściło się więcej dań */
+.dania .szukanie{position:sticky;top:-20px;z-index:1;margin:10px -20px 0;padding:8px 20px;background:var(--tlo)}
+.dania .szukanie .szukaj{position:static;box-shadow:none;clip-path:none}
+.dania .pozycja{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:8px 0;line-height:1.3}
+.dania .pozycja .szary{flex:initial;overflow-wrap:anywhere}
 dialog ul{padding-left:20px}
 dialog li,dialog .pozycja>span:first-child{overflow-wrap:anywhere}
 dialog .rzad{margin-top:16px}

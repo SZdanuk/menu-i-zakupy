@@ -533,6 +533,7 @@ test('lista: ręczna zmiana ilości to różnica, która idzie za menu', () => {
   for (const zle of [[], { schab: 'x' }, { schab: null }]) assert.throws(() => L.sprawdzStan({ ...structuredClone(s), listy: [{ ...structuredClone(l), poprawki: zle }] }));
   const w = (v, j, plus) => L.krokIlosci(v, j, plus);
   assert.deepEqual([w(350, 'g', true), w(350, 'g', false), w(370, 'g', true), w(370, 'g', false), w(100, 'g', true), w(100, 'g', false), w(90, 'ml', true), w(10, 'g', false)], [400, 300, 400, 350, 150, 90, 100, 10]);
+  assert.deepEqual([w(99950, 'g', true), w(99999, 'szt.', true), w(99999, 'g', false), w(120000, 'g', true), w(120000, 'g', false)], [99999, 99999, 99950, 120000, 119950], 'plus najwyżej do 99999, a większa suma zostaje');
   assert.deepEqual([w(2, 'szt.', true), w(2, 'szt.', false), w(1, 'szt.', false), w(1.5, 'kromki', true), w(1.5, 'kromki', false)], [3, 1, 1, 2, 1]);
 });
 

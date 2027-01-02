@@ -149,6 +149,7 @@ export function szukajProduktow(stan, fraza) {
 // ---- Podpowiedzi przy dopisywaniu na listę ----
 // stan.slowa: { klucz: { nazwa, ile (razy kupione), dzien, ukryte (czas „Nie podpowiadaj”, 0 = nie) } }
 const MAX_SLOW = 600;
+export const MAX_ILOSC = 99999; // największa ilość wpisana ręcznie albo ustawiona plusem
 // Ilość wpisana razem z nazwą: „Kawa 2”, „2 x mleko”, „Ziemniaki 1,5 kg”. Liczba z % albo litrażem w środku należy do nazwy.
 const MIARY = [['x|sztuk[ai]?|szt', 'szt.'], ['kg', 'kg'], ['dag|dkg', 'dag'], ['gr|g', 'g'], ['ml', 'ml'], ['litr(?:y|ów)?|l', 'l'], ['opak|op|paczk[aię]', 'opak.']];
 const ILOSC = String.raw`(\d+(?:[.,]\d+)?)\s*(${MIARY.map(m => m[0]).join('|')})?\.?`, NA_POCZATKU = new RegExp(`^${ILOSC}\\s+(?=\\S)`, 'i'), NA_KONCU = new RegExp(`,?\\s+(?:x\\s*)?${ILOSC}$`, 'i');
@@ -161,7 +162,7 @@ export function rozbijDopisek(tekst) {
     const m = t.match(w), nazwa = m && t.replace(w, '').trim(), v = m && +m[1].replace(',', '.');
     if (!m || !/\p{L}/u.test(nazwa) || SAMA_MIARA.test(nazwa) || !(v > 0)) continue;
     const jednostka = m[2] ? MIARY.find(([x]) => new RegExp(`^(?:${x})$`, 'i').test(m[2]))[1] : 'szt.';
-    if (m[2] ? v > 99999 || (!Number.isInteger(v) && ['szt.', 'opak.'].includes(jednostka)) : v > 99 || !Number.isInteger(v) || LICZBA_W_NAZWIE(nazwa, v)) continue;
+    if (m[2] ? v > MAX_ILOSC || (!Number.isInteger(v) && ['szt.', 'opak.'].includes(jednostka)) : v > 99 || !Number.isInteger(v) || LICZBA_W_NAZWIE(nazwa, v)) continue;
     return { nazwa, ilosc: v, jednostka };
   }
   return { nazwa: t };
@@ -365,7 +366,8 @@ function poprawiona(p, r) {
 // Następna okrągła ilość: gramy i mililitry co 50, a do 100 co 10; kilogramy i litry co 0,5, a do 1 co 0,1; dekagramy co 5; reszta co 1
 export function krokIlosci(v, j, wGoreCzy) {
   const malo = g => v < g || (v === g && !wGoreCzy), k = masa(j) ? (malo(100) ? 10 : 50) : duze(j) ? (malo(1) ? .1 : .5) : j === 'dag' ? 5 : 1;
-  return setna(Math.max(najmniej(j), wGoreCzy ? (Math.floor(v / k + 1e-9) + 1) * k : (Math.ceil(v / k - 1e-9) - 1) * k));
+  if (wGoreCzy) return Math.max(v, setna(Math.min(MAX_ILOSC, (Math.floor(v / k + 1e-9) + 1) * k))); // suma z przepisów może być większa i wtedy zostaje
+  return setna(Math.max(najmniej(j), (Math.ceil(v / k - 1e-9) - 1) * k));
 }
 export function ustawIlosc(l, p, ile) {
   const r = setna(ile - (p.zPrzepisow ?? p.ilosc));

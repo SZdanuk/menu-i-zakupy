@@ -932,7 +932,7 @@ function menuPozycji(id) {
   pozycjaMenu = id;
   const q = d ? dopisekZMenu(d) : p, ile = d || (p.ilosc !== null && !t.zamrozone), opcja = (klucz, v, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(v)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
   okno(`<h2 tabindex="-1" autofocus>${esc((d || p).nazwa)}</h2>${ile ? `<p class="szary" id="m-opis"${d ? ' hidden' : ''}></p>
-    <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(q.jednostka)}</span></label><button type="button" class="kw" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
+    <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(q.jednostka)}</span></label><button type="button" class="kw" id="m-wiecej" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
     <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${(d ? d.odhaczona : L.czyKupione(t, p)) || L.wArchiwum(t, dzis()) ? '' : opcja('pilne', id, 'pilne', L.czyPilne(t, id) ? 'Już nie pilne' : 'Pilne!')}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile && p ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
   if (ile) pokazIlosc(q);
   ustawPrzy(r, ile && p && p.zPrzepisow === undefined ? 50 : 0);
@@ -941,7 +941,7 @@ function pokazIlosc(p) {
   const z = L.zapisIlosci(p.zPrzepisow ?? p.ilosc, p.jednostka), druga = L.drugaMiara(p.ilosc, p), wroc = document.querySelector('[data-ilosc-przepisow]');
   $('m-opis').textContent = `Z przepisów: ${z}${druga ? ` · teraz ${druga}` : ''}`;
   $('m-ilosc').value = L.liczba(p.ilosc); $('m-ilosc').classList.toggle('zmieniona', p.zPrzepisow !== undefined);
-  $('m-mniej').disabled = p.ilosc <= L.najmniej(p.jednostka); $('m-blad').textContent = '';
+  $('m-mniej').disabled = p.ilosc <= L.najmniej(p.jednostka); $('m-wiecej').disabled = p.ilosc >= L.MAX_ILOSC; $('m-blad').textContent = '';
   if (wroc) { wroc.hidden = p.zPrzepisow === undefined; wroc.querySelector('span').textContent = `Przywróć ${z}`; }
 }
 function zmienIlosc(p, ile) {
@@ -1240,7 +1240,7 @@ document.addEventListener('change', e => {
   } else if (d.dopisane) { const przed = zostaloNaLiscie(); const x = listaDoZmiany().dopisane.find(x => x.id === d.dopisane); x.odhaczona = t.checked; L.policzSlowo(S, x.nazwa, t.checked, dzis(), parseInt(x.id, 36)); zmien(); poOdhaczeniu(t, t.checked, przed); }
   else if (t.id === 'm-ilosc') {
     const p = produktZMenu(), v = L.czytajIlosc(t.value); if (!p) return;
-    if (!v || v > 99999) { t.value = L.liczba(p.ilosc); $('m-blad').textContent = 'Wpisz liczbę większą od zera.'; } else zmienIlosc(p, Math.max(.001, v));
+    if (!v || v > L.MAX_ILOSC) { t.value = L.liczba(p.ilosc); $('m-blad').textContent = v > L.MAX_ILOSC ? `Największa ilość to ${L.MAX_ILOSC}.` : 'Wpisz liczbę większą od zera.'; } else zmienIlosc(p, Math.max(.001, v));
   }
   else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
   else if (d.blokada) { const x = doZmiany().dni[d.blokada[0]][d.blokada[1]]; if (x?.przepis) { x.reczny = t.checked; zmien(); } } // okno zostaje otwarte

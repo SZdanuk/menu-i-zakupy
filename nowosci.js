@@ -1,6 +1,7 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.8.1', '2027-01-02', ['Przy za dużej ilości produktu na liście aplikacja podaje teraz największą możliwą, a nie prosi o liczbę większą od zera.']],
   ['2.8', '2027-01-02', ['Produkt na liście zakupów możesz oznaczyć jako pilny: przytrzymaj go i wybierz „Pilne!”. Dostaje pogrubioną nazwę i wykrzyknik, także na kafelku listy, dopóki go nie kupisz.']],
   ['2.7.1', '2027-01-02', [
     'Na liście zakupów zamiast „Edytuj” jest śmietnik. Zamknięty: kasowanie zablokowane. Dotknij, a się otworzy i przy produktach pojawią się krzyżyki do usuwania.',

@@ -16,6 +16,9 @@ const gdzie=()=>p.locator('#okno [data-ilosc="1"]').boundingBox(),g0=await gdzie
 const po=+await p.inputValue('#m-ilosc');assert(po>baza&&po%50===0,`${baza} -> ${po}`);assert.equal((await l(p)).poprawki.schab,po-baza);assert.notEqual(await kolor(),zwykly,'inny kolor');await foto(p,'zmiana');
 // wpisana liczba, także z od razu dotkniętym plusem; zła wartość wraca
 await p.fill('#m-ilosc','1000');await p.click('#okno [data-ilosc="1"]');assert.equal(await p.inputValue('#m-ilosc'),'1050');await p.fill('#m-ilosc','0');await p.press('#m-ilosc','Enter');assert.match(await p.textContent('#m-blad'),/większą od zera/);assert.equal(await p.inputValue('#m-ilosc'),'1050');
+// za duża liczba ma własny komunikat, a plus zatrzymuje się na największej ilości
+await p.fill('#m-ilosc','100000');await p.press('#m-ilosc','Enter');assert.equal(await p.textContent('#m-blad'),'Największa ilość to 99999.');assert.equal(await p.inputValue('#m-ilosc'),'1050');await foto(p,'za-duzo');
+await p.fill('#m-ilosc','99998');await p.press('#m-ilosc','Enter');assert.equal(await p.textContent('#m-blad'),'');await p.click('#m-wiecej');assert.equal(await p.inputValue('#m-ilosc'),'99999');assert(await p.isDisabled('#m-wiecej'),'najwięcej 99999');
 await p.fill('#m-ilosc','30');await p.press('#m-ilosc','Enter');for(let i=0;i<2;i++)await p.click('#m-mniej');assert(await p.isDisabled('#m-mniej'),'najmniej 10 g');
 await p.click('[data-ilosc-przepisow]');assert.equal(+await p.inputValue('#m-ilosc'),baza);assert.deepEqual((await l(p)).poprawki,{});await p.mouse.click(5,5);assert(!await p.locator('#okno[open]').count());assert.equal(await ile(),przed);assert.equal(await kolor(),zwykly);
 // zwykłe dotknięcie dalej odhacza, a większa ilość cofa kupione

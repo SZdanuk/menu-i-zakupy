@@ -1,6 +1,10 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.7.1', '2027-01-02', [
+    'Na liście zakupów zamiast „Edytuj” jest śmietnik. Zamknięty: kasowanie zablokowane. Dotknij, a się otworzy i przy produktach pojawią się krzyżyki do usuwania.',
+    '„Wyczyść listę” działa teraz także na liście z menu: po przytrzymaniu usuwa wszystko. Produkty z menu można przywrócić w „Usunięte z listy”, także wszystkie naraz.',
+  ]],
   ['2.7', '2027-01-02', [
     'Połączone listy można rozłączyć: przytrzymaj listę i wybierz „Rozłącz listy”. Wracają takie jak przed połączeniem, a to, co już kupione, zostaje kupione.',
     'Dotyczy list połączonych od tej wersji. Przy połączonych wcześniej dołączoną listę znajdziesz w archiwum.',

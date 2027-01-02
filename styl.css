@@ -164,7 +164,7 @@ body:has(#podpowiedzi:not([hidden])) :is(#dymek,#nowa){bottom:calc(var(--nav) + 
 .dwa button{display:flex;align-items:center;gap:6px;border-radius:0;padding-inline:12px}
 .dwa button:first-child{border-radius:12px 0 0 12px;border-right-width:0}
 .dwa button:last-child{border-radius:0 12px 12px 0}
-.dwa [aria-pressed=true]{background:var(--zolty);color:var(--na-akcencie);border-color:var(--zolty)}
+:is(.dwa,.uklad) [aria-pressed=true]{background:var(--zolty);color:var(--na-akcencie);border-color:var(--zolty)}
 .dwa svg{width:20px;height:20px}
 .naliscie .kafle{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(100px*var(--t)),1fr));gap:8px;margin-top:8px}
 .naliscie .kafle .zakup{position:relative;border:1px solid var(--linia);border-radius:16px;background:var(--tlo);overflow:hidden}

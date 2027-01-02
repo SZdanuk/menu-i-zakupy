@@ -1,0 +1,13 @@
+// Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
+// Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
+export const NOWOSCI = [
+  ['2.0', '2027-01-02', [
+    'Przytrzymaj produkt na liście zakupów, żeby zmienić ilość, usunąć go albo zmienić nazwę dopisku.',
+    'Ulubione dania: serduszko w przepisie, przycisk „Ulubione” w Przepisach i częstsze losowanie.',
+    'Składniki dodane z przepisów sumują się z produktami z menu.',
+    'Przy wyborze dania mieści się więcej dań na ekranie, a w oknie przepisu rzadsze opcje są pod „Więcej”.',
+    'Numer wersji i lista „Co nowego”.',
+  ]],
+  ['1.0', '2027-01-01', ['Pierwsza wersja: przepisy, menu na tydzień, losowanie i wspólna lista zakupów.']],
+];
+export const NUMER = NOWOSCI[0][0];

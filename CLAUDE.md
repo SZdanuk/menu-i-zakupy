@@ -3,7 +3,7 @@
 Aplikacja na telefon: z własnej bazy przepisów układa menu na tydzień, a z menu listę zakupów.
 Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 
-## Stan na 1 stycznia 2027
+## Stan na 2 stycznia 2027 (wersja 2.0)
 
 - Etap 1 działa: dodawanie i edycja przepisów i produktów, ręczne menu, losowanie, lista zakupów, kolejne tygodnie, kopia zapasowa, działanie bez zasięgu.
 - W `dane/przepisy.json` jest 259 prawdziwych przepisów i 12 przykładowych (`przyklad: true`). Prawdziwe: 58 ze źródłem „Zeszyt” (głównie zeszyt po babci), 21 z książki „Czas na obiad” Violi Urban, 50 z bloga okiemdietetyka.pl i 130 ze stron dodanych 1 stycznia 2027: Ania Gotuje 44, Dietetycznie Zakręcona 35, Kuchcik Gotuje 20, Jadłonomia 12, Kuchnia Agaty 10, Kwestia Smaku 9. Kolejne dojdą ze zdjęć i notatek.
@@ -11,13 +11,13 @@ Język interfejsu: polski. Musi dobrze działać na iPhonie (Safari).
 - Prawo autorskie przy przepisach z blogów (wymaganie użytkownika): bierz tylko fakty, czyli nazwę potrawy, składniki, gramatury i proporcje. Nie kopiuj opisów, tekstów artykułów, zdjęć, grafik ani komentarzy i historii autora. Przygotowanie opisz samodzielnie od zera, a nie przeróbką cudzego tekstu. Źródło inspiracji zapisz w `zrodlo` (link w `zrodlo.link`; to rola `source_url`). Podanie autora i linku nie daje prawa do kopiowania. Gdy nie ma pewności, czy wolno użyć materiału, pomiń go i poszukaj innego źródła.
 - Przepisy z książek i stron: składniki i ilości dokładnie, przygotowanie krótko własnymi słowami (repozytorium jest publiczne). Przyprawy bez ilości, a łyżeczki podaj w opisie.
 - Etap 2 (wspólna baza Firebase): projekt `menu-i-zakupy`, plan Spark, baza w `europe-central2`, konfiguracja wpisana w `firebase-config.js`. Sprawdzony na emulatorze dwoma „telefonami”; prawdziwa baza odrzuca niezalogowanych. Użytkownik potwierdził, że działa na obu telefonach.
-- Ustawienia mają trzy grupy (`.grupa`, uporządkowane na prośbę użytkownika), a w nich zwinięte wiersze z aktualnym wyborem po prawej. „Nasz dom”: osoby i cele kcal, lista produktów, wspólna baza, kopia zapasowa. „Działanie” (osobno na telefonie): losowanie i kasowanie (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie), co pokazywać (przycisk „Dodaj przepis”, domyślnie ukryty; ikonki na liście i „Wyślij” w menu listy, domyślnie włączone), dźwięki (wyłączone / tylko zakupy / wszystkie, domyślnie wyłączone). „Wygląd” (osobno na telefonie): wielkość tekstu, animacje (domyślnie włączone), a na końcu kolory (20 zestawów i zdjęcie w tle). Pod nimi data i godzina ostatniej aktualizacji aplikacji. Nowe ustawienie dopisz do pasującej grupy.
+- Ustawienia mają trzy grupy (`.grupa`, uporządkowane na prośbę użytkownika), a w nich zwinięte wiersze z aktualnym wyborem po prawej. „Nasz dom”: osoby i cele kcal, lista produktów, wspólna baza, kopia zapasowa. „Działanie” (osobno na telefonie): losowanie i kasowanie (od razu / pyta / przytrzymanie 1 s, domyślnie przytrzymanie), co pokazywać (przycisk „Dodaj przepis”, domyślnie ukryty; ikonki na liście i „Wyślij” w menu listy, domyślnie włączone), dźwięki (wyłączone / tylko zakupy / wszystkie, domyślnie wyłączone). „Wygląd” (osobno na telefonie): wielkość tekstu, animacje (domyślnie włączone), a na końcu kolory (20 zestawów i zdjęcie w tle). Pod nimi numer wersji z datą i godziną aktualizacji oraz przycisk „Co nowego”. Nowe ustawienie dopisz do pasującej grupy.
 - Stały adres: GitHub Pages z gałęzi `main`, https://szdanuk.github.io/menu-i-zakupy/ (włączone). Repozytorium jest publiczne.
 - `prototyp.html` to pierwotny prototyp, zostaje tylko do wglądu.
 
 ## Następny krok
 
-Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście, okno zmiany dania, okno przepisu i ulubione dania są zrobione 2 stycznia 2027 (wybór użytkownika). Zostały, w proponowanej kolejności:
+Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście, okno zmiany dania, okno przepisu, ulubione dania, menu przytrzymanego produktu, drugi dom we wspólnej bazie i numer wersji są zrobione 2 stycznia 2027 (wybór użytkownika). Zostały, w proponowanej kolejności:
 
 1. Wartości odżywcze 129 starszych przepisów (bez nich pomija je filtr „Wysokobiałkowe”): tylko za zgodą użytkownika, wcześniej było „nie teraz”.
 
@@ -25,7 +25,7 @@ Nic nie jest w połowie. Sumowanie powtórzonych produktów na liście, okno zmi
 
 Nowe funkcje są wstrzymane do czasu usprawnień. Z porównania z ośmioma podobnymi aplikacjami polecone zostały: tryb gotowania z minutnikami, własna kolejność działów i nazwa dania przy produkcie, gotowanie na dwa dni.
 
-Znane drobiazgi: długie słowo w nazwie listy łamie się na miniaturze w archiwum bez łącznika; świeczki, baterie, pieluchy i worki na śmieci mają ogólną ikonkę 🛒.
+Znane drobiazgi: `losowanie.cjs` raz nie przeszedł 2 stycznia 2027 (po „Zmień danie” nie pojawiła się lista dań), a 28 kolejnych prób było dobrych, więc przyczyna jest nieznana; długie słowo w nazwie listy łamie się na miniaturze w archiwum bez łącznika; świeczki, baterie, pieluchy i worki na śmieci mają ogólną ikonkę 🛒.
 
 Do decyzji użytkownika: usunięcie pięciu starych gałęzi `claude/…` (wszystko z nich jest w `main`), krótkie README z adresem aplikacji i opis repozytorium.
 
@@ -51,6 +51,7 @@ Do decyzji użytkownika: usunięcie pięciu starych gałęzi `claude/…` (wszys
 - `narzedzia/wartosci.js`: przybliżone kcal, białko, tłuszcze i węglowodany produktów oraz `policz(przepis, produkty)`. Używane tylko do danych, nie przez aplikację. Przepis z `wartosci: 'wyliczone'` musi się z tym zgadzać (kcal do 5, makro do pełnych gramów; pilnuje tego test). Nowy produkt w takim przepisie dopisz do tabeli.
 - `narzedzia/baza.js`: odczyt i zapis `przepisy.json` w stałym układzie (jeden przepis w wierszu) oraz odciski.
 - `sw.js`: działanie bez zasięgu. Po każdej zmianie plików uruchom `npm run wersja`, inaczej telefony zostaną przy starej wersji (pilnuje tego test). To samo polecenie wpisuje czas do `aktualizacja.js` (widać go w Ustawieniach). Nowy plik aplikacji dopisz do listy w `narzedzia/wersja.js`.
+- `nowosci.js`: numer wersji (od 2.0, zatwierdzony przez użytkownika 2 stycznia 2027) i lista „Co nowego”, prostym językiem, bez niespodzianek i bez wzmianek o drugim domu (życzenie użytkownika). Nowa funkcja podnosi drugą cyfrę (2.1), same poprawki trzecią (2.1.1), duża przebudowa pierwszą. Dopisz wpis przy każdej widocznej zmianie, przed `npm run wersja`.
 - `testy/przegladarka/uruchom.sh`: testy w przeglądarce (ok. 15 s), w tym dwa telefony na emulatorze Firebase (opis w pliku). Testy udają poniedziałek albo piątek, bo losowanie i lista pomijają minione dni. Liczby przepisów w `calosc.cjs` popraw po dodaniu nowych. `scenariusze.cjs` sprawdza nietypowe sytuacje (północ, dwie karty, uszkodzone dane), `uszkodzone.cjs` na emulatorze pilnuje, żeby telefon z uszkodzonymi danymi nie skasował wspólnej bazy, a `malpka.cjs` (poza zestawem) klika losowo. Emulator: `npm i firebase-tools@14` poza repozytorium.
 - `npm test`: testy logiki. `npm start`: podgląd na http://localhost:8000. Bez zależności i bez budowania.
 
@@ -183,7 +184,7 @@ Użytkownik uznał obecne, syntezowane dźwięki za kiepskie (wcześniej: „za 
 - **Przykładowe przepisy:** użytkownik usunie je sam, przyciskiem w Przepisach. Szybkich obiadów z prawdziwych przepisów jest już 71.
 - **Safari na iPhonie:** nic nie było tam sprawdzane (także klawiatura w oknach z szukaniem, kafelki list i płynność śniegu); zwłaszcza przytrzymanie przycisku, kalendarz i działanie bez zasięgu.
 
-Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`, aktualizowany po zmianach.
+Podgląd na claude.ai (prywatny, bez offline i wspólnej bazy): artefakt `325a5902-0e56-4730-b06a-6b7f20b62a8b`; zmian z 2 stycznia 2027 jeszcze tam nie ma.
 
 Prezentacja z obsługi aplikacji (prywatna, 22 slajdy ze zrzutami, stan na 1 stycznia 2027, celowo bez niespodzianek): artefakt `cb380fd2-97e9-474b-bd07-b5d27f2e564b`. Po większej zmianie wyglądu jej zrzuty będą nieaktualne. Starsza, 14 slajdów (`0ef19016-a072-4d61-81ed-d3772f2b76c8`), jest już nieaktualna.
 

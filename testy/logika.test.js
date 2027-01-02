@@ -7,6 +7,7 @@ import { odcisk } from '../narzedzia/wersja.js';
 import { naTekst, zapamietaj, zGita } from '../narzedzia/baza.js';
 import { policz, WARTOSCI } from '../narzedzia/wartosci.js';
 import { AKTUALIZACJA } from '../aktualizacja.js';
+import { NUMER, NOWOSCI } from '../nowosci.js';
 
 const plik = () => JSON.parse(fs.readFileSync(new URL('../dane/przepisy.json', import.meta.url)));
 const stan = () => { const s = L.nowyStan(); L.dolacz(s, plik()); return s; };
@@ -533,4 +534,10 @@ test('lista: ręczna zmiana ilości to różnica, która idzie za menu', () => {
   const w = (v, j, plus) => L.krokIlosci(v, j, plus);
   assert.deepEqual([w(350, 'g', true), w(350, 'g', false), w(370, 'g', true), w(370, 'g', false), w(100, 'g', true), w(100, 'g', false), w(90, 'ml', true), w(10, 'g', false)], [400, 300, 400, 350, 150, 90, 100, 10]);
   assert.deepEqual([w(2, 'szt.', true), w(2, 'szt.', false), w(1, 'szt.', false), w(1.5, 'kromki', true), w(1.5, 'kromki', false)], [3, 1, 1, 2, 1]);
+});
+
+test('numery wersji idą od najnowszego i każdy ma opis', () => {
+  const nr = v => v.split('.').reduce((s, x, i) => s + x * 1000 ** (2 - i), 0);
+  assert.equal(NUMER, NOWOSCI[0][0]);
+  NOWOSCI.forEach(([v, data, zmiany], i) => { assert.match(v, /^\d+\.\d+(\.\d+)?$/); assert.match(data, /^\d{4}-\d\d-\d\d$/); assert.ok(zmiany.length); if (i) assert.ok(nr(v) < nr(NOWOSCI[i - 1][0]) && data <= NOWOSCI[i - 1][1]); });
 });

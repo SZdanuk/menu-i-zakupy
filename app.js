@@ -9,6 +9,7 @@ import * as A from './animacje.js';
 import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
+import { NUMER, NOWOSCI } from './nowosci.js';
 
 const KLUCZ = 'menu-i-zakupy', KLUCZ_ANIMACJI = 'menu-i-zakupy-animacje', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_DOMU = 'menu-i-zakupy-dom', KLUCZ_SCHOWKA = 'menu-i-zakupy-schowek:', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_WARIANTU = N.klucze[0], KLUCZ_POZIOMU = N.klucze[1];
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
@@ -432,7 +433,7 @@ const WIDOKI = {
       zwijka('ruch', 'Animacje', `<p class="szary">Losowanie jak na automacie, ołówek na liście, przesuwanie tygodni i inne ozdoby.</p><div class="wybory"><label><input type="checkbox" id="animacje" ${animacje ? 'checked' : ''}>Pokazuj animacje</label></div>`, animacje ? 'Włączone' : 'Wyłączone'),
       zwijka('kolory', 'Kolory', `<div class="wybory" style="margin-bottom:10px"><label><input type="checkbox" id="zdjecie" ${zdjecie ? 'checked' : ''}>Zdjęcie w tle</label></div>${opisZdjecia()}<div class="kolory">${Object.entries(K.naLiscie(poziom, kolor)).map(([id, [n, a, b, c]]) => `<button id="kolor-${id}" data-kolor="${id}" aria-pressed="${id === kolor}"><i style="background:linear-gradient(135deg,${a} 42%,${b} 42% 68%,${c} 68%)"></i>${n}</button>`).join('')}</div>`, K.nazwa(kolor)),
     ])}
-      <p class="szary" id="aktualizacja" style="margin-top:24px">Ostatnia aktualizacja aplikacji: ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`];
+      <p class="szary" id="aktualizacja" style="margin-top:24px">Wersja ${NUMER} · ${new Date(AKTUALIZACJA).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p><div class="rzad" style="margin-top:0"><button id="co-nowego" data-co-nowego>Co nowego</button></div>`];
   },
 
   edycja() {
@@ -657,6 +658,9 @@ const KLIK = {
   },
   listaTygodnia() {
     zrobListe({ rodzaj: 'menu', od: odDzis(widok.tydzien), doDnia: L.przesun(widok.tydzien, 6) });
+  },
+  coNowego() {
+    okno(`<h2 tabindex="-1" autofocus>Co nowego</h2>${NOWOSCI.map(([nr, data, zmiany]) => `<h3>Wersja ${nr} <span class="szary">${L.naDate(data).toLocaleDateString('pl', { day: 'numeric', month: 'long', year: 'numeric' })}</span></h3><ul>${zmiany.map(z => `<li>${esc(z)}</li>`).join('')}</ul>`).join('')}`);
   },
   nowaLista() { oknoListy({ rodzaj: 'dodatkowa', nazwa: '' }); }, // lista z menu powstaje tylko w Tygodniu
   zmienListe() { const l = otwartaLista(); if (l) oknoListy(l, l.id); },

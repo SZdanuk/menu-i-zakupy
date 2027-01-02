@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { wczytaj, zapisz, naTekst, zapamietaj, zGita } from './baza.js';
 
 const baza = new URL('../', import.meta.url);
-export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'dodatki.js', 'kolory.js', 'ikony.js', 'notatniki.js', 'dzwieki.js', 'animacje.js', 'zdjecia.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js', 'aktualizacja.js',
+export const PLIKI = ['index.html', 'styl.css', 'app.js', 'logika.js', 'dodatki.js', 'kolory.js', 'ikony.js', 'notatniki.js', 'dzwieki.js', 'animacje.js', 'zdjecia.js', 'synchronizacja.js', 'chmura.js', 'firebase-config.js', 'aktualizacja.js', 'nowosci.js',
   'firebase/firebase-app.js', 'firebase/firebase-auth.js', 'firebase/firebase-firestore.js', 'manifest.webmanifest', 'dane/przepisy.json',
   'czcionki/figtree-latin-wght-normal.woff2', 'czcionki/figtree-latin-ext-wght-normal.woff2',
   'papier/pognieciony-1.webp', 'papier/pognieciony-2.webp', 'papier/kubek-1.webp', 'papier/kubek-2.webp',

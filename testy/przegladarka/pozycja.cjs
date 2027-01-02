@@ -36,4 +36,6 @@ for(const id of ids){await trzymaj(m,id);const o=await m.locator('#okno').boundi
 if(await m.locator('#m-ilosc').count()){await m.click('#okno [data-ilosc="1"]');const o2=await m.locator('#okno').boundingBox();assert(o2.y+o2.height<=v.height,n+' po zmianie '+id)}
 for(const z of await m.locator('#okno button:visible').all()){const g=await z.boundingBox();assert(g.width>=44&&g.height>=44,n+': '+await z.textContent())}if(id==='k-schab')await foto(m,n);await m.mouse.click(2,2);if(await m.locator('#okno[open]').count())await m.keyboard.press('Escape')}
 await foto(m,n+'-lista')}
+// numer wersji i „Co nowego”
+await p.keyboard.press('Escape');await p.click('[data-zakladka=tydzien]');await p.click('#ustawienia');assert.match(await p.textContent('#aktualizacja'),/^Wersja \d+\.\d+(\.\d+)? · \d+ \S+ 20\d\d/);await p.click('#co-nowego');assert(await p.locator('#okno li').count()>1);await foto(p,'nowosci');
 assert.deepEqual(err,[]);console.log('POZ OK');await b.close()})().catch(e=>{console.error('POZ',e.message,e.stack.match(/pozycja.cjs:\d+:\d+/)?.[0]);process.exit(1)});

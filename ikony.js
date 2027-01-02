@@ -5,14 +5,14 @@ import { bezOgonkow } from './logika.js';
 import N from './dodatki.js';
 
 const DZIALY = { 'Warzywa i owoce': '🥬', Pieczywo: '🍞', 'Mięso': '🥩', Ryby: '🐟', 'Nabiał': '🧀', Suche: '🥫', Przyprawy: '🧂', 'Mrożonki': '🧊', Napoje: '🧃' };
-const INNE = '🛒';
+export const INNE = '🛒';
 const PRZYPRAWY = [['chili|papryka', '🌶️'], ['czosnek', '🧄'], ['cukier', '🍬'], ['kostka', '🍲'], ['oregano|cząber|kolendra|majeranek|liść|tymianek|zioła|bazylia|rozmaryn', '🌿']];
 const REGULY = [
   // nazwy złożone
   ['pieluch|oliwka dla dzi|krem na odparz|mleko modyf|kaszka dla|obiadek', '🍼'], ['tabletki przeciw|tabletki na |witamin|magnez|krople|elektrolit|probiotyk|syrop na ', '💊'], ['plastry|bandaż', '🩹'], ['termometr', '🌡️'], ['maszynki', '🪒'],
   ['krem do |krem z filtr|balsam do|dezodor|antypers|lakier do wł|farba do wł|odżywka do wł|maska do wł|pomadka|pianka do gol|płyn micel', '🧴'], ['worki na|worki do śm', '🗑️'], ['mop |szczotka do zam', '🧹'],
   ['odplam|wybielacz|odkamien|nabłyszcz|kostka do wc|mleczko do czy|odśwież|ścierecz|sól do zmyw', '🧼'], ['saszetki dla|przysmaki dla', '🐾'], ['świeczk|podgrzewacz', '🕯️'], ['bateri', '🔋'], ['żarówk', '💡'], ['balony', '🎈'], ['zeszyt|długopis', '✏️'], ['gazeta', '📰'], ['koperty|kartka ur', '✉️'], ['torba na prez|papier do prez', '🎁'],
-  ['przyprawa do', '🧂'], ['winogron', '🍇'], ['sałata masł', '🥬'], ['kaszanka', '🌭'],
+  ['papier ścier', '🔨'], ['woda utlen', '💊'], ['ziemia do|nawóz|cebulki kw|nasiona kw|nasiona tr', '🌱'], ['przyprawa do', '🧂'], ['winogron', '🍇'], ['sałata masł', '🥬'], ['kaszanka', '🌭'],
   ['proszek do piecz', '🧁'],
   ['papier|ręcznik|chustecz|serwet', '🧻'], ['mydł|płyn|proszek|tabletk|kapsułki|zmywak|gąbk', '🧼'], ['szampon|żel ', '🧴'], ['pasta do zęb|szczotecz', '🪥'], ['karma|żwirek', '🐾'], ['kwiat', '💐'],
   ['masło orzech|masło migdał|krem pistac|orzech|migdał|pistacj|bakalie|nerkow', '🥜'], ['olej kokos|wiórki kokos|mleczko kokos|kokos', '🥥'],

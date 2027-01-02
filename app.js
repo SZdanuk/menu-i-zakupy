@@ -1,7 +1,8 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
-import { ikona } from './ikony.js';
+import { ikona as ikonaNazwy, INNE } from './ikony.js';
 import { SLOWA } from './slowa.js';
+import { KATEGORIE, kategoriaListy, kategoriaRzeczy } from './kategorie.js';
 import N from './dodatki.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
@@ -71,6 +72,8 @@ let wielkosc = 'zwykly'; // tekst w całej aplikacji, osobno na każdym telefoni
 try { const w = localStorage.getItem(KLUCZ_TEKSTU); if (Object.hasOwn(WIELKOSCI, w)) wielkosc = w; } catch { }
 const ustawTekst = () => document.documentElement.style.setProperty('--t', WIELKOSCI[wielkosc][1]);
 ustawTekst();
+// Rzecz bez własnej ikonki dostaje ikonkę swojej kategorii, np. 🔨
+const ikona = (nazwa, dzial) => { const i = ikonaNazwy(nazwa, dzial); return i === INNE ? KATEGORIE[kategoriaRzeczy(nazwa, S)]?.[1] ?? i : i; };
 // Produkty na otwartej liście: wiersze albo kafelki, osobno na telefonie
 const KLUCZ_UKLADU = 'menu-i-zakupy-uklad';
 let kafle = false;
@@ -269,7 +272,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { wlepka: 'M5 4h14v10l-5 6H5zM14 20v-6h5', lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 let wariant = false;
 try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
@@ -337,7 +340,7 @@ function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length, p = listy.find(l => l.id === widok.przesuwana);
   if (!p) widok.przesuwana = '';
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + (p ? `<div class="rzad stan"><b>Przeciągnij „${esc(L.nazwaListy(p))}” w nowe miejsce albo dotknij kafelka, na którego miejsce ma trafić.</b><button class="glowny" id="koniec-przesuwania" data-koniec-przesuwania>Gotowe</button></div>` : `<button class="glowny" id="nowa-lista" data-nowa-lista>${znak('plus')}Nowa lista</button>`),
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(rodzajListy(l)) + podpis(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(rodzajListy(l)) + podpis(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu utwórz w zakładce Tydzień.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
@@ -717,6 +720,16 @@ const KLIK = {
     if (l) { if (k) l.kolor = k; else delete l.kolor; }
     $('okno').close(); zmien();
   },
+  wlepkaListy(v) {
+    const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
+    const sama = KATEGORIE[kategoriaListy(S, l, dzis(), true)], wybrana = l.wlepka === 'brak' || Object.hasOwn(KATEGORIE, l.wlepka ?? '') ? l.wlepka : '';
+    okno(`<h2 tabindex="-1" autofocus>Wlepka na liście</h2><p class="szary">${esc(L.nazwaListy(l))}${konto ? '. Zmieni się na obu telefonach.' : ''}</p><div class="kolory wlepki">${[['', [`Sama się dobiera (${sama ? sama[0] : 'teraz brak'})`, '✨']], ...Object.entries(KATEGORIE), ['brak', ['Bez wlepki', '✕']]].map(([k, [n, i]]) => `<button data-ustaw-wlepke="${l.id} ${k}" aria-pressed="${k === wybrana}"><span aria-hidden="true">${i}</span>${n}</button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+  },
+  ustawWlepke(v) {
+    const [id, k] = v.split(' '), l = S.listy.find(x => x.id === id);
+    if (l) { if (k) l.wlepka = k; else delete l.wlepka; }
+    $('okno').close(); zmien();
+  },
   doArchiwum(v) { const l = S.listy.find(x => x.id === v); $('okno').close(); if (l) { if (widok.lista) { widok.lista = ''; rysuj(); } const wrzuc = A.zgniec(document.querySelector(`.notes[data-otworz-liste="${v}"]`)); zCofaniem('Lista jest w archiwum.', () => { L.doArchiwum(S, l, dzis()); zmien(); }); wrzuc($('archiwum')); zagraj('archiwum', true); } },
   skasujListe(v) { zmienianaLista = v; KLIK.usunListe(); },
   archiwum() { widok.przesuwana = ''; widok.archiwum = true; rysuj(); naGore(); },
@@ -844,7 +857,7 @@ const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z
 // Opcje listy: te same pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście
 function opcjeListy(l) {
   const w = L.wArchiwum(l, dzis()), poz = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${l.id}">${znak(ikonka)}<span>${nazwa}</span></button>`;
-  return `<div class="opcje">${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}</div>`;
+  return `<div class="opcje">${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + poz('wlepka-listy', 'wlepka', 'Zmień wlepkę') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}</div>`;
 }
 // Menu przytrzymanej listy: małe okno przy kafelku
 function menuListy(id) {

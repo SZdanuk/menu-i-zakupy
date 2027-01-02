@@ -1,6 +1,11 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.3', '2027-01-02', [
+    'Lista zakupów dostaje żółtą wlepkę z kategorią, np. „spożywcze” albo „budowlane”, gdy pasuje do niej większość rzeczy (od 3 na liście).',
+    'Inną wlepkę albo jej brak wybierzesz po przytrzymaniu listy: „Zmień wlepkę”.',
+    'Podpowiedzi znają też rzeczy budowlane, sportowe i ogrodowe.',
+  ]],
   ['2.2', '2027-01-02', ['Na górze listy zakupów wybierasz wygląd: „Lista” albo „Kafelki” z dużymi ikonkami. Telefon zapamiętuje wybór.']],
   ['2.1', '2027-01-02', [
     'Podpowiedzi przy dopisywaniu na listę zakupów: wpisz pierwsze litery i dotknij nazwy. Aplikacja uczy się z tego, co kupujecie.',

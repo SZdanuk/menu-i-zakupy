@@ -16,7 +16,7 @@ export function miniatura({ id, tytul, opis, zostalo, razem, rodzaj, kolor }) {
   return `<button class="notes${wyglad(rodzaj)}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${gotowa ? '<span class="sr">Wszystko kupione</span>' : `<span class="ile">${razem ? `Zostało ${zostalo}` : 'Pusta'}</span>`}</span>${gora(rodzaj)}${gotowa ? PTASZEK : ''}</button>`;
 }
 // tytul i opis muszą być już zabezpieczone (esc)
-export function notatnik({ id, tytul, opis, zostalo, razem, rodzaj, teraz, kolor, nowa, przesuwana }) {
+export function notatnik({ id, tytul, opis, zostalo, razem, rodzaj, teraz, kolor, nowa, przesuwana, wlepka }) {
   const gotowa = razem > 0 && !zostalo, procent = razem ? Math.round((razem - zostalo) / razem * 100) : 0;
-  return `<button class="notes${teraz ? ' teraz' : ''}${wyglad(rodzaj)}${nowa ? ' nowa' : ''}${przesuwana ? ' przesuwana' : ''}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${GWIAZDKA}<span class="ile">${gotowa ? 'Wszystko kupione' : razem ? `Zostało ${zostalo} z ${razem}` : 'Pusta'}</span><span class="pasek"><i style="width:${procent}%"></i></span></span>${gora(rodzaj)}${gotowa ? PTASZEK : OLOWEK}${nowa ? '<span class="new">NEW</span>' : ''}</button>`;
+  return `<button class="notes${teraz ? ' teraz' : ''}${wyglad(rodzaj)}${nowa ? ' nowa' : ''}${przesuwana ? ' przesuwana' : ''}${wlepka ? ' zwlepka' : ''}" data-otworz-liste="${id}"${okladka(kolor)}><span class="kartka"><b>${tytul}</b><small>${opis}</small>${GWIAZDKA}${wlepka ? `<span class="wlepka"><i aria-hidden="true">${wlepka[1]}</i>${wlepka[0]}</span>` : ''}<span class="ile">${gotowa ? 'Wszystko kupione' : razem ? `Zostało ${zostalo} z ${razem}` : 'Pusta'}</span><span class="pasek"><i style="width:${procent}%"></i></span></span>${gora(rodzaj)}${gotowa ? PTASZEK : OLOWEK}${nowa ? '<span class="new">NEW</span>' : ''}</button>`;
 }

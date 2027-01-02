@@ -262,6 +262,14 @@ header .cofnij{border:0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light],[data-kontrast=light],[data-kontrast=dark]) .notes:not(.stary){--kartka:#f6f3ec;--linie:#c9d6e6;--szary:#564842;--jasny:#ddd6ca;--zaznaczenie:var(--czerwony);color:#241814}}
 :root[data-theme=dark]:not([data-kontrast=light],[data-kontrast=dark]) .notes:not(.stary){--kartka:#f6f3ec;--linie:#c9d6e6;--szary:#564842;--jasny:#ddd6ca;--zaznaczenie:var(--czerwony);color:#241814}
 :root:is([data-kontrast=light],[data-kontrast=dark]) :is(.notes:not(.stary),.notes.stary){--linie:var(--kartka)}
+/* żółta wlepka z kategorią: wystaje za prawy brzeg, nad ołówkiem; stoi w układzie kartki, więc nie zasłania napisów */
+.wlepka{align-self:flex-end;position:relative;z-index:1;display:flex;align-items:center;gap:5px;margin:auto -24px 15px 0;padding:5px 11px 5px 8px;border-radius:3px;background:#ffd633;box-shadow:1px 2px 3px #0005;color:#2c1a08;font-size:calc(14px*var(--t));font-weight:700;line-height:1.1;white-space:nowrap;rotate:-4deg}
+.wlepka i{font-style:normal}
+.zwlepka .kartka small{margin-bottom:10px}
+.zwlepka .ile{margin-top:0}
+.zwlepka:has(.ptaszek) .wlepka{margin-bottom:34px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .wlepka{outline:2px solid #000;background:#ffe14d;color:#000}
+.wlepki button>span{width:26px;text-align:center}
 .new{position:absolute;top:-10px;right:-8px;padding:3px 9px;border:2px solid var(--ekran);border-radius:99px;background:var(--zolty);color:var(--na-akcencie);font-size:calc(14px*var(--t));font-weight:800;line-height:1.2}
 /* archiwum: miniatury starych, przybrudzonych notatników; plamy i przekrzywienie zmieniają się co kafelek */
 .miesiac::first-letter{text-transform:uppercase}

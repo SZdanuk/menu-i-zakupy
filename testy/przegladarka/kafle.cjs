@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');
 const D=process.env.ROBOCZY||'/tmp';
 (async()=>{const b=await chromium.launch(),err=[];const c=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(e.message));
-await p.clock.install({time:new Date('2027-01-04T10:00:00')});await p.goto('http://localhost:8123/');await p.waitForSelector('.dzien');
+await p.clock.install({time:new Date('2027-01-04T10:00:00')});await p.goto('http://localhost:8123/');await p.waitForSelector('.dzien');await p.waitForLoadState('networkidle');
 {const r=await p.locator('#losuj').boundingBox();await p.mouse.move(r.x+20,r.y+20);await p.mouse.down();await p.clock.runFor(1100);await p.mouse.up();await p.clock.runFor(3000)}
 await p.click('#lista-tygodnia');await p.click('#okno .glowny');await p.click('.notes');
 for(const n of['Kawa 2','Mąka pszenna pełnoziarnista bezglutenowa','Konstantynopolitańczykowianeczka']){await p.fill('#dopisek',n);await p.press('#dopisek','Enter');await p.clock.runFor(5)}

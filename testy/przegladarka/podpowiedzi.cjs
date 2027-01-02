@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert');
 const D=process.env.ROBOCZY||'/tmp';
 (async()=>{const b=await chromium.launch(),err=[];const c=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(e.message));
-await p.clock.install({time:new Date('2027-01-04T10:00:00')});await p.goto('http://localhost:8123/');await p.waitForSelector('.dzien');
+await p.clock.install({time:new Date('2027-01-04T10:00:00')});await p.goto('http://localhost:8123/');await p.waitForSelector('.dzien');await p.waitForLoadState('networkidle');
 await p.click('[data-zakladka=zakupy]');await p.click('#nowa-lista');await p.fill('#l-nazwa','Sobota');await p.press('#l-nazwa','Enter');await p.click('.notes:has-text("Sobota")');
 const S=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('menu-i-zakupy'))),dop=async()=>(await S()).listy[0].dopisane.map(({id,...d})=>d),pod=()=>p.locator('#podpowiedzi button>span:not(.sr)').allTextContents(),fokus=()=>p.evaluate(()=>document.activeElement.id);
 const pisz=async t=>{await p.fill('#dopisek','');await p.locator('#dopisek').pressSequentially(t);await p.clock.runFor(5)},trzymaj=async(l,ms)=>{await l.scrollIntoViewIfNeeded();const r=await l.boundingBox();await p.mouse.move(r.x+20,r.y+20);await p.mouse.down();await p.clock.runFor(ms);await p.mouse.up()};

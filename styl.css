@@ -257,7 +257,11 @@ header .cofnij{border:0}
 .olowek{position:absolute;right:-14px;bottom:5px}
 .ptaszek{position:absolute;right:12px;bottom:54px;color:var(--zaznaczenie)}
 .gwiazdka{display:none}
-.notes:has(.ptaszek) .pasek{width:100%}
+.notes:has(.pieczatka) .pasek{width:100%}
+/* wszystko kupione: przybita pieczątka zamiast ołówka; przetarcia robi maska */
+.pieczatka{align-self:flex-end;margin:auto 0 12px;padding:5px 9px 4px;border:3px double;border-radius:6px;color:var(--tusz,#b3201a);font-size:calc(17px*var(--t));font-weight:800;line-height:1;letter-spacing:.08em;text-transform:uppercase;rotate:-9deg;-webkit-mask:repeating-linear-gradient(74deg,#000 0 13px,#000a 14px 15px,#000 16px 29px);mask:repeating-linear-gradient(74deg,#000 0 13px,#000a 14px 15px,#000 16px 29px)}
+.kartka small:has(~.pieczatka){margin-bottom:16px}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .pieczatka{color:inherit;-webkit-mask:none;mask:none}
 /* papier jest jasny także w trybie ciemnym */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light],[data-kontrast=light],[data-kontrast=dark]) .notes:not(.stary){--kartka:#f6f3ec;--linie:#c9d6e6;--szary:#564842;--jasny:#ddd6ca;--zaznaczenie:var(--czerwony);color:#241814}}
 :root[data-theme=dark]:not([data-kontrast=light],[data-kontrast=dark]) .notes:not(.stary){--kartka:#f6f3ec;--linie:#c9d6e6;--szary:#564842;--jasny:#ddd6ca;--zaznaczenie:var(--czerwony);color:#241814}
@@ -267,7 +271,7 @@ header .cofnij{border:0}
 .wlepka i{font-style:normal}
 .zwlepka .kartka small{margin-bottom:10px}
 .zwlepka .ile{margin-top:0}
-.zwlepka:has(.ptaszek) .wlepka{margin-bottom:34px}
+.wlepka+.sr+.pieczatka{margin-top:0}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .wlepka{outline:2px solid #000;background:#ffe14d;color:#000}
 .wlepki button>span{width:26px;text-align:center}
 .new{position:absolute;top:-10px;right:-8px;padding:3px 9px;border:2px solid var(--ekran);border-radius:99px;background:var(--zolty);color:var(--na-akcencie);font-size:calc(14px*var(--t));font-weight:800;line-height:1.2}

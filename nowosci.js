@@ -1,6 +1,10 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.6', '2027-01-02', [
+    'Połączone listy można rozłączyć: przytrzymaj listę i wybierz „Rozłącz listy”. Wracają takie jak przed połączeniem, a to, co już kupione, zostaje kupione.',
+    'Dotyczy list połączonych od tej wersji. Przy połączonych wcześniej dołączoną listę znajdziesz w archiwum.',
+  ]],
   ['2.5', '2027-01-02', [
     'Listy można łączyć: przytrzymaj listę i wybierz „Połącz z inną”. Te same rzeczy się sumują, a dołączona lista trafia do archiwum.',
     'Połączone listy wyglądają jak notatniki spięte spinaczem.',

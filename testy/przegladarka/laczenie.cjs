@@ -26,6 +26,16 @@ await N('a').click();assert.equal(await p.textContent('#dolaczone'),'Dołączone
 await polacz('m2','m');assert.match(await p.textContent('#okno'),/już jej nie zmienią/);await tak();assert.match(await p.textContent('.notatniki'),/Menu 4 – 10 sty.*połączone listy/s);assert.equal(await p.locator('.notes').count(),1);await p.click('[data-cofnij]');assert.equal(await p.locator('.notes').count(),2);
 // jedna lista: nie ma z czym łączyć
 await daj();await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('menu-i-zakupy'));s.listy=s.listy.slice(0,1);localStorage.setItem('menu-i-zakupy',JSON.stringify(s))});await start();await N('a').click({button:'right'});assert.equal(await p.locator('[data-polacz-liste]').count(),0);await p.mouse.click(5,5);
+// rozłączanie: wszystkie listy wracają, kupione zostaje kupione, nowe zostaje na docelowej, „Cofnij” łączy z powrotem
+await daj();await start();await N('b').click({button:'right'});assert.equal(await p.locator('[data-rozlacz-liste]').count(),0);await p.mouse.click(5,5);
+await polacz('b','a');await tak();await polacz('c','a');await tak();await N('a').click();await p.fill('#dopisek','Lody');await p.press('#dopisek','Enter');await p.locator('.zakup label',{hasText:'Plastry'}).click();await p.click('#wstecz-lista');
+await p.clock.runFor(8000);await N('a').click({button:'right'});await p.clock.runFor(500);await p.screenshot({path:D+'/rozlacz1.png'});assert(await p.evaluate(()=>{const r=document.querySelector('#okno').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}));
+await p.click('[data-rozlacz-liste]');await p.clock.runFor(500);await p.screenshot({path:D+'/rozlacz2.png'});assert.match(await p.textContent('#okno'),/„Sobota”, „Apteka” i „Remont łazienki <b>”.*na liście „Sobota”/);await tak();
+const ile=async n=>(await N(n).textContent()).match(/Zostało \d+ z \d+/)[0];assert.deepEqual([await ile('a'),await ile('b'),await ile('c')],['Zostało 4 z 4','Zostało 2 z 3','Zostało 3 z 3']);assert.equal(await p.locator('.polaczona').count(),0);await p.clock.runFor(500);await p.screenshot({path:D+'/rozlacz3.png'});
+await p.click('[data-cofnij]');assert.match(await N('a').textContent(),/3 połączone listy/);assert.equal(await N('b').count(),0);
+// z otwartej listy: wraca do kafelków
+await N('a').click();await p.click('#zmien-liste');await p.click('[data-rozlacz-liste]');await tak();assert.equal(await N('b').count(),1);
+await daj();await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('menu-i-zakupy'));s.listy=s.listy.slice(0,1);localStorage.setItem('menu-i-zakupy',JSON.stringify(s))});await start();
 // zajęta nazwa: numer albo inna nazwa
 const nowa=async n=>{await p.click('#nowa-lista');await p.fill('#l-nazwa',n);await p.press('#l-nazwa','Enter')},naz=async()=>(await S()).map(l=>l.nazwa);
 await nowa('sobota');assert.match(await p.textContent('#okno'),/Masz już listę „sobota”/);await p.clock.runFor(500);await p.screenshot({path:D+'/lacz5.png'});await p.click('[data-z-numerem]');assert.deepEqual(await naz(),['Sobota','sobota (2)']);

@@ -110,7 +110,7 @@ export function polacz(lokalny, wspolny) {
   const klucz = p => p.nazwa.toLowerCase() + '|' + p.jednostka, poNazwie = new Map(Object.entries(s.produkty).map(([id, p]) => [klucz(p), id]));
   const nowe = lokalny.przepisy.filter(p => !znane.has(p.id) && !s.przepisy.some(x => x.id === p.id));
   const noweListy = lokalny.listy.filter(l => !s.listy.some(x => x.id === l.id));
-  const potrzebne = new Set([...nowe.flatMap(p => p.skladniki.map(x => x.produkt)), ...noweListy.flatMap(l => Object.values(l.dodane ?? {}).map(d => d.produkt))]);
+  const potrzebne = new Set([...nowe.flatMap(p => p.skladniki.map(x => x.produkt)), ...noweListy.flatMap(l => [l, ...(l.sklad?.listy ?? [])]).flatMap(l => Object.values(l.dodane ?? {}).map(d => d.produkt))]);
   for (const [id, p] of Object.entries(lokalny.produkty)) {
     if (Object.hasOwn(s.produkty, id)) continue;
     if (poNazwie.has(klucz(p))) zamiana[id] = poNazwie.get(klucz(p));
@@ -119,12 +119,13 @@ export function polacz(lokalny, wspolny) {
   for (const p of nowe) s.przepisy.push({ ...structuredClone(p), skladniki: p.skladniki.map(x => ({ ...x, produkt: zamiana[x.produkt] ?? x.produkt })) });
   for (const [d, t] of Object.entries(lokalny.tygodnie)) if (!s.tygodnie[d]) s.tygodnie[d] = structuredClone(t);
   const nowyId = id => zamiana[id] ?? id;
-  for (const l of structuredClone(noweListy)) {
+  const noweId = l => {
     for (const d of Object.values(l.dodane ?? {})) d.produkt = nowyId(d.produkt);
     l.kupione = naMape(Object.entries(l.kupione), ([id, v]) => [nowyId(id), v]); l.usuniete = l.usuniete.map(nowyId);
     if (l.poprawki) l.poprawki = naMape(Object.entries(l.poprawki), ([id, v]) => [nowyId(id), v]);
-    s.listy.push(l);
-  }
+    l.sklad?.listy.forEach(noweId);
+  };
+  for (const l of structuredClone(noweListy)) { noweId(l); s.listy.push(l); }
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
   s.slowa = { ...structuredClone(lokalny.slowa), ...s.slowa };

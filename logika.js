@@ -400,7 +400,7 @@ export function kopiaPozycji(stan, l, dzis, id) {
     dodane: Object.fromEntries(produkty.filter(sa).map((p, i) => [nrPozycji(id, i), { produkt: p.id, ilosc: p.ilosc }])),
   };
 }
-export const naListach = (stan, id) => stan.listy.some(l => Object.values(l.dodane ?? {}).some(d => d.produkt === id));
+export const naListach = (stan, id) => stan.listy.flatMap(l => [l, ...(l.sklad?.listy ?? [])]).some(l => Object.values(l.dodane ?? {}).some(d => d.produkt === id));
 // Składniki jednego przepisu na podaną liczbę porcji, do pola dodane
 export const skladnikiNaListe = (stan, p, porcje, id) => Object.fromEntries(p.skladniki.filter(s => s.ilosc !== null || !produkt(stan, s.produkt).wDomu)
   .map((s, i) => [nrPozycji(id, i), { produkt: s.produkt, ilosc: s.ilosc === null ? null : s.ilosc / p.porcje * porcje }]));
@@ -462,7 +462,7 @@ function dolej(stan, cel, l, produkty, dzis) {
 export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
   let { cel, zrodlo } = kierunekLaczenia(pierwsza, druga); const widac = l => naLiscie(l, produktyListy(stan, l, dzis)), dolaczona = nazwaListy(zrodlo);
   const razem = ileZlaczonych(cel) + ileZlaczonych(zrodlo), polaczone = razem > MAX_STOS ? [dolaczona] : [...(cel.polaczone ?? []), dolaczona, ...(zrodlo.polaczone ?? [])];
-  const odloz = [zrodlo];
+  const odloz = [zrodlo], sklad = nowySklad(stan, cel, zrodlo, dzis);
   if (cel.rodzaj === 'menu' && zrodlo.rodzaj === 'menu') {
     const stara = cel; odloz.push(stara);
     cel = nowaLista({ rodzaj: 'dodatkowa', nazwa: wolnaNazwa(stan.listy.filter(l => !odloz.includes(l) && !wArchiwum(l, dzis)), stara.nazwa || `Menu ${opisDni(stara.od, stara.doDnia)}`), ...Object.fromEntries(['kolor', 'wlepka', 'miejsce', 'autor'].filter(k => stara[k] !== undefined).map(k => [k, stara[k]])), ...nowa }, dzis);
@@ -474,8 +474,61 @@ export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
     stan.listy.push(cel);
   } else dolej(stan, cel, zrodlo, widac(zrodlo), dzis);
   cel.polaczone = polaczone; cel.zmiana = dzis;
+  cel.sklad = { listy: sklad, ids: [...Object.keys(cel.dodane ?? {}), ...cel.dopisane.map(d => d.id)] };
   for (const l of odloz) doArchiwum(stan, l, dzis);
   return cel;
+}
+// ---- Rozłączanie list ----
+// sklad: { listy: listy sprzed połączenia, w całości; ids: wpisy, które były na wspólnej liście zaraz po połączeniu }
+// Co było kupione albo odznaczone na wspólnej liście, przechodzi na listę sprzed połączenia. Gdy nie wiadomo, której części dotyczy, zostaje jak było.
+function przeniesKupione(stan, l, listy, dzis) {
+  const widac = x => naLiscie(x, produktyListy(stan, x, dzis)), czesci = listy.map(o => [o, new Map(widac(o).map(p => [p.id, p]))]);
+  for (const p of widac(l)) {
+    const maja = czesci.filter(([, m]) => m.has(p.id));
+    if (czyKupione(l, p)) { for (const [o, m] of maja) { const q = m.get(p.id); if (!czyKupione(o, q)) o.kupione[p.id] = Math.min(q.ilosc ?? 0, l.kupione[p.id]); } }
+    else if (!Object.hasOwn(l.kupione, p.id) && maja.every(([o, m]) => czyKupione(o, m.get(p.id)))) for (const [o] of maja) delete o.kupione[p.id];
+  }
+  const poId = new Map(l.dopisane.map(d => [d.id, d]));
+  for (const d of listy.flatMap(o => o.dopisane)) {
+    const te = poId.has(d.id) ? [poId.get(d.id)] : l.dopisane.filter(x => kluczSlowa(x.nazwa) === kluczSlowa(d.nazwa)); // zsumowany dopisek ma id z drugiej listy
+    if (te.length && te.every(x => !!x.odhaczona === !!te[0].odhaczona)) d.odhaczona = !!te[0].odhaczona;
+  }
+}
+// Kopie list, z których powstała ta lista (albo jej samej). Rzeczy dodane po połączeniu trafiają na listę dom.
+function rozlozona(stan, l, dzis, wraca = () => true) {
+  if (!l.sklad) return [structuredClone(l)];
+  const listy = structuredClone(l.sklad.listy).filter(wraca), dom = listy.find(x => x.id === l.id) ?? listy[0], znane = new Set(l.sklad.ids);
+  if (!dom) return [];
+  for (const o of listy) if (o.dodane) o.dodane = Object.fromEntries(Object.entries(o.dodane).filter(([, d]) => stan.produkty[d.produkt]));
+  const dodane = Object.entries(l.dodane ?? {}).filter(([id]) => !znane.has(id)), dopisane = l.dopisane.filter(d => !znane.has(d.id));
+  przeniesKupione(stan, { ...l, dopisane: l.dopisane.filter(d => znane.has(d.id)) }, listy, dzis);
+  if (dodane.length) { dodajNaListe(dom, structuredClone(Object.fromEntries(dodane))); przeniesKupione(stan, { ...l, dopisane: [] }, [dom], dzis); }
+  dom.dopisane.push(...structuredClone(dopisane));
+  return listy;
+}
+// Ta sama lista może być w obu stosach (wyjęta z archiwum i dołączona znowu); liczy się ta, którą właśnie łączymy
+function nowySklad(stan, cel, zrodlo, dzis) {
+  const w = new Map();
+  for (const l of [cel, zrodlo]) for (const o of rozlozona(stan, l, dzis)) if (!w.has(o.id) || o.id === l.id) w.set(o.id, o);
+  return [...w.values()];
+}
+// Lista, którą ktoś wyjął już z archiwum, żyje własnym życiem, więc rozłączanie jej nie rusza
+const wrocilaJuz = (stan, l, dzis) => o => o.id !== l.id && stan.listy.some(x => x.id === o.id && !wArchiwum(x, dzis));
+// Listy, które wrócą po rozłączeniu; pusto, gdy nie ma czego rozłączać. dom: ta, na którą trafią rzeczy dodane po połączeniu.
+export function poRozlaczeniu(stan, l, dzis) {
+  const byla = wrocilaJuz(stan, l, dzis), listy = (l.sklad?.listy ?? []).filter(o => !byla(o));
+  return { listy, dom: listy.find(o => o.id === l.id) ?? listy[0] };
+}
+export function rozlaczListe(stan, l, dzis) {
+  const byla = wrocilaJuz(stan, l, dzis), listy = l.sklad ? rozlozona(stan, l, dzis, o => !byla(o)) : [];
+  if (!listy.length) return [];
+  const ids = new Set([l.id, ...listy.map(o => o.id)]), reszta = stan.listy.filter(x => !ids.has(x.id)), czynne = reszta.filter(x => !wArchiwum(x, dzis));
+  for (const o of listy) {
+    if (o.nazwa && nazwaZajeta(czynne, o.nazwa)) o.nazwa = wolnaNazwa([...czynne, ...listy.filter(x => x !== o)], o.nazwa);
+    o.zmiana = dzis; if (wArchiwum(o, dzis)) o.przywrocona = dzis;
+  }
+  stan.listy = [...reszta, ...listy]; zamrozListy(stan, dzis);
+  return listy;
 }
 // Id dań, z których liczy się lista z menu (te same dni co produktyListy)
 export function daniaListy(stan, l, dzis) {
@@ -679,12 +732,17 @@ export function sprawdzStan(s) {
   const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);
   ok(Array.isArray(s.listy));
   const okDodane = d => d === undefined || (d && typeof d === 'object' && !Array.isArray(d) && Object.values(d).every(x => typeof x?.produkt === 'string' && (x.ilosc === null || (Number.isFinite(x.ilosc) && x.ilosc >= 0))));
-  for (const l of s.listy) {
+  const okCala = l => {
     ok(l?.poprawki === undefined || (l.poprawki && typeof l.poprawki === 'object' && !Array.isArray(l.poprawki) && Object.values(l.poprawki).every(Number.isFinite)));
     ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.polaczone === undefined || (Array.isArray(l.polaczone) && l.polaczone.every(n => typeof n === 'string'))) && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
     ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
     okLista(l); ok(okDodane(l.dodane));
+  };
+  for (const l of s.listy) {
+    okCala(l);
+    // zły zapis sprzed połączenia zabiera tylko możliwość rozłączenia
+    if (l.sklad !== undefined) try { ok(Array.isArray(l.sklad?.listy) && l.sklad.listy.length && Array.isArray(l.sklad.ids) && l.sklad.ids.every(id => typeof id === 'string')); l.sklad.listy.forEach(okCala); } catch { delete l.sklad; }
   }
   for (const [data, t] of Object.entries(s.tygodnie)) {
     ok(/^\d{4}-\d\d-\d\d$/.test(data) && Number.isInteger(t?.porcje) && t.porcje > 0 && Array.isArray(t.dni) && t.dni.length === 7);

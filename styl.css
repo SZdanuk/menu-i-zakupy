@@ -136,7 +136,15 @@ label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)
 .zakup>.pozycja{color:inherit}
 .zakup>.przywroc{border:1px solid var(--linia);color:inherit}
 .pusto{padding:28px 0;text-align:center}
-#dopisz{display:flex;gap:8px}
+#dopisz{display:flex;flex-wrap:wrap;gap:8px}
+#dopisz>input{flex:1;width:0}
+#podpowiedzi{flex:0 0 calc(100% + 32px);margin-inline:-16px;padding:2px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#podpowiedzi[hidden]{display:none}
+#podpowiedzi button{display:flex;align-items:center;gap:6px;border-radius:99px;padding-inline:14px;white-space:nowrap}
+#podpowiedzi .jest{color:var(--szary);border-style:dashed}
+#podpowiedzi .jest>svg{width:18px;height:18px}
+#podpowiedzi .ikona{font-style:normal}
+body:has(#podpowiedzi:not([hidden])) :is(#dymek,#nowa){bottom:calc(var(--nav) + 132px)}
 /* otwarta lista: dopisywanie stale pod kciukiem (nad klawiaturą, gdy jest), licznik w nagłówku, niższe wiersze */
 .dolny{position:fixed;z-index:2;left:0;right:0;bottom:max(var(--nav),var(--klawiatura,0px));max-width:720px;margin:auto;padding:8px 16px;border-top:1px solid var(--linia);background:var(--ekran)}
 .naliscie{padding-bottom:56px}

@@ -34,7 +34,7 @@ export function numerTygodnia(tydzien) {
 export const dniOd = (tydzien, dzis) => DNI_TYGODNIA.filter(i => przesun(tydzien, i) >= dzis);
 
 // ---- Stan ----
-export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], ulubione: [], osoby: [], listy: [] });
+export const nowyStan = () => ({ wersja: WERSJA, produkty: {}, przepisy: [], tygodnie: {}, znane: [], ukryte: [], ulubione: [], osoby: [], listy: [], slowa: {} });
 export const nowyTydzien = () => ({
   porcje: PORCJE,
   dni: Array.from({ length: 7 }, (_, i) => ({ praca: i < 5, pusty: false, s: null, o: null, k: null })),
@@ -145,6 +145,52 @@ export function szukajProduktow(stan, fraza) {
   const czysty = t => bezOgonkow(t).replace(/[^a-z0-9]+/g, ' ').trim(), f = czysty(fraza), dalej = p => !czysty(p.nazwa).startsWith(f);
   return Object.entries(stan.produkty).map(([id, p]) => ({ id, ...p })).filter(p => pasuje(czysty(p.nazwa), fraza))
     .sort((a, b) => dalej(a) - dalej(b) || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+// ---- Podpowiedzi przy dopisywaniu na listę ----
+// stan.slowa: { klucz: { nazwa, ile (razy kupione), dzien, ukryte (czas „Nie podpowiadaj”, 0 = nie) } }
+const MAX_SLOW = 600;
+// Ilość wpisana razem z nazwą: „Kawa 2”, „2 x mleko”, „Ziemniaki 1,5 kg”. Liczba z % albo litrażem w środku należy do nazwy.
+const MIARY = [['x|sztuk[ai]?|szt', 'szt.'], ['kg', 'kg'], ['dag|dkg', 'dag'], ['gr|g', 'g'], ['ml', 'ml'], ['litr(?:y|ów)?|l', 'l'], ['opak|op|paczk[aię]', 'opak.']];
+const ILOSC = String.raw`(\d+(?:[.,]\d+)?)\s*(${MIARY.map(m => m[0]).join('|')})?\.?`, NA_POCZATKU = new RegExp(`^${ILOSC}\\s+(?=\\S)`, 'i'), NA_KONCU = new RegExp(`,?\\s+(?:x\\s*)?${ILOSC}$`, 'i');
+const SAMA_MIARA = new RegExp(`^(?:${MIARY.map(m => m[0]).join('|')})\\.?$`, 'i'); // „2 kg” bez nazwy
+// Nazwy, w których sama liczba nie jest ilością: „Omega 3”, „Witamina B 12”, „Śmietana 18”
+const LICZBA_W_NAZWIE = (nazwa, v) => /^(omega|koenzym q|witamina [a-z])$/.test(czyste(nazwa)) || (/^smietan/.test(czyste(nazwa)) && [12, 18, 22, 30, 36].includes(v));
+export function rozbijDopisek(tekst) {
+  const t = tekst.trim();
+  for (const w of [NA_KONCU, NA_POCZATKU]) {
+    const m = t.match(w), nazwa = m && t.replace(w, '').trim(), v = m && +m[1].replace(',', '.');
+    if (!m || !/\p{L}/u.test(nazwa) || SAMA_MIARA.test(nazwa) || !(v > 0)) continue;
+    const jednostka = m[2] ? MIARY.find(([x]) => new RegExp(`^(?:${x})$`, 'i').test(m[2]))[1] : 'szt.';
+    if (m[2] ? v > 99999 || (!Number.isInteger(v) && ['szt.', 'opak.'].includes(jednostka)) : v > 99 || !Number.isInteger(v) || LICZBA_W_NAZWIE(nazwa, v)) continue;
+    return { nazwa, ilosc: v, jednostka };
+  }
+  return { nazwa: t };
+}
+export const bezIlosci = nazwa => rozbijDopisek(nazwa.replace(/\s*\([^)]*\)/g, '')).nazwa;
+const czyste = t => bezOgonkow(t).replace(/[^a-z0-9]+/g, ' ').trim();
+export const kluczSlowa = nazwa => czyste(bezIlosci(nazwa));
+// Odhaczenie uczy, cofnięcie odhaczenia odejmuje. powstal: kiedy ktoś dopisał tę pozycję; ukryte słowo wraca, gdy wpisano je ponownie później
+export function policzSlowo(stan, nazwa, kupione, dzis, powstal = 0) {
+  const k = kluczSlowa(nazwa), s = Object.hasOwn(stan.slowa, k) ? stan.slowa[k] : null;
+  if (!k) return;
+  if (!kupione) { if (s && !s.ukryte) { if (s.ile > 1) s.ile--; else delete stan.slowa[k]; } return; }
+  if (s?.ukryte && powstal <= s.ukryte) return;
+  stan.slowa[k] = { nazwa: s?.nazwa ?? bezIlosci(nazwa), ile: (s?.ile ?? 0) + 1, dzien: dzis, ukryte: 0 };
+  const nadmiar = Object.keys(stan.slowa).length - MAX_SLOW;
+  if (nadmiar > 0) for (const [x] of Object.entries(stan.slowa).filter(([x, w]) => x !== k && !w.ukryte).sort(([, a], [, b]) => a.ile - b.ile || a.dzien.localeCompare(b.dzien)).slice(0, nadmiar)) delete stan.slowa[x];
+}
+export function niePodpowiadaj(stan, nazwa, dzis, teraz) { const k = kluczSlowa(nazwa); if (k) stan.slowa[k] = { nazwa: bezIlosci(nazwa), ile: 0, dzien: dzis, ukryte: teraz }; }
+// Najpierw nazwy zaczynające się od frazy, wśród nich najczęściej kupowane, potem krótsze, czyli ogólniejsze. jest: taka rzecz czeka już na liście
+export function podpowiedzi(stan, startowe, fraza, lista, dzis, ile = 12) {
+  fraza = rozbijDopisek(fraza).nazwa; // „kawa 2” dalej podpowiada kawę
+  const f = czyste(fraza);
+  if (!f) return [];
+  const pula = new Map(Object.entries(stan.slowa)), naLiscie_ = new Set();
+  for (const n of [...Object.values(stan.produkty).map(p => bezIlosci(p.nazwa)), ...startowe]) { const k = kluczSlowa(n); if (k && !pula.has(k)) pula.set(k, { nazwa: n, ile: 0 }); }
+  for (const d of lista.dopisane) if (!d.odhaczona) naLiscie_.add(kluczSlowa(d.nazwa));
+  for (const p of naLiscie(lista, produktyListy(stan, lista, dzis))) if (!czyKupione(lista, p)) naLiscie_.add(kluczSlowa(p.nazwa));
+  return [...pula].filter(([k, s]) => !s.ukryte && pasuje(k, fraza)).map(([k, s]) => ({ nazwa: s.nazwa, ile: s.ile, jest: naLiscie_.has(k), dalej: !k.startsWith(f) }))
+    .sort((a, b) => a.dalej - b.dalej || b.ile - a.ile || a.nazwa.length - b.nazwa.length || a.nazwa.localeCompare(b.nazwa, 'pl')).slice(0, ile).map(({ nazwa, jest }) => ({ nazwa, jest }));
 }
 // Alergeny ze składników: {lista, nieznane: nazwy produktów, o których nic nie wiemy}
 export function alergeny(stan, p) {
@@ -305,16 +351,17 @@ export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.set
 export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
 // Ręczna zmiana ilości to różnica, więc nowe danie w menu dalej dolicza swoje. zPrzepisow: ilość sprzed zmiany.
 const setna = v => Math.round(v * 1000) / 1000, masa = j => j === 'g' || j === 'ml';
-export const najmniej = j => masa(j) ? 10 : 1;
+const duze = j => j === 'kg' || j === 'l';
+export const najmniej = j => masa(j) ? 10 : duze(j) ? .1 : j === 'dag' ? 5 : 1;
 function poprawiona(p, r) {
   if (p.ilosc === null || !Number.isFinite(r) || !r) return p;
   const v = setna(p.ilosc + r);
   return { ...p, ilosc: v > 0 ? v : Math.min(najmniej(p.jednostka), p.ilosc), zPrzepisow: p.ilosc };
 }
-// Następna okrągła ilość: gramy i mililitry co 50, a do 100 co 10; sztuki i kromki co 1
+// Następna okrągła ilość: gramy i mililitry co 50, a do 100 co 10; kilogramy i litry co 0,5, a do 1 co 0,1; dekagramy co 5; reszta co 1
 export function krokIlosci(v, j, wGoreCzy) {
-  const k = !masa(j) ? 1 : v < 100 || (v === 100 && !wGoreCzy) ? 10 : 50;
-  return Math.max(najmniej(j), wGoreCzy ? (Math.floor(v / k + 1e-9) + 1) * k : (Math.ceil(v / k - 1e-9) - 1) * k);
+  const malo = g => v < g || (v === g && !wGoreCzy), k = masa(j) ? (malo(100) ? 10 : 50) : duze(j) ? (malo(1) ? .1 : .5) : j === 'dag' ? 5 : 1;
+  return setna(Math.max(najmniej(j), wGoreCzy ? (Math.floor(v / k + 1e-9) + 1) * k : (Math.ceil(v / k - 1e-9) - 1) * k));
 }
 export function ustawIlosc(l, p, ile) {
   const r = setna(ile - (p.zPrzepisow ?? p.ilosc));
@@ -347,9 +394,9 @@ export const doArchiwum = (stan, l, dzis) => { l.archiwum = dzis; delete l.miejs
 const nrPozycji = (id, i) => `${id}-${String(i).padStart(3, '0')}`;
 export function kopiaPozycji(stan, l, dzis, id) {
   const produkty = naLiscie(l, produktyListy(stan, l, dzis)).filter(p => p.ilosc !== null || !p.wDomu), sa = p => stan.produkty[p.id]?.jednostka === p.jednostka;
-  const nazwy = [...l.dopisane.map(d => d.nazwa), ...produkty.filter(p => !sa(p)).map(p => [p.nazwa, zapisIlosci(p.ilosc, p.jednostka)].filter(Boolean).join(', '))];
+  const nazwy = [...l.dopisane, ...produkty.filter(p => !sa(p))].map(p => ({ nazwa: p.nazwa, ...ileDopisku(p) }));
   return {
-    dopisane: nazwy.map((nazwa, i) => ({ id: nrPozycji(id, i), nazwa, odhaczona: false })),
+    dopisane: nazwy.map((d, i) => ({ id: nrPozycji(id, i), ...d, odhaczona: false })),
     dodane: Object.fromEntries(produkty.filter(sa).map((p, i) => [nrPozycji(id, i), { produkt: p.id, ilosc: p.ilosc }])),
   };
 }
@@ -377,7 +424,7 @@ export const zArchiwum = (stan, l, dzis) => { delete l.archiwum; delete l.miejsc
 export function tekstListy(stan, l, dzis, { opis = '', ikona = null, znaczek = () => '' } = {}) {
   const produkty = naLiscie(l, produktyListy(stan, l, dzis)), doKupienia = produkty.filter(p => !czyKupione(l, p)), kreska = '━'.repeat(22);
   const wiersz = (znak, nazwa, ilosc = '', druga = '', dzial = '', obrazek = '') => `${znak} ${ikona ? (obrazek || ikona(nazwa, dzial)) + ' ' : ''}${nazwa}${ilosc ? ` – ${ilosc}` : ''}${druga ? ` (${druga})` : ''}`;
-  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, '', '', '', N.klasa(d.id) ? znaczek(d.nazwa) : '');
+  const zProduktu = znak => p => wiersz(znak, p.nazwa, zapisIlosci(p.ilosc, p.jednostka), drugaMiara(p.ilosc, p), p.dzial), zDopisku = znak => d => wiersz(znak, d.nazwa, iloscDopisku(d), '', '', N.klasa(d.id) ? znaczek(d.nazwa) : '');
   const dopisane = l.dopisane.filter(d => !d.odhaczona).map(zDopisku('☐'));
   const kupione = [...l.dopisane.filter(d => d.odhaczona).map(zDopisku('☑')), ...produkty.filter(p => czyKupione(l, p)).map(zProduktu('☑'))];
   const grupy = [...(dopisane.length ? [['Dopisane', dopisane]] : []), ...pogrupuj(doKupienia).map(g => [g.nazwa, g.pozycje.map(zProduktu('☐'))])];
@@ -438,6 +485,9 @@ export const naLiscie = (tydzien, lista) => lista.filter(p => !tydzien.usuniete.
 // ---- Liczby ----
 // Ilość do gotowania po przeliczeniu: pełne gramy, sztuki do połówek (mniejsze zostają dokładne)
 export const doGotowania = (v, j) => (j === 'g' || j === 'ml') ? (v >= 10 ? Math.round(v) : v) : (v >= 0.5 ? Math.round(v * 2) / 2 : v);
+// Dopisek może mieć ilość („Kawa 2”); bez niej liczy się jak jedna sztuka, ale nic nie pokazujemy
+export const ileDopisku = d => Number.isFinite(d.ilosc) && d.ilosc > 0 && typeof d.jednostka === 'string' ? { ilosc: d.ilosc, jednostka: d.jednostka } : {};
+export const iloscDopisku = d => zapisIlosci(ileDopisku(d).ilosc ?? null, d.jednostka);
 export const liczba = v => v.toLocaleString('pl', { maximumFractionDigits: 2, useGrouping: false });
 export function zapisIlosci(v, j) {
   if (v === null) return '';
@@ -550,10 +600,13 @@ export function sprawdzStan(s) {
   s.osoby ??= []; // dane sprzed wprowadzenia kalorii
   ok(Array.isArray(s.osoby) && s.osoby.every(o => typeof o?.id === 'string' && typeof o.nazwa === 'string' && (o.kcal === null || (Number.isFinite(o.kcal) && o.kcal > 0))));
   ok(Array.isArray(s.znane) && s.tygodnie && typeof s.tygodnie === 'object');
-  const okLista = l => ok(l.kupione && typeof l.kupione === 'object' && Array.isArray(l.dopisane) && l.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string') && Array.isArray(l.usuniete) && l.usuniete.every(id => typeof id === 'string'));
+  const okLista = l => { okPola(l); for (const d of l.dopisane) if (!ileDopisku(d).ilosc) { delete d.ilosc; delete d.jednostka; } };
+  const okPola = l => ok(l.kupione && typeof l.kupione === 'object' && Array.isArray(l.dopisane) && l.dopisane.every(d => typeof d?.id === 'string' && typeof d.nazwa === 'string') && Array.isArray(l.usuniete) && l.usuniete.every(id => typeof id === 'string'));
   s.ukryte ??= []; // dane sprzed wprowadzenia ukrywania
   s.ulubione ??= []; // dane sprzed wprowadzenia ulubionych
   for (const k of ['ukryte', 'ulubione']) ok(Array.isArray(s[k]) && s[k].every(id => typeof id === 'string'));
+  // podpowiedzi to tylko wygoda, więc zły wpis po prostu znika
+  s.slowa = Object.fromEntries(Object.entries(s.slowa && typeof s.slowa === 'object' ? s.slowa : {}).filter(([k, w]) => k && typeof w?.nazwa === 'string' && Number.isInteger(w.ile) && w.ile >= 0 && typeof w.dzien === 'string').map(([k, w]) => [k, { nazwa: w.nazwa, ile: w.ile, dzien: w.dzien, ukryte: +w.ukryte || 0 }]));
   if (s.zakres) { ok(!sprawdzZakres(String(s.zakres.od), String(s.zakres.doDnia))); okLista(s.zakres); } else delete s.zakres; // dawne „wybrane dni”
   s.listy ??= []; // dane sprzed wprowadzenia list
   const dzien = d => /^\d{4}-\d\d-\d\d$/.test(d);

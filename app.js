@@ -1,6 +1,7 @@
 import * as L from './logika.js';
 import * as K from './kolory.js';
 import { ikona } from './ikony.js';
+import { SLOWA } from './slowa.js';
 import N from './dodatki.js';
 import { notatnik, miniatura, OKLADKI, DREWNO } from './notatniki.js';
 import { ZDJECIA } from './zdjecia.js';
@@ -264,7 +265,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 let wariant = false;
 try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
@@ -389,7 +390,7 @@ const WIDOKI = {
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
     const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '', inna = false) => `<div class="zakup"><label class="pozycja" data-menu-pozycji><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b${inna ? ' class="zmieniona"' : ''}>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
-    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial, '', p.zPrzepisow !== undefined);
+    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, L.iloscDopisku(d), d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial, '', p.zPrzepisow !== undefined);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
     for (const p of widoczne) if (!L.czyKupione(t, p)) naMiejscu.ids.add(p.id);
@@ -399,7 +400,7 @@ const WIDOKI = {
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
     const sa = widoczne.length || t.dopisane.length;
     return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}</div>${sa ? `<button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button>` : ''}</div>${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
-    `<div class="naliscie"><form id="dopisz" class="dolny"><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
+    `<div class="naliscie"><form id="dopisz" class="dolny"><div id="podpowiedzi" role="group" aria-label="Podpowiedzi" hidden></div><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa 2" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
       ${dopisane(false).length ? `<h2>Dopisane</h2><div class="karta">${dopisane(false).map(pozD).join('')}</div>` : ''}
       ${L.pogrupuj(produkty(false)).map(g => `<h2>${esc(g.nazwa)}</h2><div class="karta">${g.pozycje.map(pozP).join('')}</div>`).join('')}
       ${lista.length || t.dopisane.length ? '' : `<p class="pusto szary">${menu ? 'W te dni nie ma jeszcze dań. Wybierz je w zakładce Tydzień, a produkty pojawią się tutaj.' : 'Lista jest pusta. Dopisz pierwszy produkt.'}</p>`}
@@ -470,10 +471,21 @@ function rysuj(fokus) {
   const chip = document.querySelector('.chipy .glowny');
   if (chipy !== undefined && $('fs')) $('fs').parentElement.scrollLeft = chipy; // przy zaznaczaniu kilku pasek nie skacze
   else if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 80; // wybrany filtr ma być widoczny
-  if (dopisek && $('dopisek')) $('dopisek').value = dopisek;
+  if (dopisek && $('dopisek')) { $('dopisek').value = dopisek; pokazPodpowiedzi(); }
   if (aktywny) $(aktywny)?.focus({ preventScroll: true });
   if (!szkic) document.documentElement.style.setProperty('--nav', $('zakladki').offsetHeight + 'px');
   pokazObecnosc(); nadaj();
+}
+// Podpowiedzi nad polem „Dopisz”: dotknięcie dodaje, przytrzymanie pozwala wyrzucić słowo
+function pokazPodpowiedzi() {
+  const p = $('podpowiedzi'), t = otwartaLista(); if (!p || !t) return;
+  const l = L.podpowiedzi(S, SLOWA, $('dopisek').value, t, dzis());
+  p.hidden = !l.length; p.scrollLeft = 0;
+  p.innerHTML = l.map(({ nazwa, jest }) => `<button type="button" data-podpowiedz="${esc(nazwa)}"${jest ? ' class="jest"' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${ikona(nazwa)}</i>` : ''}<span>${esc(nazwa)}</span>${jest ? `${znak('ptaszek')}<span class="sr">, już na liście</span>` : ''}</button>`).join('');
+}
+function dopisz(nazwa) { // z podpowiedzi przychodzi nazwa, a ilość jest w polu: „kaw 2”
+  const wpis = L.rozbijDopisek($('dopisek').value); $('dopisek').value = '';
+  if ((nazwa ?? wpis.nazwa) && otwartaLista()) { listaDoZmiany().dopisane.push({ id: Date.now().toString(36), ...wpis, ...(nazwa ? { nazwa } : {}), odhaczona: false }); zmien('dopisek'); }
 }
 const zmien = fokus => { if (cofniecie && !cofniecie.swieze) dymek(''); zapisz(); rysuj(fokus); };
 function naGore() { scrollTo(0, 0); $('gora').querySelector('h1').focus({ preventScroll: true }); }
@@ -791,6 +803,8 @@ const KLIK = {
       <p class="blad pole" id="g-blad" role="alert"></p></form>`, '<button class="glowny" id="g-zaloguj" form="logowanie">Zaloguj się</button><button data-zamknij>Anuluj</button>');
   },
   wyloguj() { potwierdz('Wylogować się? Zmiany z tego telefonu przestaną trafiać do wspólnej bazy.', 'Wyloguj', () => chmura.wyloguj()); },
+  podpowiedz(v, e) { if (e.target.closest('.jest')) { dymek(`„${v}” już jest na liście.`); $('dopisek').focus({ preventScroll: true }); } else dopisz(v); },
+  niePodpowiadaj(v) { L.niePodpowiadaj(S, v, dzis(), Date.now()); $('okno').close(); zmien('dopisek'); },
   eksport, import() { $('plik').click(); },
   tak() { const a = poPotwierdzeniu; poPotwierdzeniu = null; $('okno').close(); a?.(); zmien(); },
   zamknij() { $('okno').close(); },
@@ -841,29 +855,36 @@ function ustawPrzy(r, zapas = 0) {
   o.style.setProperty('--x', miejsce(r.left, innerWidth, o.offsetWidth) + 'px');
   o.style.setProperty('--y', miejsce(r.bottom + 8 + wys + 12 <= innerHeight ? r.bottom + 8 : r.top - wys - 8, innerHeight, wys) + 'px');
 }
+function menuPodpowiedzi(nazwa, r) {
+  okno(`<h2 tabindex="-1" autofocus>${esc(nazwa)}</h2><div class="opcje"><button class="pozycja" data-nie-podpowiadaj="${esc(nazwa)}">${znak('ukryj')}<span>Nie podpowiadaj</span></button></div><p class="szary">Wróci, gdy znowu to wpiszesz i kupisz.</p>`, '', 'przy-liscie');
+  ustawPrzy(r);
+}
 // Menu przytrzymanego produktu albo dopisku. Przy każdej zmianie ilości podmieniają się tylko liczby, więc przyciski zostają pod palcem.
 let pozycjaMenu = '';
-const produktZMenu = () => { const p = otwartaLista() && policzListe().find(x => 'k-' + x.id === pozycjaMenu); if (!p) $('okno').close(); return p; };
+const dopisekZMenu = d => ({ dopisek: d.id, ilosc: d.ilosc ?? 1, jednostka: d.jednostka ?? 'szt.' });
+const produktZMenu = () => { const t = otwartaLista(), d = t?.dopisane.find(x => 'd-' + x.id === pozycjaMenu); if (d) return dopisekZMenu(d); const p = t && policzListe().find(x => 'k-' + x.id === pozycjaMenu); if (!p) $('okno').close(); return p; };
 function menuPozycji(id) {
   const t = otwartaLista(), r = $(id)?.closest('.zakup').getBoundingClientRect(); if (!t || !r) return;
   const d = id[0] === 'd' && t.dopisane.find(x => 'd-' + x.id === id), p = !d && policzListe().find(x => 'k-' + x.id === id); if (!d && !p) return;
   pozycjaMenu = id;
-  const ile = p && p.ilosc !== null && !t.zamrozone, opcja = (klucz, v, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(v)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
-  okno(`<h2 tabindex="-1" autofocus>${esc((d || p).nazwa)}</h2>${ile ? `<p class="szary" id="m-opis"></p>
-    <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(p.jednostka)}</span></label><button type="button" class="kw" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
-    <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
-  if (ile) pokazIlosc(p);
-  ustawPrzy(r, ile && p.zPrzepisow === undefined ? 50 : 0);
+  const q = d ? dopisekZMenu(d) : p, ile = d || (p.ilosc !== null && !t.zamrozone), opcja = (klucz, v, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(v)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
+  okno(`<h2 tabindex="-1" autofocus>${esc((d || p).nazwa)}</h2>${ile ? `<p class="szary" id="m-opis"${d ? ' hidden' : ''}></p>
+    <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(q.jednostka)}</span></label><button type="button" class="kw" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
+    <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile && p ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
+  if (ile) pokazIlosc(q);
+  ustawPrzy(r, ile && p && p.zPrzepisow === undefined ? 50 : 0);
 }
 function pokazIlosc(p) {
   const z = L.zapisIlosci(p.zPrzepisow ?? p.ilosc, p.jednostka), druga = L.drugaMiara(p.ilosc, p), wroc = document.querySelector('[data-ilosc-przepisow]');
   $('m-opis').textContent = `Z przepisów: ${z}${druga ? ` · teraz ${druga}` : ''}`;
   $('m-ilosc').value = L.liczba(p.ilosc); $('m-ilosc').classList.toggle('zmieniona', p.zPrzepisow !== undefined);
   $('m-mniej').disabled = p.ilosc <= L.najmniej(p.jednostka); $('m-blad').textContent = '';
-  wroc.hidden = p.zPrzepisow === undefined; wroc.querySelector('span').textContent = `Przywróć ${z}`;
+  if (wroc) { wroc.hidden = p.zPrzepisow === undefined; wroc.querySelector('span').textContent = `Przywróć ${z}`; }
 }
 function zmienIlosc(p, ile) {
-  L.ustawIlosc(listaDoZmiany(), p, ile); zmien();
+  const l = listaDoZmiany();
+  if (p.dopisek) Object.assign(l.dopisane.find(d => d.id === p.dopisek), { ilosc: ile, jednostka: p.jednostka }); else L.ustawIlosc(l, p, ile);
+  zmien();
   const q = produktZMenu(); if (q) pokazIlosc(q);
 }
 let wzorListy = ''; // lista z archiwum, z której powstaje nowa
@@ -1018,11 +1039,11 @@ function pusc() {
 }
 const doTrzymania = e => { const b = e.target.closest('[data-tryb]'); return b && tryby[b.dataset.tryb] === 'przytrzymaj' ? b : null; };
 // Przytrzymanie listy albo produktu na liście otwiera menu. Puszczenie palca nie może potem otworzyć listy ani odhaczyć produktu.
-const CZAS_MENU = 500, trzymanaLista = e => !widok.przesuwana && e.target.closest('#srodek :is([data-otworz-liste],[data-menu-pozycji])');
+const CZAS_MENU = 500, trzymanaLista = e => !widok.przesuwana && e.target.closest('#srodek :is([data-otworz-liste],[data-menu-pozycji],[data-podpowiedz])');
 let pominKlik = false, start = null;
 function otworzMenu(el) {
   const pozycja = el.querySelector('input')?.id; pusc(); pominKlik = true;
-  if (pozycja) menuPozycji(pozycja); else menuListy(el.dataset.otworzListe);
+  if ('podpowiedz' in el.dataset) menuPodpowiedzi(el.dataset.podpowiedz, el.getBoundingClientRect()); else if (pozycja) menuPozycji(pozycja); else menuListy(el.dataset.otworzListe);
 }
 document.addEventListener('click', e => { if (pominKlik && e.detail) { e.preventDefault(); e.stopPropagation(); } pominKlik = false; }, true);
 document.addEventListener('pointerdown', e => {
@@ -1096,6 +1117,8 @@ document.addEventListener('contextmenu', e => { // prawy przycisk myszy, klawiat
   if (l && !$('okno').open) otworzMenu(l);
 });
 $('okno').addEventListener('close', () => nadaj());
+// dotknięcie podpowiedzi nie zabiera kursora z pola, więc klawiatura zostaje
+document.addEventListener('mousedown', e => { if (e.target.closest('#podpowiedzi')) e.preventDefault(); });
 // Dotknięcie obok okna działa jak „Anuluj”. Liczy się też miejsce naciśnięcia, żeby zaznaczanie tekstu nie zamykało okna.
 let nacisnietoObok = false;
 const obok = e => { const r = $('okno').getBoundingClientRect(); return e.target === $('okno') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
@@ -1106,6 +1129,7 @@ document.addEventListener('focusin', e => { if (e.target.id === 'imie') dawneImi
 document.addEventListener('input', e => {
   const t = e.target;
   if ('szukaj' in t.dataset) { if (t.id === 'szukaj') widok.fraza = t.value; return szukaj(t); }
+  if (t.id === 'dopisek') return pokazPodpowiedzi();
   if (t.id === 'szukaj-skladnik') return znajdzSkladnik(t.value);
   if (t.id === 'imie') { telefon.nazwa = t.value.trim(); return zapiszTelefon(); }
   if (!szkic || $('okno').open) return;
@@ -1129,9 +1153,11 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.kupione) {
     const w = listaDoZmiany(), przed = zostaloNaLiscie();
-    if (t.checked) w.kupione[d.kupione] = policzListe().find(p => p.id === d.kupione).ilosc ?? 0; else delete w.kupione[d.kupione];
+    const p = policzListe().find(p => p.id === d.kupione);
+    if (t.checked) w.kupione[d.kupione] = p.ilosc ?? 0; else delete w.kupione[d.kupione];
+    L.policzSlowo(S, p.nazwa, t.checked, dzis());
     zmien(); poOdhaczeniu(t, t.checked, przed);
-  } else if (d.dopisane) { const przed = zostaloNaLiscie(); listaDoZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); poOdhaczeniu(t, t.checked, przed); }
+  } else if (d.dopisane) { const przed = zostaloNaLiscie(); const x = listaDoZmiany().dopisane.find(x => x.id === d.dopisane); x.odhaczona = t.checked; L.policzSlowo(S, x.nazwa, t.checked, dzis(), parseInt(x.id, 36)); zmien(); poOdhaczeniu(t, t.checked, przed); }
   else if (t.id === 'm-ilosc') {
     const p = produktZMenu(), v = L.czytajIlosc(t.value); if (!p) return;
     if (!v || v > 99999) { t.value = L.liczba(p.ilosc); $('m-blad').textContent = 'Wpisz liczbę większą od zera.'; } else zmienIlosc(p, Math.max(.001, v));
@@ -1188,9 +1214,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'logowanie') return zaloguj();
   if (e.target.id === 'dopisz') {
-    const nazwa = $('dopisek').value.trim();
-    $('dopisek').value = '';
-    if (nazwa && otwartaLista()) { listaDoZmiany().dopisane.push({ id: Date.now().toString(36), nazwa, odhaczona: false }); zmien('dopisek'); }
+    dopisz();
   } else if (e.target.id === 'formularz') {
     const { bledy, przepis } = L.sprawdzPrzepis(szkic, S);
     if (bledy.length) { $('bledy').textContent = bledy.join(' '); $('bledy').scrollIntoView({ block: 'center' }); return; }
@@ -1202,9 +1226,9 @@ document.addEventListener('submit', e => {
   } else if (e.target.id === 'm-formularz') {
     $('m-ilosc').blur(); // zapis robi „change”
   } else if (e.target.id === 'nazwa-pozycji') {
-    const nazwa = $('n-nazwa').value.trim(), d = otwartaLista()?.dopisane.find(x => x.id === e.target.dataset.id);
+    const { nazwa, ...ile } = L.rozbijDopisek($('n-nazwa').value), d = otwartaLista()?.dopisane.find(x => x.id === e.target.dataset.id);
     if (!nazwa) return $('n-nazwa').focus();
-    $('okno').close(); if (d && d.nazwa !== nazwa) { listaDoZmiany(); d.nazwa = nazwa; zmien(); }
+    $('okno').close(); if (d && (d.nazwa !== nazwa || ile.ilosc)) { listaDoZmiany(); Object.assign(d, { nazwa }, ile); zmien(); }
   } else if (e.target.id === 'lista') {
     zapiszListe();
   } else if (e.target.id === 'osoba') {

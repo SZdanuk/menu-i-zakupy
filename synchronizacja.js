@@ -1,6 +1,6 @@
 // Zamiana stanu aplikacji na dokumenty wspólnej bazy i z powrotem. Bez sieci. Testy: testy/synchronizacja.test.js
 // Zasada: wysyłamy tylko różnice, więc dwie osoby mogą naraz zmieniać różne rzeczy w tym samym tygodniu.
-import { nowyStan, nowyTydzien, nazwaListy, POSILKI, naDate, dataIso, przesun } from './logika.js';
+import { ileDopisku, nowyStan, nowyTydzien, nazwaListy, POSILKI, naDate, dataIso, przesun } from './logika.js';
 
 // Miejsca we wspólnej bazie, każde dla osobnego domu. Kto ma dostęp do którego, mówią tylko reguły (firestore.rules).
 export const DOMY = ['dom', 'domy/drugi/dom'];
@@ -14,13 +14,13 @@ const zSlotu = s => typeof s === 'string' ? { przepis: s.slice(2) || null, reczn
 
 const listaNaDok = l => ({
   kupione: { ...l.kupione },
-  dopisane: naMape(l.dopisane, d => [d.id, { nazwa: d.nazwa, odhaczona: !!d.odhaczona }]),
+  dopisane: naMape(l.dopisane, d => [d.id, { nazwa: d.nazwa, odhaczona: !!d.odhaczona, ...ileDopisku(d) }]),
   usuniete: naMape(l.usuniete, id => [id, true]),
 });
 const dokNaListe = dok => ({
   kupione: { ...dok.kupione },
   // wpis bez nazwy: jedna osoba usunęła go, gdy druga odhaczała
-  dopisane: Object.entries(dok.dopisane ?? {}).filter(([, d]) => d.nazwa).map(([id, d]) => ({ id, nazwa: d.nazwa, odhaczona: !!d.odhaczona })).sort((a, b) => a.id < b.id ? -1 : 1),
+  dopisane: Object.entries(dok.dopisane ?? {}).filter(([, d]) => d.nazwa).map(([id, d]) => ({ id, nazwa: d.nazwa, odhaczona: !!d.odhaczona, ...ileDopisku(d) })).sort((a, b) => a.id < b.id ? -1 : 1),
   usuniete: Object.keys(dok.usuniete ?? {}),
 });
 const tydzienNaDok = t => ({
@@ -50,6 +50,7 @@ export function naDokumenty(stan) {
     ulubione: { lista: naMape(stan.ulubione, id => [id, true]) },
     ...(stan.zakres ? { zakres: { od: stan.zakres.od, doDnia: stan.zakres.doDnia, ...listaNaDok(stan.zakres) } } : {}),
     ...naMape(stan.listy, ({ id, kupione, dopisane, usuniete, ...l }) => ['lista:' + id, { ...l, ...listaNaDok({ kupione, dopisane, usuniete }) }]),
+    slowa: { lista: naMape(Object.entries(stan.slowa), ([k, w]) => [k, { ...w }]) },
     osoby: { lista: naMape(stan.osoby, o => [o.id, { nazwa: o.nazwa, kcal: o.kcal }]) },
   };
 }
@@ -59,6 +60,7 @@ export function zDokumentow(dok) {
     const i = klucz.indexOf(':'), id = klucz.slice(i + 1);
     if (klucz === 'znane') s.znane = Object.keys(v.lista ?? {});
     else if (klucz === 'ukryte' || klucz === 'ulubione') s[klucz] = Object.keys(v.lista ?? {});
+    else if (klucz === 'slowa') s.slowa = naMape(Object.entries(v.lista ?? {}).filter(([, w]) => w.nazwa), ([k, w]) => [k, { ...w }]); // bez nazwy: ktoś usunął, gdy druga osoba odhaczała
     else if (klucz === 'zakres') { if (v.od && v.doDnia) s.zakres = { od: v.od, doDnia: v.doDnia, ...dokNaListe(v) }; }
     // bez rodzaju: ktoś usunął listę, gdy druga osoba odhaczała na niej bez zasięgu
     else if (klucz.startsWith('lista:')) { if (v.rodzaj) { const { kupione, dopisane, usuniete, ...l } = v; s.listy.push({ id, ...l, ...dokNaListe(v) }); } }
@@ -93,7 +95,7 @@ export function roznice(stare, nowe) {
   for (const [id, n] of Object.entries(nowe)) {
     const tydzien = id.startsWith('tydzien:');
     // lista zawsze jako pola: dwa telefony mogą przenieść te same dane na tę samą listę
-    if (id === 'znane' || id === 'ukryte' || id === 'ulubione' || id === 'osoby' || tydzien || id.startsWith('lista:') || (id === 'zakres' && stare[id])) {
+    if (id === 'znane' || id === 'ukryte' || id === 'ulubione' || id === 'slowa' || id === 'osoby' || tydzien || id.startsWith('lista:') || (id === 'zakres' && stare[id])) {
       const dane = roznicaPol(stare[id] ?? (tydzien ? tydzienNaDok(nowyTydzien()) : {}), n);
       if (dane) zmiany.push({ id, rodzaj: 'pola', dane });
     } else if (!rowne(stare[id], n)) zmiany.push({ id, rodzaj: 'calosc', dane: n });
@@ -125,6 +127,7 @@ export function polacz(lokalny, wspolny) {
   }
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);
   s.znane = [...new Set([...s.znane, ...lokalny.znane])];
+  s.slowa = { ...structuredClone(lokalny.slowa), ...s.slowa };
   for (const k of ['ukryte', 'ulubione']) s[k] = [...new Set([...s[k], ...lokalny[k]])];
   return s;
 }

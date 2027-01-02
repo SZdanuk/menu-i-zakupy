@@ -1,6 +1,11 @@
 // Numer wersji dla ludzi i lista „Co nowego” w Ustawieniach, najnowsza na początku.
 // Nowa funkcja: druga cyfra (2.1). Same poprawki: trzecia (2.1.1). Duża przebudowa: pierwsza.
 export const NOWOSCI = [
+  ['2.5', '2027-01-02', [
+    'Listy można łączyć: przytrzymaj listę i wybierz „Połącz z inną”. Te same rzeczy się sumują, a dołączona lista trafia do archiwum.',
+    'Połączone listy wyglądają jak notatniki spięte spinaczem.',
+    'Gdy nazwa nowej listy jest już zajęta, aplikacja proponuje numer, np. „Sobota (2)”, albo inną nazwę.',
+  ]],
   ['2.4', '2027-01-02', ['Gdy wszystko na liście jest kupione, notatnik dostaje pieczątkę „KUPIONE”.']],
   ['2.3.3', '2027-01-02', ['Podpis listy utworzonej z menu to teraz „Lista z menu”.']],
   ['2.3.2', '2027-01-02', ['Wlepka z kategorią pojawia się dopiero, gdy pasuje do niej co najmniej 80% rzeczy na liście.']],

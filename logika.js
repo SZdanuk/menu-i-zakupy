@@ -410,6 +410,73 @@ export function dodajNaListe(l, dodane) {
   const wracaja = new Set(Object.values(dodane).map(d => d.produkt));
   l.usuniete = l.usuniete.filter(id => !wracaja.has(id));
 }
+// ---- Zajęte nazwy list ----
+const MAX_NAZWA = 40, takaSama = (l, nazwa) => nazwaListy(l).trim().toLowerCase() === nazwa.trim().toLowerCase();
+export const nazwaZajeta = (listy, nazwa) => listy.some(l => takaSama(l, nazwa));
+// „Sobota”, a gdy jest zajęta, „Sobota (2)”, „Sobota (3)” i tak dalej
+export function wolnaNazwa(listy, nazwa) {
+  if (!nazwaZajeta(listy, nazwa)) return nazwa;
+  const rdzen = nazwa.trim().replace(/\s*\(\d+\)$/, '') || nazwa;
+  for (let n = 2; ; n++) { const x = `${rdzen.slice(0, MAX_NAZWA - String(n).length - 3).trim()} (${n})`; if (!nazwaZajeta(listy, x)) return x; }
+}
+// ---- Łączenie list ----
+// polaczone: nazwy list dołączonych do tej (bez jej własnej). Stos ma najwyżej 3 listy; gdy wyszłoby więcej, dotychczasowy stos liczy się jako jedna.
+export const MAX_STOS = 3;
+export const ileZlaczonych = l => 1 + (l.polaczone?.length ?? 0);
+// Lista z menu zawsze zostaje (dalej liczy się z menu), a z dwóch list z menu powstaje nowa, zwykła
+export const kierunekLaczenia = (pierwsza, druga) => pierwsza.rodzaj === 'menu' && druga.rodzaj !== 'menu' ? { cel: pierwsza, zrodlo: druga } : { cel: druga, zrodlo: pierwsza };
+const WAGI = { g: ['g', 1], dag: ['g', 10], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000] };
+// Suma dwóch ilości dopisków w mierze pierwszego. null = nie da się dodać, więc zostają dwie pozycje. Brak ilości przy sztukach to jedna sztuka.
+function sumaDopiskow(a, b) {
+  const x = ileDopisku(a), y = ileDopisku(b);
+  if (!x.ilosc && !y.ilosc) return {};
+  const jeden = { ilosc: 1, jednostka: 'szt.' }, p = x.ilosc ? x : jeden, q = y.ilosc ? y : jeden, [r, k] = WAGI[p.jednostka] ?? [p.jednostka, 1], [s, m] = WAGI[q.jednostka] ?? [q.jednostka, 1];
+  return r === s ? { ilosc: setna(p.ilosc + q.ilosc * m / k), jednostka: p.jednostka } : null;
+}
+// Dokłada do listy cel pozycje z listy l. produkty: to, co widać na l.
+function dolej(stan, cel, l, produkty, dzis) {
+  const przed = new Map(naLiscie(cel, produktyListy(stan, cel, dzis)).map(p => [p.id, { ilosc: p.ilosc, kupione: czyKupione(cel, p) }])), dodane = {}, kupione = [], ustaw = new Map();
+  let i = 0; const zajete = new Set(Object.keys(cel.dodane ?? {})), nowyNr = () => { let id; do id = nrPozycji(l.id, i++); while (zajete.has(id)); return id; };
+  for (const p of produkty) {
+    const jest = przed.get(p.id), tak = czyKupione(l, p);
+    if (jest && tak && !jest.kupione) continue; // ta część jest już kupiona, zostaje reszta
+    const wpisy = l.rodzaj === 'menu' ? [{ produkt: p.id, ilosc: p.ilosc }] : Object.values(l.dodane ?? {}).filter(d => d.produkt === p.id), sam = jest?.kupione && !tak;
+    if (sam || cel.usuniete.includes(p.id)) { // liczy się tylko to, co dochodzi
+      if (cel.rodzaj !== 'menu') cel.dodane = Object.fromEntries(Object.entries(cel.dodane ?? {}).filter(([, d]) => d.produkt !== p.id));
+      if (cel.poprawki) delete cel.poprawki[p.id];
+      if (p.ilosc !== null) ustaw.set(p.id, p.ilosc);
+    } else if (l.rodzaj !== 'menu' && l.poprawki?.[p.id]) cel.poprawki = { ...cel.poprawki, [p.id]: setna((cel.poprawki?.[p.id] ?? 0) + l.poprawki[p.id]) };
+    for (const d of wpisy) dodane[nowyNr()] = { ...d };
+    if (tak) kupione.push(p.id); else delete cel.kupione[p.id];
+  }
+  dodajNaListe(cel, dodane);
+  const po = () => new Map(produktyListy(stan, cel, dzis).map(p => [p.id, p])), teraz = po();
+  for (const [id, ile] of ustaw) if (teraz.get(id)?.ilosc !== null && teraz.get(id)?.ilosc !== ile) ustawIlosc(cel, teraz.get(id), ile);
+  const gotowe = po(); for (const id of kupione) cel.kupione[id] = gotowe.get(id)?.ilosc ?? 0;
+  for (const d of l.dopisane) {
+    let suma; const x = cel.dopisane.find(x => kluczSlowa(x.nazwa) === kluczSlowa(d.nazwa) && !!x.odhaczona === !!d.odhaczona && (suma = sumaDopiskow(x, d)));
+    if (x) Object.assign(x, suma); else cel.dopisane.push({ ...d, id: cel.dopisane.some(y => y.id === d.id) ? nowyNr() : d.id });
+  }
+}
+// Zwraca listę, na której jest teraz wszystko. Pozostałe idą do archiwum. nowa: dane nowej listy, gdy łączą się dwie z menu.
+export function polaczListy(stan, pierwsza, druga, dzis, nowa = {}) {
+  let { cel, zrodlo } = kierunekLaczenia(pierwsza, druga); const widac = l => naLiscie(l, produktyListy(stan, l, dzis)), dolaczona = nazwaListy(zrodlo);
+  const razem = ileZlaczonych(cel) + ileZlaczonych(zrodlo), polaczone = razem > MAX_STOS ? [dolaczona] : [...(cel.polaczone ?? []), dolaczona, ...(zrodlo.polaczone ?? [])];
+  const odloz = [zrodlo];
+  if (cel.rodzaj === 'menu' && zrodlo.rodzaj === 'menu') {
+    const stara = cel; odloz.push(stara);
+    cel = nowaLista({ rodzaj: 'dodatkowa', nazwa: wolnaNazwa(stan.listy.filter(l => !odloz.includes(l) && !wArchiwum(l, dzis)), stara.nazwa || `Menu ${opisDni(stara.od, stara.doDnia)}`), ...Object.fromEntries(['kolor', 'wlepka', 'miejsce', 'autor'].filter(k => stara[k] !== undefined).map(k => [k, stara[k]])), ...nowa }, dzis);
+    dolej(stan, cel, stara, widac(stara), dzis);
+    // dni, które są na obu listach, liczą się raz
+    const od = zrodlo.od < dzis && zrodlo.doDnia >= dzis ? dzis : zrodlo.od, odC = stara.od < dzis && stara.doDnia >= dzis ? dzis : stara.od, kawalki = [[od, [zrodlo.doDnia, przesun(odC, -1)].sort()[0]], [[od, przesun(stara.doDnia, 1)].sort()[1], zrodlo.doDnia]].filter(([a, b]) => a <= b);
+    const pary = kawalki.flatMap(([a, b]) => paryZakresu(stan, a, b));
+    dolej(stan, cel, zrodlo, naLiscie(zrodlo, sumuj(stan, pary, Object.values(zrodlo.dodane ?? {})).map(p => poprawiona(p, zrodlo.poprawki?.[p.id]))), dzis);
+    stan.listy.push(cel);
+  } else dolej(stan, cel, zrodlo, widac(zrodlo), dzis);
+  cel.polaczone = polaczone; cel.zmiana = dzis;
+  for (const l of odloz) doArchiwum(stan, l, dzis);
+  return cel;
+}
 // Id dań, z których liczy się lista z menu (te same dni co produktyListy)
 export function daniaListy(stan, l, dzis) {
   const ids = [];
@@ -614,7 +681,7 @@ export function sprawdzStan(s) {
   const okDodane = d => d === undefined || (d && typeof d === 'object' && !Array.isArray(d) && Object.values(d).every(x => typeof x?.produkt === 'string' && (x.ilosc === null || (Number.isFinite(x.ilosc) && x.ilosc >= 0))));
   for (const l of s.listy) {
     ok(l?.poprawki === undefined || (l.poprawki && typeof l.poprawki === 'object' && !Array.isArray(l.poprawki) && Object.values(l.poprawki).every(Number.isFinite)));
-    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
+    ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.wlepka === undefined || typeof l.wlepka === 'string') && (l.polaczone === undefined || (Array.isArray(l.polaczone) && l.polaczone.every(n => typeof n === 'string'))) && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
     ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));
     okLista(l); ok(okDodane(l.dodane));

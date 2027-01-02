@@ -274,6 +274,17 @@ header .cofnij{border:0}
 .wlepka+.sr+.pieczatka{margin-top:0}
 :root:is([data-kontrast=light],[data-kontrast=dark]) .wlepka{outline:2px solid #000;background:#ffe14d;color:#000}
 .wlepki button>span{width:26px;text-align:center}
+/* połączone listy: stos spięty spinaczem. Okładki pod spodem to cienie, żeby nie wychodziły na wierzch przy przesuwaniu. */
+.notes.polaczona[class]{--spod1:color-mix(in srgb,var(--ok),#fff 28%);--spod2:color-mix(in srgb,var(--ok),#000 32%);box-shadow:0 0 0 1px #0003,5px 5px 0 var(--spod1),6px 7px 2px #0003}
+.notes.stos3[class]{box-shadow:0 0 0 1px #0003,5px 5px 0 var(--spod1),10px 10px 0 var(--spod2),11px 12px 2px #0003}
+/* pod podkładką z menu leży zwykły notatnik: kartka i brązowa okładka */
+.notes.polaczona.deska[class]{box-shadow:0 0 0 1px #0003,6px 6px 0 #f1e2ba,10px 10px 0 #8a6a3f,11px 12px 2px #0003}
+.notes.stos3.deska[class]{box-shadow:0 0 0 1px #0003,4px 4px 0 #f1e2ba,7px 7px 0 #8a6a3f,10px 10px 0 #f1e2ba,13px 13px 0 #6d5230,14px 15px 2px #0003}
+.notatniki:has(.polaczona){row-gap:34px}
+.spinacz{position:absolute;right:10px;top:-17px;rotate:8deg;z-index:1}
+.polaczona .kartka b{padding-right:18px}
+.polaczona .kartka small{padding-right:16px;overflow-wrap:anywhere}
+.polaczona .new{right:auto;left:-6px}
 .new{position:absolute;top:-10px;right:-8px;padding:3px 9px;border:2px solid var(--ekran);border-radius:99px;background:var(--zolty);color:var(--na-akcencie);font-size:calc(14px*var(--t));font-weight:800;line-height:1.2}
 /* archiwum: miniatury starych, przybrudzonych notatników; plamy i przekrzywienie zmieniają się co kafelek */
 .miesiac::first-letter{text-transform:uppercase}

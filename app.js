@@ -272,7 +272,7 @@ let ciagniety = null, trzymanie = null, odlozone = false; // przytrzymany przyci
 
 // ---- Widoki ----
 const data = (s, o = { day: 'numeric', month: 'short' }) => L.naDate(s).toLocaleDateString('pl', o);
-const ZNAK = { wlepka: 'M5 4h14v10l-5 6H5zM14 20v-6h5', lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
+const ZNAK = { polacz: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1.500 1.500M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1.500-1.500', wlepka: 'M5 4h14v10l-5 6H5zM14 20v-6h5', lista: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', kafle: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z', ptaszek: 'M5 12.5l4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', serce: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 18.500 15.500 12 20z', oko: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ukryj: 'M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 20L20 4', zmien: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', koszyk: 'M3 4h2.5L8 15h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01', wstecz: 'M15 5l-7 7 7 7', dalej: 'M9 5l7 7-7 7', kalendarz: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4', losuj: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', usun: 'M6 6l12 12M18 6L6 18', wyslij: 'M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1', kolor: 'M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z', przesun: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', klodka: 'M6 11h12v9H6zM8.5 11V7.500a3.500 3.500 0 0 1 7 0V11', dodaj: 'M6 3h9l4 4v14H6zM12.5 10v7M9 13.500h7', archiwum: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', kosz: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', ustawienia: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 8.5h16M7.5 5.8h.01M11 5.8h.01M16.5 5.8h.01M7.5 12h9v5.5h-9z' };
 const znak = n => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ZNAK[n]}"/></svg>`;
 let wariant = false;
 try { wariant = localStorage.getItem(KLUCZ_WARIANTU) === 'tak'; } catch { }
@@ -324,6 +324,9 @@ const listaTygodnia = () => L.przesun(widok.tydzien, 6) >= dzis() ? `<div class=
 const podpis = l => l.autor ? `<br>${esc(l.autor)}` : ''; // na kafelku autor jest w osobnym wierszu
 const opisListy = l => rodzajListy(l) + (l.autor ? ` · ${l.autor}` : '');
 const rodzajListy = l => l.rodzaj === 'menu' ? `Lista z menu, ${L.opisDni(l.od, l.doDnia)}` : 'Lista zakupów';
+const spis = nazwy => nazwy.length < 2 ? nazwy.join('') : `${nazwy.slice(0, -1).join(', ')} i ${nazwy.at(-1)}`;
+// Na kafelku połączonej listy: „+ Sobota” przy liście z menu, a przy zwykłej „2 połączone listy”
+const opisKafelka = l => { const n = L.ileZlaczonych(l); return esc(n > 1 && l.rodzaj !== 'menu' ? `${n} połączone listy` : rodzajListy(l)) + (n > 1 && l.rodzaj === 'menu' ? `<br>+ ${n === 2 ? esc(l.polaczone[0]) : `${n - 1} listy`}` : ''); };
 const stanChmuryHtml = () => konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : '';
 const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz aria-label="Wróć">${znak('wstecz')}</button>`;
 function opisZdjecia() {
@@ -340,7 +343,7 @@ function kafelki() {
   const listy = czynneListy(), stare = S.listy.length - listy.length, p = listy.find(l => l.id === widok.przesuwana);
   if (!p) widok.przesuwana = '';
   return ['<h1 tabindex="-1">Zakupy</h1>' + stanChmuryHtml() + (p ? `<div class="rzad stan"><b>Przeciągnij „${esc(L.nazwaListy(p))}” w nowe miejsce albo dotknij kafelka, na którego miejsce ma trafić.</b><button class="glowny" id="koniec-przesuwania" data-koniec-przesuwania>Gotowe</button></div>` : `<button class="glowny" id="nowa-lista" data-nowa-lista>${znak('plus')}Nowa lista</button>`),
-  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: esc(rodzajListy(l)) + podpis(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
+  (listy.length ? `<div class="notatniki">${listy.map(l => notatnik({ id: l.id, tytul: esc(L.nazwaListy(l)), opis: opisKafelka(l) + podpis(l), zlaczone: L.ileZlaczonych(l), ...L.postep(S, l, dzis()), rodzaj: l.rodzaj, kolor: l.kolor, wlepka: KATEGORIE[kategoriaListy(S, l, dzis())], nowa: noweListy.includes(l.id), przesuwana: l === p, teraz: l.rodzaj === 'menu' && l.od <= dzis() && l.doDnia >= dzis() })).join('')}</div><p class="szary" style="margin-top:22px">Przytrzymaj listę, żeby zobaczyć więcej opcji.</p>`
     : '<p class="pusto szary">Nie ma jeszcze żadnej listy. Dotknij „Nowa lista”, a listę z menu utwórz w zakładce Tydzień.</p>')
     + (stare ? `<div class="karta zwijana" style="margin-top:28px"><button class="zwijka" id="archiwum" data-archiwum><span>Archiwum</span><span class="szary">${stare}</span>${znak('dalej')}</button></div>` : '')];
 }
@@ -406,7 +409,7 @@ const WIDOKI = {
     const doKupienia = t.dopisane.filter(d => !d.odhaczona).length + widoczne.filter(p => !p.wDomu && !L.czyKupione(t, p)).length, ileKupionych = dopisane(true).length + produkty(true).length;
     const odKiedy = menu && t.od < dzis() && t.doDnia >= dzis() ? ', liczone od dziś' : '';
     const sa = widoczne.length || t.dopisane.length, klasa = kafle ? 'kafle' : 'karta';
-    return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${stanChmuryHtml()}</div></div>${sa ? `<div class="rzad uklad"><div class="dwa" role="group" aria-label="Wygląd listy">${[['lista', 'Lista'], ['kafle', 'Kafelki']].map(([k, n]) => `<button id="u-${k}" data-uklad="${k}" aria-pressed="${(k === 'kafle') === kafle}">${znak(k)}${n}</button>`).join('')}</div><button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button></div>` : ''}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
+    return [`<h1 tabindex="-1"><span>${esc(L.nazwaListy(t))}${sa ? `<small class="licz">${doKupienia ? `Do kupienia: ${doKupienia}` : 'Wszystko kupione'}</small>` : ''}</span></h1><div class="podtytul"><div><p class="szary">${esc(rodzajListy(t))}${odKiedy}${t.autor ? ` · ${esc(t.autor)}` : ''}</p>${t.polaczone?.length ? `<p class="szary" id="dolaczone">Dołączone: ${esc(spis(t.polaczone))}</p>` : ''}${stanChmuryHtml()}</div></div>${sa ? `<div class="rzad uklad"><div class="dwa" role="group" aria-label="Wygląd listy">${[['lista', 'Lista'], ['kafle', 'Kafelki']].map(([k, n]) => `<button id="u-${k}" data-uklad="${k}" aria-pressed="${(k === 'kafle') === kafle}">${znak(k)}${n}</button>`).join('')}</div><button id="edytuj" data-edytuj-liste aria-pressed="${widok.edycjaListy}">${widok.edycjaListy ? 'Gotowe' : 'Edytuj'}</button></div>` : ''}${L.wArchiwum(t, dzis()) ? `<div class="rzad"><button data-przywroc-liste="${t.id}">Przywróć</button><button data-przywroc-jako-nowa="${t.id}">Przywróć jako nową listę</button></div>` : ''}`,
     `<div class="naliscie"><form id="dopisz" class="dolny"><div id="podpowiedzi" role="group" aria-label="Podpowiedzi" hidden></div><input id="dopisek" aria-label="Dopisz produkt" placeholder="Dopisz, np. kawa 2" maxlength="60" autocomplete="off" enterkeyhint="done"><button class="glowny">Dodaj</button></form>
       ${dopisane(false).length ? `<h2>Dopisane</h2><div class="${klasa}">${dopisane(false).map(pozD).join('')}</div>` : ''}
       ${L.pogrupuj(produkty(false)).map(g => `<h2>${esc(g.nazwa)}</h2><div class="${klasa}">${g.pozycje.map(pozP).join('')}</div>`).join('')}
@@ -720,6 +723,23 @@ const KLIK = {
     if (l) { if (k) l.kolor = k; else delete l.kolor; }
     $('okno').close(); zmien();
   },
+  polaczListe(v) {
+    const l = S.listy.find(x => x.id === v), inne = czynneListy().filter(x => x !== l); if (!l || !inne.length) return $('okno').close();
+    okno(`<h2 tabindex="-1" autofocus>Połącz z inną listą</h2><p class="szary">Z którą listą połączyć „${esc(L.nazwaListy(l))}”?</p><div class="opcje">${inne.map(x => `<button class="pozycja" data-polacz-z="${l.id} ${x.id}"><span>${esc(L.nazwaListy(x))}<small class="zrodlo">${opisKafelka(x).replace('<br>', ' ')}</small></span></button>`).join('')}</div>`, '<button data-zamknij>Anuluj</button>');
+  },
+  polaczZ(v) {
+    const [a, b] = v.split(' ').map(id => S.listy.find(x => x.id === id)); if (!a || !b) return $('okno').close();
+    const { cel, zrodlo } = L.kierunekLaczenia(a, b), [c, z] = [cel, zrodlo].map(L.nazwaListy), obie = zrodlo.rodzaj === 'menu' && cel.rodzaj === 'menu', ile = L.postep(S, zrodlo, dzis()).razem;
+    potwierdz(obie ? `Połączyć „${z}” i „${c}”? Powstanie jedna zwykła lista, a późniejsze zmiany w menu już jej nie zmienią. Obie listy z menu trafią do archiwum.`
+      : `Przenieść wszystko z listy „${z}” (rzeczy: ${ile}) na listę „${c}”? „${z}” trafi do archiwum.`, 'Połącz', () => {
+      const jedna = S.listy.find(x => x.id === a.id), druga = S.listy.find(x => x.id === b.id); if (!jedna || !druga) return;
+      zCofaniem('Listy połączone.', () => {
+        const w = L.polaczListy(S, jedna, druga, dzis()); zapamietajNowe(noweListy.filter(x => x !== w.id && x !== jedna.id && x !== druga.id));
+        if (widok.lista) { widok.lista = w.id; naMiejscu.lista = ''; }
+      });
+      zagraj('archiwum', true);
+    });
+  },
   wlepkaListy(v) {
     const l = S.listy.find(x => x.id === v); if (!l) return $('okno').close();
     const sama = KATEGORIE[kategoriaListy(S, l, dzis(), true)], wybrana = l.wlepka === 'brak' || Object.hasOwn(KATEGORIE, l.wlepka ?? '') ? l.wlepka : '';
@@ -788,11 +808,18 @@ const KLIK = {
     const [idListy, porcje, idPrzepisu] = v.split(' '), nowa = idListy === '+', p = L.znajdz(S, idPrzepisu);
     const l = nowa ? nowaLista({ rodzaj: 'dodatkowa', nazwa: p?.nazwa ?? '' }) : S.listy.find(x => x.id === idListy);
     if (!p || !l) return $('okno').close();
-    zCofaniem(nowa ? 'Lista utworzona.' : 'Składniki dodane do listy.', () => {
+    const zrob = () => zCofaniem(nowa ? 'Lista utworzona.' : 'Składniki dodane do listy.', () => {
       if (nowa) S.listy.push(l);
       l.zmiana = dzis(); L.dodajNaListe(l, L.skladnikiNaListe(S, p, +porcje, Date.now().toString(36)));
       if (nowa) pokazNowa(l.id); else pokazListe(l.id);
     });
+    if (nowa) zWolnaNazwa(l.nazwa, n => { l.nazwa = n; zrob(); }); else zrob();
+  },
+  zNumerem() { const z = zajeta; zajeta = null; if (z) z.zrob(z.numer); },
+  innaNazwa() {
+    if (!zajeta) return $('okno').close();
+    okno(`<h2>Wpisz inną nazwę</h2><form id="inna-nazwa" novalidate><label class="pole"><span>Nazwa</span><input id="i-nazwa" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(zajeta.nazwa)}"></label></form>`, `<button class="glowny" form="inna-nazwa">${zajeta.id ? 'Zapisz' : 'Utwórz listę'}</button><button data-zamknij>Anuluj</button>`);
+    $('i-nazwa').focus(); $('i-nazwa').select();
   },
   usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); zCofaniem('Usunięte z listy.', () => { t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('edytuj'); }); },
   usunZListy(v) { const t = listaDoZmiany(); if (t) zCofaniem('Usunięte z listy.', () => { t.usuniete.push(v); zmien(); }); },
@@ -857,7 +884,7 @@ const polaDat = (od, doDnia) => `<label class="pole"><span>Od</span><input id="z
 // Opcje listy: te same pod przytrzymaniem kafelka i pod ołówkiem w otwartej liście
 function opcjeListy(l) {
   const w = L.wArchiwum(l, dzis()), poz = (klucz, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${l.id}">${znak(ikonka)}<span>${nazwa}</span></button>`;
-  return `<div class="opcje">${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + poz('wlepka-listy', 'wlepka', 'Zmień wlepkę') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}</div>`;
+  return `<div class="opcje">${wysylanie && !probna ? poz('wyslij-liste', 'wyslij', 'Wyślij') : ''}${w ? poz('przywroc-liste', 'archiwum', 'Przywróć') + poz('przywroc-jako-nowa', 'dodaj', 'Przywróć jako nową listę') : poz('kolor-listy', 'kolor', 'Zmień kolor') + poz('wlepka-listy', 'wlepka', 'Zmień wlepkę') + (czynneListy().length > 1 ? poz('przesun-liste', 'przesun', 'Przesuń') + poz('polacz-liste', 'polacz', 'Połącz z inną') : '') + poz('do-archiwum', 'archiwum', 'Przenieś do archiwum')}${poz('skasuj-liste', 'kosz', w ? 'Usuń całkowicie' : 'Usuń listę', 'blad')}</div>`;
 }
 // Menu przytrzymanej listy: małe okno przy kafelku
 function menuListy(id) {
@@ -931,6 +958,14 @@ function zrobListe(dane) { // listę z menu potwierdza się w oknie; ostrzega, g
   }
   okno(`<h2>Te dni są już na liście</h2><p>Druga lista na te same dni może sprawić, że kupicie coś dwa razy.</p><div class="rzad">${jest.map(l => `<button class="glowny" data-otworz-liste="${l.id}">Otwórz: ${esc(L.nazwaListy(l))}</button>`).join('')}</div>`, '<button data-mimo-to>Utwórz mimo to</button><button data-zamknij>Anuluj</button>');
 }
+// Gdy trwająca lista ma już taką nazwę, aplikacja pyta: kolejny numer czy inna nazwa. zrob dostaje wybraną nazwę; id: lista, której nazwę zmieniamy
+let zajeta = null;
+function zWolnaNazwa(nazwa, zrob, id = '') {
+  const inne = czynneListy().filter(l => l.id !== id);
+  if (!nazwa || !L.nazwaZajeta(inne, nazwa)) return zrob(nazwa);
+  zajeta = { nazwa, zrob, id, numer: L.wolnaNazwa(inne, nazwa) };
+  okno(`<h2 tabindex="-1" autofocus>Masz już listę „${esc(nazwa)}”</h2><p class="szary">Możesz dodać do nazwy numer albo wpisać inną.</p>`, `<button class="glowny" data-z-numerem>${id ? 'Zapisz' : 'Utwórz'} „${esc(zajeta.numer)}”</button><button data-inna-nazwa>Zmień nazwę</button><button data-zamknij>Anuluj</button>`);
+}
 // Lista dodatkowa bez własnej nazwy dostaje datę i godzinę
 const nazwaZGodzina = () => `Lista zakupów ${data(dzis())}, ${new Date().toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' })}`; // osobno, bo iPhone dokłada między nimi „o”
 function zapiszListe() {
@@ -944,9 +979,18 @@ function zapiszListe() {
   const wzor = S.listy.find(x => x.id === wzorListy);
   if (wzorListy && !$('l-nazwa').value.trim()) { $('l-blad').textContent = 'Wpisz nazwę nowej listy.'; $('l-nazwa').focus(); return; }
   if (wzorListy && !wzor) return $('okno').close(); // ktoś ją właśnie usunął
+  if (!l && zmienianaLista) return $('okno').close();
+  const wpisana = $('l-nazwa').value.trim(), id = l?.id ?? '', dni = rodzaj === 'menu' ? { ...daty } : {};
+  // nazwa z datą i godziną numeruje się sama, bo nikt jej nie wpisywał
+  if (!wpisana || nazwa === l?.nazwa) return zapiszPodNazwa(wpisana || rodzaj === 'menu' ? nazwa : L.wolnaNazwa(czynneListy().filter(x => x !== l), nazwa), { rodzaj, id, dni, wzor: wzor?.id });
+  zWolnaNazwa(nazwa, n => zapiszPodNazwa(n, { rodzaj, id, dni, wzor: wzor?.id }), id);
+}
+function zapiszPodNazwa(nazwa, { rodzaj, id, dni, wzor: idWzoru }) {
+  const wzor = S.listy.find(x => x.id === idWzoru), l = S.listy.find(x => x.id === id);
+  if ((idWzoru && !wzor) || (id && !l)) return $('okno').close(); // ktoś ją właśnie usunął
   if (wzor) return utworzListe({ rodzaj, nazwa, ...L.kopiaPozycji(S, wzor, dzis(), Date.now().toString(36)) });
-  const dane = { rodzaj, nazwa, ...(rodzaj === 'menu' ? daty : {}) };
-  if (!l) return zmienianaLista ? $('okno').close() : zrobListe(dane);
+  const dane = { rodzaj, nazwa, ...dni };
+  if (!l) return zrobListe(dane);
   if (l.od !== dane.od || l.doDnia !== dane.doDnia) delete l.zamrozone; // inne dni, więc produkty liczymy od nowa
   Object.assign(l, dane, { zmiana: dzis() }); L.zamrozListy(S, dzis()); $('okno').close(); zmien();
 }
@@ -1247,6 +1291,10 @@ document.addEventListener('submit', e => {
     const { nazwa, ...ile } = L.rozbijDopisek($('n-nazwa').value), d = otwartaLista()?.dopisane.find(x => x.id === e.target.dataset.id);
     if (!nazwa) return $('n-nazwa').focus();
     $('okno').close(); if (d && (d.nazwa !== nazwa || ile.ilosc)) { listaDoZmiany(); Object.assign(d, { nazwa }, ile); zmien(); }
+  } else if (e.target.id === 'inna-nazwa') {
+    const nazwa = $('i-nazwa').value.trim(), z = zajeta;
+    if (!nazwa) return $('i-nazwa').focus();
+    if (z) zWolnaNazwa(nazwa, z.zrob, z.id); else $('okno').close();
   } else if (e.target.id === 'lista') {
     zapiszListe();
   } else if (e.target.id === 'osoba') {

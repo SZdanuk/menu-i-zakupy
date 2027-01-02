@@ -105,10 +105,29 @@ test('składniki przepisu na listę: porcje, zaokrąglenie i dania z menu', () =
   s.produkty = { ser: { nazwa: 'Ser', jednostka: 'g', dzial: 'Nabiał', wDomu: false }, jajko: { nazwa: 'Jajko', jednostka: 'szt.', dzial: 'Nabiał', wDomu: false }, sol: { nazwa: 'Sól', jednostka: 'g', dzial: 'Przyprawy', wDomu: true } };
   s.przepisy = [przepis('a', ['o'], 1, [{ produkt: 'ser', ilosc: 100 }, { produkt: 'sol', ilosc: null }, { produkt: 'jajko', ilosc: 1 }])];
   s.przepisy[0].porcje = 2;
-  assert.deepEqual(L.skladnikiNaListe(s, s.przepisy[0], 3, 'x'), [{ id: 'x-000', nazwa: 'Ser, 150 g', odhaczona: false }, { id: 'x-001', nazwa: 'Jajko, 2 szt.', odhaczona: false }]);
+  assert.deepEqual(L.skladnikiNaListe(s, s.przepisy[0], 3, 'x'), { 'x-000': { produkt: 'ser', ilosc: 150 }, 'x-001': { produkt: 'jajko', ilosc: 1.5 } });
   s.tygodnie[T] = L.nowyTydzien(); s.tygodnie[T].dni[1].o = reczny('a');
   const l = L.nowaLista({ rodzaj: 'menu', od: T, doDnia: '2027-01-10' }, T);
   assert.deepEqual(L.daniaListy(s, l, T), ['a']); assert.deepEqual(L.daniaListy(s, l, '2027-01-06'), []);
+  // produkty z przepisu sumują się z menu, a zaokrąglenie jest dopiero na końcu
+  const ile = (x, d = T) => Object.fromEntries(L.produktyListy(s, x, d).map(p => [p.id, p.ilosc])), dodaj = (x, id, n = 3) => L.dodajNaListe(x, L.skladnikiNaListe(s, s.przepisy[0], n, id));
+  s.listy = [l]; l.kupione = { ser: 100, jajko: 1 }; l.usuniete = ['jajko', 'sol'];
+  assert.deepEqual(ile(l), { ser: 100, jajko: 1, sol: null });
+  dodaj(l, 'x', 1);
+  assert.deepEqual(ile(l), { ser: 150, jajko: 2, sol: null }); // 1 + 0,5
+  assert.deepEqual(l.usuniete, ['sol'], 'usunięty produkt wraca, gdy potrzebuje go przepis');
+  assert.equal(L.czyKupione(l, L.produktyListy(s, l, T).find(p => p.id === 'ser')), false, 'potrzeba więcej, niż kupiono');
+  dodaj(l, 'y', 1); assert.deepEqual(ile(l), { ser: 200, jajko: 2, sol: null }); // 1 + 0,5 + 0,5
+  assert.deepEqual(ile(l, '2027-01-06'), { ser: 100, jajko: 1 }, 'dania z minionych dni odpadają, dodane zostają');
+  L.sprawdzStan(s); assert.ok(L.naListach(s, 'ser') && !L.naListach(s, 'sol'));
+  // archiwum zamraża sumę, a przywrócenie nie dolicza niczego drugi raz
+  L.doArchiwum(s, l, T); assert.equal(ile(l).ser, 200); s.tygodnie[T].dni[1].o = null; assert.equal(ile(l).ser, 200);
+  const k = L.kopiaPozycji(s, l, T, 'k'); assert.deepEqual(k, { dopisane: [], dodane: { 'k-000': { produkt: 'jajko', ilosc: 2 }, 'k-001': { produkt: 'ser', ilosc: 200 } } });
+  L.zArchiwum(s, l, T); assert.equal(ile(l).ser, 100);
+  // lista dodatkowa: ten sam produkt z dwóch przepisów jest raz
+  const d = L.nowaLista({ rodzaj: 'dodatkowa', nazwa: 'Lidl' }, T); dodaj(d, 'x'); dodaj(d, 'y');
+  assert.deepEqual(ile(d), { ser: 300, jajko: 3 }); assert.deepEqual(L.postep(s, d, T), { razem: 2, zostalo: 2 }); assert.match(L.tekstListy(s, d, T), /NABIAŁ\n☐ Jajko – 3 szt\.\n☐ Ser – 300 g/);
+  s.listy = [{ ...d, dodane: { a: { produkt: 'ser', ilosc: 'dużo' } } }]; assert.throws(() => L.sprawdzStan(s));
 });
 
 test('numer tygodnia: także na przełomie roku', () => {

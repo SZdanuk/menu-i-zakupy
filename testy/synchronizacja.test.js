@@ -39,6 +39,17 @@ test('dwie osoby zmieniają ten sam, także nowy, tydzień jednocześnie', () =>
   }
 });
 
+test('listy zakupów: przepisy dodane naraz na dwóch telefonach sumują się', () => {
+  const s = stan(), id = Object.keys(s.produkty)[0]; s.listy = [{ id: 'a1', rodzaj: 'dodatkowa', nazwa: 'Lidl', zmiana: '2027-01-01', kupione: {}, dopisane: [], usuniete: [] }];
+  const dodaj = (klucz, ilosc) => zmiana(s, (t, k) => L.dodajNaListe(k.listy[0], { [klucz]: { produkt: id, ilosc } }));
+  const razem = L.sprawdzStan(zDokumentow(naloz(naloz(naDokumenty(s), dodaj('x-000', 100)), dodaj('y-000', 50))));
+  assert.deepEqual(razem.listy[0].dodane, { 'x-000': { produkt: id, ilosc: 100 }, 'y-000': { produkt: id, ilosc: 50 } });
+  assert.deepEqual(zDokumentow(naDokumenty(razem)).listy, razem.listy);
+  // pierwsze połączenie: ten sam produkt ma we wspólnej bazie inne id
+  const l = structuredClone(razem), p = l.produkty[id]; delete l.produkty[id]; l.produkty.moj = p; l.przepisy = []; l.listy = [{ ...l.listy[0], id: 'b1', kupione: { moj: 5 }, dodane: { z: { produkt: 'moj', ilosc: 5 } } }];
+  const po = polacz(l, s).listy.find(x => x.id === 'b1'); assert.equal(po.dodane.z.produkt, id); assert.deepEqual(po.kupione, { [id]: 5 });
+});
+
 test('listy zakupów: jednoczesne odhaczanie, usunięta lista nie wraca po odhaczeniu bez zasięgu', () => {
   const s = stan(); s.listy = [{ id: 'a1', rodzaj: 'menu', nazwa: '', od: '2027-01-02', doDnia: '2027-01-05', zmiana: '2027-01-01', kupione: {}, dopisane: [{ id: 'k', nazwa: 'kawa', odhaczona: false }], usuniete: ['ser'] }, { id: 'b1', rodzaj: 'dodatkowa', nazwa: 'Drogeria', zmiana: '2027-01-01', kupione: {}, dopisane: [], usuniete: [] }];
   assert.deepEqual(zDokumentow(naDokumenty(s)).listy, s.listy); L.sprawdzStan(zDokumentow(naDokumenty(s)));

@@ -388,7 +388,7 @@ const WIDOKI = {
       ${lista.length || t.dopisane.length ? '' : `<p class="pusto szary">${menu ? 'W te dni nie ma jeszcze dań. Wybierz je w zakładce Tydzień, a produkty pojawią się tutaj.' : 'Lista jest pusta. Dopisz pierwszy produkt.'}</p>`}
       <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')) : ''}
       ${usuniete.length ? zwijka('usuniete', `Usunięte z listy (${usuniete.length})`, usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')) : ''}
-      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dopisane</button></div>' : ''}</div></div>`,
+      ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dodane</button></div>' : ''}</div></div>`,
     { lewo: wsteczDoList('wstecz-lista'), prawo: `<button class="kw ustaw" id="zmien-liste" data-zmien-liste aria-label="Opcje listy">${znak('zmien')}</button>` }];
   },
 
@@ -551,18 +551,18 @@ function wstawSkladnik(i, produkt) {
 let edytowany = { id: '', skladnik: null, powrot: oknoProduktow };
 function oknoProduktu(id, { skladnik = null, nazwa = '', powrot = oknoProduktow } = {}) {
   edytowany = { id, skladnik, powrot };
-  const p = S.produkty[id] ?? { nazwa, jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0, wSzkicu = !!id && !!szkic && szkic.skladniki.some(s => s.produkt === id);
+  const p = S.produkty[id] ?? { nazwa, jednostka: 'g', dzial: L.DZIALY[0], wDomu: false }, uzyty = id ? L.gdzieUzyty(S, id).length : 0, naListach = !!id && L.naListach(S, id), wSzkicu = !!id && !!szkic && szkic.skladniki.some(s => s.produkt === id);
   const dzialy = L.DZIALY.includes(p.dzial) ? L.DZIALY : [...L.DZIALY, p.dzial], op = (l, w) => l.map(x => `<option ${x === w ? 'selected' : ''}>${esc(x)}</option>`).join('');
   okno(`<h2>${id ? 'Zmień produkt' : 'Nowy produkt'}</h2><form id="produkt" novalidate>
     <label class="pole"><span>Nazwa</span><input id="p-nazwa" maxlength="60" autocomplete="off" value="${esc(p.nazwa)}"></label>
-    <label class="pole"><span>Jednostka</span><select id="p-jednostka" ${uzyty || wSzkicu ? 'disabled' : ''}>${op(L.JEDNOSTKI, p.jednostka)}</select></label>
-    ${uzyty ? `<p class="szary">Jednostki nie można zmienić, bo produkt jest w przepisach (${uzyty}).</p>` : ''}
+    <label class="pole"><span>Jednostka</span><select id="p-jednostka" ${uzyty || naListach || wSzkicu ? 'disabled' : ''}>${op(L.JEDNOSTKI, p.jednostka)}</select></label>
+    ${uzyty ? `<p class="szary">Jednostki nie można zmienić, bo produkt jest w przepisach (${uzyty}).</p>` : naListach ? '<p class="szary">Jednostki nie można zmienić, bo produkt jest na liście zakupów.</p>' : ''}
     <div class="pole" id="p-waga-pole"><label for="p-waga">Ile gramów waży jedna sztuka lub kromka</label><div class="para"><input id="p-waga" inputmode="decimal" autocomplete="off" placeholder="Np. 30" value="${p.waga ? L.liczba(p.waga) : ''}"><select id="p-sztuka" aria-label="Jak to nazwać">${op(['szt.', 'kromki'], p.sztuka ?? 'szt.')}</select></div><p class="szary">Z tą wagą ilość w przepisie wpiszesz w gramach albo w sztukach.</p></div>
     <div class="pole"><label for="p-kcal">Kalorie (kcal)</label><div class="para"><input id="p-kcal" inputmode="decimal" autocomplete="off" placeholder="Możesz zostawić puste" value="${Number.isFinite(p.kcal) ? L.liczba(p.kcal) : ''}"><select id="p-kcal-na" aria-label="Kalorie podane na"></select></div></div>
     <label class="pole"><span>Dział sklepu</span><select id="p-dzial">${op(dzialy, p.dzial)}</select></label>
     <div class="pole wybory"><label><input type="checkbox" id="p-dom" ${p.wDomu ? 'checked' : ''}>Zwykle jest w domu</label></div>
     <p class="blad pole" id="p-blad" role="alert"></p></form>`,
-    `<button class="glowny" form="produkt">Zapisz produkt</button>${id && !uzyty && !szkic ? '<button data-usun-produkt>Usuń</button>' : ''}<button data-powrot>Anuluj</button>`);
+    `<button class="glowny" form="produkt">Zapisz produkt</button>${id && !uzyty && !naListach && !szkic ? '<button data-usun-produkt>Usuń</button>' : ''}<button data-powrot>Anuluj</button>`);
   polaProduktu(Number.isFinite(p.kcal) && !['g', 'ml'].includes(p.jednostka) ? '1' : '100');
 }
 function polaProduktu(na = $('p-kcal-na').value) {
@@ -733,7 +733,7 @@ const KLIK = {
     if (!p || !l) return $('okno').close();
     zCofaniem(nowa ? 'Lista utworzona.' : 'Składniki dodane do listy.', () => {
       if (nowa) S.listy.push(l);
-      l.zmiana = dzis(); l.dopisane.push(...L.skladnikiNaListe(S, p, +porcje, Date.now().toString(36)));
+      l.zmiana = dzis(); L.dodajNaListe(l, L.skladnikiNaListe(S, p, +porcje, Date.now().toString(36)));
       if (nowa) pokazNowa(l.id); else pokazListe(l.id);
     });
   },
@@ -748,7 +748,7 @@ const KLIK = {
     zmien(); dymek('Cofnięte.');
   },
   przywroc(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
-  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć dopisane produkty?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; }); }); },
+  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć produkty dopisane oraz dodane z przepisów?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; }); }); },
   logowanie() {
     okno(`<h2>Wspólna baza</h2><form id="logowanie" novalidate>
       <label class="pole"><span>E-mail</span><input id="g-email" type="email" autocomplete="username" autocapitalize="none"></label>
@@ -841,7 +841,7 @@ function zapiszListe() {
   const wzor = S.listy.find(x => x.id === wzorListy);
   if (wzorListy && !$('l-nazwa').value.trim()) { $('l-blad').textContent = 'Wpisz nazwę nowej listy.'; $('l-nazwa').focus(); return; }
   if (wzorListy && !wzor) return $('okno').close(); // ktoś ją właśnie usunął
-  if (wzor) return utworzListe({ rodzaj, nazwa, dopisane: L.kopiaPozycji(S, wzor, dzis(), Date.now().toString(36)) });
+  if (wzor) return utworzListe({ rodzaj, nazwa, ...L.kopiaPozycji(S, wzor, dzis(), Date.now().toString(36)) });
   const dane = { rodzaj, nazwa, ...(rodzaj === 'menu' ? daty : {}) };
   if (!l) return zmienianaLista ? $('okno').close() : zrobListe(dane);
   if (l.od !== dane.od || l.doDnia !== dane.doDnia) delete l.zamrozone; // inne dni, więc produkty liczymy od nowa

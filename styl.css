@@ -1,8 +1,8 @@
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;src:url(czcionki/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-:root{--t:1;--nav:68px;color-scheme:light dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#6e352f;--tlo:#ffffff;--ekran:#fff3f0;--tekst:#2c0905;--jasny:#ffe9e4;--linia:#f4c3bb;--szary:#6e352f;--blad:#b3200e}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}}
-:root[data-theme=dark]{color-scheme:dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--blad:#ff9d8c}
+:root{--t:1;--nav:68px;color-scheme:light dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#6e352f;--tlo:#ffffff;--ekran:#fff3f0;--tekst:#2c0905;--jasny:#ffe9e4;--linia:#f4c3bb;--szary:#6e352f;--zmieniona:#b74031;--blad:#b3200e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--zmieniona:#c5665a;--blad:#ff9d8c}}
+:root[data-theme=dark]{color-scheme:dark;--czerwony:#c92a17;--zolty:#ffd34d;--na-akcencie:#2c0905;--zaznaczenie:#c92a17;--okladka:#873f37;--tlo:#23100f;--ekran:#140d0e;--tekst:#fbeeec;--jasny:#451511;--linia:#783f1e;--szary:#ebd9a3;--zmieniona:#c5665a;--blad:#ff9d8c}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--ekran);overscroll-behavior-y:none;color:var(--tekst);font:calc(16px*var(--t))/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -113,6 +113,15 @@ label.pozycja .ikona svg{display:block;margin:auto}
 label.pozycja:has(:checked) .ikona{opacity:.45}
 label.pozycja b{margin-left:auto;white-space:nowrap;text-align:right}
 label.pozycja b small{display:block;font-weight:400;color:var(--szary)}
+/* ilość zmieniona ręcznie: delikatnie inny kolor, a w wysokim kontraście podkreślenie */
+.zmieniona{color:var(--zmieniona)}
+:root:is([data-kontrast=light],[data-kontrast=dark]) .zmieniona{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.naliscie label.pozycja{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.naliscie .zakup:has(.trzymany){background:var(--jasny);transition:background .4s}
+.ilosc{display:flex;align-items:center;gap:8px;margin:10px 0}
+.ilosc label{flex:1;display:flex;align-items:center;gap:6px}
+.ilosc input{text-align:center;font-weight:700;padding-inline:4px}
+.ilosc button:disabled{opacity:.4}
 label.pozycja:has(:checked) span{text-decoration:line-through;color:var(--szary)}
 
 .zakup{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--linia);min-height:52px}
@@ -268,7 +277,8 @@ header .cofnij{border:0}
 /* menu przytrzymanej listy */
 #srodek [data-otworz-liste]{-webkit-touch-callout:none;transition:transform .15s}
 #srodek .trzymany[data-otworz-liste]{transform:scale(.96);transition:transform .5s}
-dialog.przy-liscie{inset:var(--y,0) auto auto var(--x,0);width:250px;padding:12px 16px 4px;border-radius:16px;box-shadow:0 8px 28px #0006}
+/* gdy wysunie się klawiatura, okno przesuwa się nad nią */
+dialog.przy-liscie{inset:min(var(--y,0px),100dvh - var(--klawiatura,0px) - var(--wys,0px) - 12px) auto auto var(--x,0);width:250px;padding:12px 16px 4px;border-radius:16px;box-shadow:0 8px 28px #0006}
 dialog.przy-liscie[open]{animation:urosnij .15s ease-out}
 @keyframes urosnij{from{transform:scale(.9);opacity:0}}
 .przy-liscie h2{padding-bottom:6px;font-size:calc(14px*var(--t));color:var(--szary);outline:0}

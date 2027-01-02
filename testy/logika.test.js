@@ -517,3 +517,20 @@ test('dopiski z 21:37 są rozpoznawane po id, inne nie', () => {
   assert.match(t, /☐ 🍰4 Leon/); assert.match(t, /☐ 🍎 kawa/); assert.ok(!L.tekstListy(s, l, '2027-01-01', { znaczek: () => '🍰' }).includes('🍰'));
   for (const x of [id(21, 36), id(21, 38), id(9, 37), 'a', 'zzzzzzzz', '']) assert.ok(!N.klasa(x), x);
 });
+
+test('lista: ręczna zmiana ilości to różnica, która idzie za menu', () => {
+  const s = stan(), dzis = '2027-01-04', t = s.tygodnie[dzis] = L.nowyTydzien(), l = L.nowaLista({ rodzaj: 'menu', od: dzis, doDnia: '2027-01-10' }, dzis), jest = () => L.produktyListy(s, l, dzis).find(p => p.id === 'schab');
+  s.listy = [l]; t.dni[0].o = reczny('schabowy'); const ile = jest().ilosc;
+  L.ustawIlosc(l, jest(), ile + 150); assert.deepEqual([jest().ilosc, jest().zPrzepisow], [ile + 150, ile]); L.sprawdzStan(s);
+  t.dni[1].o = reczny('schabowy'); assert.ok(jest().ilosc === jest().zPrzepisow + 150 && jest().zPrzepisow > ile); t.dni[1].o = null;
+  l.kupione.schab = ile; assert.ok(!L.czyKupione(l, jest())); l.kupione = {}; // odhaczony przy mniejszej ilości wraca
+  assert.ok(L.tekstListy(s, l, dzis).includes(L.zapisIlosci(ile + 150, 'g')));
+  const kopia = L.kopiaPozycji(s, l, dzis, 'n'); assert.equal(Object.values(kopia.dodane).find(d => d.produkt === 'schab').ilosc, ile + 150);
+  L.doArchiwum(s, l, dzis); L.sprawdzStan(s); assert.deepEqual([jest().ilosc, jest().zPrzepisow], [ile + 150, ile]); L.zArchiwum(s, l, dzis);
+  L.ustawIlosc(l, jest(), ile); assert.deepEqual(l.poprawki, {}); assert.ok(!('zPrzepisow' in jest()));
+  L.ustawIlosc(l, jest(), 10); l.poprawki.schab -= 500; assert.equal(jest().ilosc, 10); // mniej niż zero nie będzie
+  for (const zle of [[], { schab: 'x' }, { schab: null }]) assert.throws(() => L.sprawdzStan({ ...structuredClone(s), listy: [{ ...structuredClone(l), poprawki: zle }] }));
+  const w = (v, j, plus) => L.krokIlosci(v, j, plus);
+  assert.deepEqual([w(350, 'g', true), w(350, 'g', false), w(370, 'g', true), w(370, 'g', false), w(100, 'g', true), w(100, 'g', false), w(90, 'ml', true), w(10, 'g', false)], [400, 300, 400, 350, 150, 90, 100, 10]);
+  assert.deepEqual([w(2, 'szt.', true), w(2, 'szt.', false), w(1, 'szt.', false), w(1.5, 'kromki', true), w(1.5, 'kromki', false)], [3, 1, 1, 2, 1]);
+});

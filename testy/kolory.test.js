@@ -5,7 +5,7 @@ import { OKLADKI } from '../notatniki.js';
 import { ZESTAWY, UKRYTE, naLiscie, DOMYSLNY, paleta, kontrast, ktory, wysokiKontrast } from '../kolory.js';
 
 const ids = Object.keys(ZESTAWY), zwykle = ids.slice(0, -2), mocne = ids.slice(-2);
-const TEKST = [['tekst', 'tlo'], ['tekst', 'jasny'], ['tekst', 'ekran'], ['szary', 'tlo'], ['szary', 'ekran'], ['blad', 'tlo'], ['blad', 'ekran'], ['na-akcencie', 'zolty']];
+const TEKST = [['tekst', 'tlo'], ['tekst', 'jasny'], ['tekst', 'ekran'], ['szary', 'tlo'], ['szary', 'ekran'], ['blad', 'tlo'], ['blad', 'ekran'], ['zmieniona', 'tlo'], ['na-akcencie', 'zolty']];
 const sprawdz = (id, pary, ile) => { for (const [tryb, p] of Object.entries(paleta(id))) for (const [a, b] of pary) assert.ok(kontrast(p[a], p[b]) >= ile, `${id} ${tryb}: ${a} na ${b} = ${kontrast(p[a], p[b]).toFixed(2)}`); };
 
 test('20 zestawów, każdy czytelny w trybie jasnym i ciemnym', () => {
@@ -21,6 +21,10 @@ test('ukryte zestawy też są czytelne i nie ma ich na zwykłej liście', () => 
   for (const id in UKRYTE) { assert.ok(!ZESTAWY[id]); assert.equal(ktory(id), id); sprawdz(id, TEKST, 4.5); sprawdz(id, [['zaznaczenie', 'tlo']], 3); }
   for (const k of ['#55296f', '#9c2c6c', '#3d6f88']) assert.ok(kontrast('#ffffff', k) >= 4.5, k); // gradienty nagłówków
   for (const k of ['#8a0a0a', '#5e0001']) assert.ok(kontrast('#f3c94b', k) >= 4.5, k); // złoty tytuł Gryffindoru
+});
+test('zmieniona ilość odróżnia się od zwykłego tekstu (w wysokim kontraście podkreśleniem)', () => {
+  for (const id of [...zwykle, ...Object.keys(UKRYTE)]) for (const p of Object.values(paleta(id))) assert.ok(kontrast(p.zmieniona, p.tekst) >= 2, id);
+  assert.match(fs.readFileSync(new URL('../styl.css', import.meta.url), 'utf8'), /data-kontrast=dark\]\) \.zmieniona\{text-decoration:underline/);
 });
 test('zestawy różnią się od siebie: kolory główne nie są prawie takie same', () => {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

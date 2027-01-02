@@ -295,7 +295,7 @@ function paryZakresu(stan, od, doDnia) {
 
 // ---- Listy zakupów ----
 // Lista z menu: dni od-doDnia, produkty liczą się na bieżąco z menu. Dodatkowa: bez dat, same dopiski.
-// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu.
+// zmiana: dzień ostatniej zmiany; przywrocona: dzień wyjęcia z archiwum; archiwum: dzień ręcznego odłożenia; autor: imię osoby, która ją utworzyła; miejsce: kolejność po ręcznym przesunięciu; zamrozone: produkty listy z menu zapisane przy przejściu do archiwum; kolor: okładka z notatniki.js; dodane: produkty dodane z przepisów, { id: { produkt, ilosc } } (ilosc dokładna, null = do smaku), sumowane z produktami z menu; poprawki: ręczne zmiany ilości, { id produktu: różnica względem ilości z przepisów }.
 export const nowaLista = (dane, dzis) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nazwa: '', zmiana: dzis, kupione: {}, dopisane: [], usuniete: [], ...dane });
 const dzienMiesiac = d => naDate(d).toLocaleDateString('pl', { day: 'numeric', month: 'short' });
 export const opisDni = (od, doDnia) => od === doDnia ? dzienMiesiac(od) : od.slice(0, 7) === doDnia.slice(0, 7) ? `${+od.slice(8)} – ${dzienMiesiac(doDnia)}` : `${dzienMiesiac(od)} – ${dzienMiesiac(doDnia)}`;
@@ -303,15 +303,33 @@ export const nazwaListy = l => l.nazwa || (l.rodzaj === 'menu' ? opisDni(l.od, l
 // Ten sam dzień następnego miesiąca, a gdy go nie ma, ostatni dzień tamtego miesiąca
 export function zaMiesiac(data) { const d = naDate(data), n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
 export function wArchiwum(l, dzis) { if (l.archiwum) return true; const od = l.rodzaj === 'menu' ? l.doDnia : l.zmiana; return zaMiesiac(l.przywrocona > od ? l.przywrocona : od) < dzis; }
+// Ręczna zmiana ilości to różnica, więc nowe danie w menu dalej dolicza swoje. zPrzepisow: ilość sprzed zmiany.
+const setna = v => Math.round(v * 1000) / 1000, masa = j => j === 'g' || j === 'ml';
+export const najmniej = j => masa(j) ? 10 : 1;
+function poprawiona(p, r) {
+  if (p.ilosc === null || !Number.isFinite(r) || !r) return p;
+  const v = setna(p.ilosc + r);
+  return { ...p, ilosc: v > 0 ? v : Math.min(najmniej(p.jednostka), p.ilosc), zPrzepisow: p.ilosc };
+}
+// Następna okrągła ilość: gramy i mililitry co 50, a do 100 co 10; sztuki i kromki co 1
+export function krokIlosci(v, j, wGoreCzy) {
+  const k = !masa(j) ? 1 : v < 100 || (v === 100 && !wGoreCzy) ? 10 : 50;
+  return Math.max(najmniej(j), wGoreCzy ? (Math.floor(v / k + 1e-9) + 1) * k : (Math.ceil(v / k - 1e-9) - 1) * k);
+}
+export function ustawIlosc(l, p, ile) {
+  const r = setna(ile - (p.zPrzepisow ?? p.ilosc));
+  l.poprawki = { ...l.poprawki };
+  if (r) l.poprawki[p.id] = r; else delete l.poprawki[p.id];
+}
 // Trwająca lista liczy się od dziś, a miniona w całości
 // Lista zamrożona nie patrzy już na menu ani na przepisy
-export const produktyListy = (stan, l, dzis) => l.zamrozone ? structuredClone(l.zamrozone) : sumuj(stan, l.rodzaj !== 'menu' ? [] : paryZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia), Object.values(l.dodane ?? {}));
+export const produktyListy = (stan, l, dzis) => l.zamrozone ? structuredClone(l.zamrozone) : sumuj(stan, l.rodzaj !== 'menu' ? [] : paryZakresu(stan, l.od < dzis && l.doDnia >= dzis ? dzis : l.od, l.doDnia), Object.values(l.dodane ?? {})).map(p => poprawiona(p, l.poprawki?.[p.id]));
 // Produkty „sprawdź, czy jest w domu” nie liczą się do postępu
 export function postep(stan, l, dzis) {
   const p = naLiscie(l, produktyListy(stan, l, dzis)).filter(x => !x.wDomu);
   return { razem: p.length + l.dopisane.length, zostalo: p.filter(x => !czyKupione(l, x)).length + l.dopisane.filter(d => !d.odhaczona).length };
 }
-const doZapisu = ({ id, nazwa, jednostka, dzial, wDomu, ilosc, waga, sztuka }) => ({ id, nazwa, jednostka, dzial: dzial ?? '', wDomu: !!wDomu, ilosc, ...(waga ? { waga } : {}), ...(sztuka ? { sztuka } : {}) });
+const doZapisu = ({ id, nazwa, jednostka, dzial, wDomu, ilosc, waga, sztuka, zPrzepisow }) => ({ id, nazwa, jednostka, dzial: dzial ?? '', wDomu: !!wDomu, ilosc, ...(waga ? { waga } : {}), ...(sztuka ? { sztuka } : {}), ...(zPrzepisow === undefined ? {} : { zPrzepisow }) });
 // Listy z menu w archiwum dostają produkty na stałe, a przywrócone znowu liczą się z menu. Zwraca, czy coś się zmieniło.
 export function zamrozListy(stan, dzis) {
   let zmiana = false;
@@ -542,6 +560,7 @@ export function sprawdzStan(s) {
   ok(Array.isArray(s.listy));
   const okDodane = d => d === undefined || (d && typeof d === 'object' && !Array.isArray(d) && Object.values(d).every(x => typeof x?.produkt === 'string' && (x.ilosc === null || (Number.isFinite(x.ilosc) && x.ilosc >= 0))));
   for (const l of s.listy) {
+    ok(l?.poprawki === undefined || (l.poprawki && typeof l.poprawki === 'object' && !Array.isArray(l.poprawki) && Object.values(l.poprawki).every(Number.isFinite)));
     ok(typeof l?.id === 'string' && /^[\w-]+$/.test(l.id) && typeof l.nazwa === 'string' && dzien(l.zmiana) && (l.przywrocona === undefined || dzien(l.przywrocona)) && (l.archiwum === undefined || dzien(l.archiwum)) && (l.kolor === undefined || typeof l.kolor === 'string') && (l.autor === undefined || typeof l.autor === 'string') && (l.miejsce === undefined || Number.isInteger(l.miejsce)));
     ok(l.zamrozone === undefined || (Array.isArray(l.zamrozone) && l.zamrozone.every(p => p && ['id', 'nazwa', 'jednostka', 'dzial'].every(k => typeof p[k] === 'string') && (p.ilosc === null || (Number.isFinite(p.ilosc) && p.ilosc >= 0)))));
     ok(l.rodzaj === 'dodatkowa' || (l.rodzaj === 'menu' && !sprawdzZakres(String(l.od), String(l.doDnia))));

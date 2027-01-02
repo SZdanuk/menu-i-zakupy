@@ -387,8 +387,8 @@ const WIDOKI = {
     const t = otwartaLista();
     if (!t) return widok.archiwum ? archiwum() : kafelki();
     const menu = t.rodzaj === 'menu', lista = policzListe(), widoczne = L.naLiscie(t, lista), usuniete = lista.filter(p => !widoczne.includes(p));
-    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '') => `<div class="zakup"><label class="pozycja"><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
-    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial);
+    const poz = (id, atr, nazwa, ilosc, tak, usun, druga = '', dzial = '', klasa = '', inna = false) => `<div class="zakup"><label class="pozycja" data-menu-pozycji><input type="checkbox" id="${esc(id)}" ${atr} ${tak ? 'checked' : ''}>${ikonki ? `<i class="ikona" aria-hidden="true">${klasa ? N.rysunek(nazwa) : ikona(nazwa, dzial)}</i>` : ''}<span${klasa ? ` class="${klasa}"` : ''}>${esc(nazwa)}</span><b${inna ? ' class="zmieniona"' : ''}>${esc(ilosc)}${druga ? `<small>${esc(druga)}</small>` : ''}</b></label>${widok.edycjaListy ? `<button class="kw" ${usun} aria-label="Usuń z listy: ${esc(nazwa)}">${znak('usun')}</button>` : ''}</div>`;
+    const pozD = d => poz('d-' + d.id, `data-dopisane="${esc(d.id)}"`, d.nazwa, '', d.odhaczona, `data-usun-dopisane="${esc(d.id)}"`, '', '', N.klasa(d.id)), pozP = p => poz('k-' + p.id, `data-kupione="${esc(p.id)}"`, p.nazwa, L.zapisIlosci(p.ilosc, p.jednostka), L.czyKupione(t, p), `data-usun-z-listy="${esc(p.id)}"`, L.drugaMiara(p.ilosc, p), p.dzial, '', p.zPrzepisow !== undefined);
     // kupione w trakcie oglądania zostają skreślone na miejscu, a na dół schodzą przy następnym wejściu; produkty „sprawdź, czy jest w domu” nie liczą się do licznika
     if (naMiejscu.lista !== t.id) naMiejscu = { lista: t.id, ids: new Set() };
     for (const p of widoczne) if (!L.czyKupione(t, p)) naMiejscu.ids.add(p.id);
@@ -404,6 +404,7 @@ const WIDOKI = {
       ${lista.length || t.dopisane.length ? '' : `<p class="pusto szary">${menu ? 'W te dni nie ma jeszcze dań. Wybierz je w zakładce Tydzień, a produkty pojawią się tutaj.' : 'Lista jest pusta. Dopisz pierwszy produkt.'}</p>`}
       <div class="stopka">${ileKupionych ? zwijka('kupione', `Kupione (${ileKupionych})`, dopisane(true).map(pozD).join('') + produkty(true).map(pozP).join('')) : ''}
       ${usuniete.length ? zwijka('usuniete', `Usunięte z listy (${usuniete.length})`, usuniete.map(p => `<div class="zakup"><span class="szary">${esc(p.nazwa)}</span><button data-przywroc="${esc(p.id)}" aria-label="Przywróć: ${esc(p.nazwa)}">Przywróć</button></div>`).join('')) : ''}
+      ${sa ? '<p class="szary" style="margin-top:16px">Przytrzymaj produkt, żeby zobaczyć więcej opcji.</p>' : ''}
       ${lista.length || t.dopisane.length ? '<div class="rzad" style="margin-top:20px"><button data-wyczysc>Odznacz wszystko i usuń dodane</button></div>' : ''}</div></div>`,
     { lewo: wsteczDoList('wstecz-lista'), prawo: `<button class="kw ustaw" id="zmien-liste" data-zmien-liste aria-label="Opcje listy">${znak('zmien')}</button>` }];
   },
@@ -762,6 +763,13 @@ const KLIK = {
   },
   usunDopisane(v) { const t = listaDoZmiany(); if (!t) return rysuj(); zCofaniem('Usunięte z listy.', () => { t.dopisane = t.dopisane.filter(d => d.id !== v); zmien('edytuj'); }); },
   usunZListy(v) { const t = listaDoZmiany(); if (t) zCofaniem('Usunięte z listy.', () => { t.usuniete.push(v); zmien(); }); },
+  ilosc(v) { const p = produktZMenu(); if (p) zmienIlosc(p, L.krokIlosci(p.ilosc, p.jednostka, v === '1')); },
+  iloscPrzepisow() { const p = produktZMenu(); if (p) zmienIlosc(p, p.zPrzepisow ?? p.ilosc); },
+  usunPozycje(v) { $('okno').close(); KLIK[v[0] === 'd' ? 'usunDopisane' : 'usunZListy'](v.slice(2)); },
+  nazwaPozycji(v) {
+    const d = otwartaLista()?.dopisane.find(x => x.id === v); if (!d) return $('okno').close();
+    okno(`<h2>Zmień nazwę</h2><form id="nazwa-pozycji" data-id="${esc(v)}" novalidate><label class="pole"><span>Nazwa</span><input id="n-nazwa" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.nazwa)}"></label></form>`, '<button class="glowny" form="nazwa-pozycji">Zapisz</button><button data-zamknij>Anuluj</button>');
+  },
   cofnij() {
     A.posprzataj();
     if (!cofniecie) return;
@@ -771,7 +779,7 @@ const KLIK = {
     zmien(); dymek('Cofnięte.');
   },
   przywroc(v) { const t = listaDoZmiany(); if (!t) return rysuj(); t.usuniete = t.usuniete.filter(id => id !== v); zmien(); },
-  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć produkty dopisane oraz dodane z przepisów?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; }); }); },
+  wyczysc() { potwierdz('Odznaczyć wszystko i usunąć produkty dopisane oraz dodane z przepisów?', 'Wyczyść', () => { const t = listaDoZmiany(); if (t) zCofaniem('Lista wyczyszczona.', () => { t.kupione = {}; t.dopisane = []; if (t.dodane && !t.zamrozone) t.dodane = {}; if (t.poprawki) { const sa = new Set(policzListe().map(p => p.id)); t.poprawki = Object.fromEntries(Object.entries(t.poprawki).filter(([id]) => sa.has(id))); } }); }); },
   logowanie() {
     okno(`<h2>Wspólna baza</h2><form id="logowanie" novalidate>
       <label class="pole"><span>E-mail</span><input id="g-email" type="email" autocomplete="username" autocapitalize="none"></label>
@@ -819,11 +827,40 @@ function opcjeListy(l) {
 function menuListy(id) {
   const l = S.listy.find(x => x.id === id), b = [...document.querySelectorAll('#srodek [data-otworz-liste]')].find(x => x.dataset.otworzListe === id);
   if (!l || !b) return;
-  const r = b.getBoundingClientRect();
   okno(`<h2 tabindex="-1" autofocus>${esc(L.nazwaListy(l))}</h2>${opcjeListy(l)}`, '', 'przy-liscie');
-  const o = $('okno'), wys = o.offsetHeight, miejsce = (x, ile, rozmiar) => Math.max(12, Math.min(x, ile - rozmiar - 12));
+  ustawPrzy(b.getBoundingClientRect());
+}
+// Ustawia małe okno pod elementem albo nad nim; zapas: miejsce na wiersz, który może się jeszcze pojawić
+function ustawPrzy(r, zapas = 0) {
+  const o = $('okno'), wys = o.offsetHeight + zapas, miejsce = (x, ile, rozmiar) => Math.max(12, Math.min(x, ile - rozmiar - 12));
+  o.style.setProperty('--wys', wys + 'px');
   o.style.setProperty('--x', miejsce(r.left, innerWidth, o.offsetWidth) + 'px');
   o.style.setProperty('--y', miejsce(r.bottom + 8 + wys + 12 <= innerHeight ? r.bottom + 8 : r.top - wys - 8, innerHeight, wys) + 'px');
+}
+// Menu przytrzymanego produktu albo dopisku. Przy każdej zmianie ilości podmieniają się tylko liczby, więc przyciski zostają pod palcem.
+let pozycjaMenu = '';
+const produktZMenu = () => { const p = otwartaLista() && policzListe().find(x => 'k-' + x.id === pozycjaMenu); if (!p) $('okno').close(); return p; };
+function menuPozycji(id) {
+  const t = otwartaLista(), r = $(id)?.closest('.zakup').getBoundingClientRect(); if (!t || !r) return;
+  const d = id[0] === 'd' && t.dopisane.find(x => 'd-' + x.id === id), p = !d && policzListe().find(x => 'k-' + x.id === id); if (!d && !p) return;
+  pozycjaMenu = id;
+  const ile = p && p.ilosc !== null && !t.zamrozone, opcja = (klucz, v, ikonka, nazwa, klasa = '') => `<button class="pozycja ${klasa}" data-${klucz}="${esc(v)}">${znak(ikonka)}<span>${nazwa}</span></button>`;
+  okno(`<h2 tabindex="-1" autofocus>${esc((d || p).nazwa)}</h2>${ile ? `<p class="szary" id="m-opis"></p>
+    <form id="m-formularz" class="ilosc" novalidate><button type="button" class="kw" id="m-mniej" data-ilosc="-1" aria-label="Mniej">−</button><label><input id="m-ilosc" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Ilość"><span>${esc(p.jednostka)}</span></label><button type="button" class="kw" data-ilosc="1" aria-label="Więcej">+</button></form><p class="blad" id="m-blad" role="alert"></p>` : ''}
+    <div class="opcje">${d ? opcja('nazwa-pozycji', d.id, 'zmien', 'Zmień nazwę') : ''}${opcja('usun-pozycje', id, 'kosz', 'Usuń z listy', 'blad')}${ile ? opcja('ilosc-przepisow', '', 'archiwum', '') : ''}</div>`, '', 'przy-liscie');
+  if (ile) pokazIlosc(p);
+  ustawPrzy(r, ile && p.zPrzepisow === undefined ? 50 : 0);
+}
+function pokazIlosc(p) {
+  const z = L.zapisIlosci(p.zPrzepisow ?? p.ilosc, p.jednostka), druga = L.drugaMiara(p.ilosc, p), wroc = document.querySelector('[data-ilosc-przepisow]');
+  $('m-opis').textContent = `Z przepisów: ${z}${druga ? ` · teraz ${druga}` : ''}`;
+  $('m-ilosc').value = L.liczba(p.ilosc); $('m-ilosc').classList.toggle('zmieniona', p.zPrzepisow !== undefined);
+  $('m-mniej').disabled = p.ilosc <= L.najmniej(p.jednostka); $('m-blad').textContent = '';
+  wroc.hidden = p.zPrzepisow === undefined; wroc.querySelector('span').textContent = `Przywróć ${z}`;
+}
+function zmienIlosc(p, ile) {
+  L.ustawIlosc(listaDoZmiany(), p, ile); zmien();
+  const q = produktZMenu(); if (q) pokazIlosc(q);
 }
 let wzorListy = ''; // lista z archiwum, z której powstaje nowa
 let zmienianaLista = '', nowaDoZrobienia = null; // id listy w oknie (puste: nowa) i lista, która czeka na potwierdzenie powtórki
@@ -970,17 +1007,20 @@ function pusc() {
   if (odlozone) { odlozone = false; rysuj(); }
 }
 const doTrzymania = e => { const b = e.target.closest('[data-tryb]'); return b && tryby[b.dataset.tryb] === 'przytrzymaj' ? b : null; };
-// Przytrzymanie listy otwiera jej menu. Puszczenie palca nie może potem otworzyć samej listy.
-const CZAS_MENU = 500, trzymanaLista = e => !widok.przesuwana && e.target.closest('#srodek [data-otworz-liste]');
+// Przytrzymanie listy albo produktu na liście otwiera menu. Puszczenie palca nie może potem otworzyć listy ani odhaczyć produktu.
+const CZAS_MENU = 500, trzymanaLista = e => !widok.przesuwana && e.target.closest('#srodek :is([data-otworz-liste],[data-menu-pozycji])');
 let pominKlik = false, start = null;
-function otworzMenuListy(id) { pusc(); pominKlik = true; menuListy(id); }
+function otworzMenu(el) {
+  const pozycja = el.querySelector('input')?.id; pusc(); pominKlik = true;
+  if (pozycja) menuPozycji(pozycja); else menuListy(el.dataset.otworzListe);
+}
 document.addEventListener('click', e => { if (pominKlik && e.detail) { e.preventDefault(); e.stopPropagation(); } pominKlik = false; }, true);
 document.addEventListener('pointerdown', e => {
   pominKlik = false;
   const l = trzymanaLista(e);
   if (!l || trzymanie || !e.isPrimary || e.button) return;
   l.classList.add('trzymany'); start = [e.clientX, e.clientY];
-  trzymanie = setTimeout(() => otworzMenuListy(l.dataset.otworzListe), CZAS_MENU);
+  trzymanie = setTimeout(() => otworzMenu(l), CZAS_MENU);
 });
 // Przesuwanie kafelka: idzie za palcem, a pozostałe robią mu miejsce
 const idKafelkow = () => [...document.querySelectorAll('.notatniki .notes')].map(b => b.dataset.otworzListe);
@@ -1043,7 +1083,7 @@ for (const n of ['pointerup', 'click']) document.addEventListener(n, () => { if 
 document.addEventListener('contextmenu', e => { // prawy przycisk myszy, klawiatura, a na Androidzie długie dotknięcie
   const l = trzymanaLista(e);
   if (l || doTrzymania(e) || e.target.closest('#ustawienia') || $('okno').matches('.przy-liscie[open]')) e.preventDefault();
-  if (l && !$('okno').open) otworzMenuListy(l.dataset.otworzListe);
+  if (l && !$('okno').open) otworzMenu(l);
 });
 $('okno').addEventListener('close', () => nadaj());
 // Dotknięcie obok okna działa jak „Anuluj”. Liczy się też miejsce naciśnięcia, żeby zaznaczanie tekstu nie zamykało okna.
@@ -1082,6 +1122,10 @@ document.addEventListener('change', e => {
     if (t.checked) w.kupione[d.kupione] = policzListe().find(p => p.id === d.kupione).ilosc ?? 0; else delete w.kupione[d.kupione];
     zmien(); poOdhaczeniu(t, t.checked, przed);
   } else if (d.dopisane) { const przed = zostaloNaLiscie(); listaDoZmiany().dopisane.find(x => x.id === d.dopisane).odhaczona = t.checked; zmien(); poOdhaczeniu(t, t.checked, przed); }
+  else if (t.id === 'm-ilosc') {
+    const p = produktZMenu(), v = L.czytajIlosc(t.value); if (!p) return;
+    if (!v || v > 99999) { t.value = L.liczba(p.ilosc); $('m-blad').textContent = 'Wpisz liczbę większą od zera.'; } else zmienIlosc(p, Math.max(.001, v));
+  }
   else if (t.name === 'posilek') { szkic.posilki = [...document.querySelectorAll('[name=posilek]:checked')].map(x => x.value); zapisz(); }
   else if (d.blokada) { const x = doZmiany().dni[d.blokada[0]][d.blokada[1]]; if (x?.przepis) { x.reczny = t.checked; zmien(); } } // okno zostaje otwarte
   else if (d.typ) { const x = doZmiany().dni[d.typ]; x.pusty = t.value === 'Pusty'; if (!x.pusty) x.praca = t.value === 'Praca'; zmien(); }
@@ -1145,6 +1189,12 @@ document.addEventListener('submit', e => {
     szkic = null; widok.zakladka = 'przepisy'; zmien(); naGore();
   } else if (e.target.id === 'daty') {
     if (czytajDaty()) zrobListe({ rodzaj: 'menu', od: odDzis(daty.od), doDnia: daty.doDnia });
+  } else if (e.target.id === 'm-formularz') {
+    $('m-ilosc').blur(); // zapis robi „change”
+  } else if (e.target.id === 'nazwa-pozycji') {
+    const nazwa = $('n-nazwa').value.trim(), d = otwartaLista()?.dopisane.find(x => x.id === e.target.dataset.id);
+    if (!nazwa) return $('n-nazwa').focus();
+    $('okno').close(); if (d && d.nazwa !== nazwa) { listaDoZmiany(); d.nazwa = nazwa; zmien(); }
   } else if (e.target.id === 'lista') {
     zapiszListe();
   } else if (e.target.id === 'osoba') {

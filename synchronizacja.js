@@ -120,6 +120,7 @@ export function polacz(lokalny, wspolny) {
   for (const l of structuredClone(noweListy)) {
     for (const d of Object.values(l.dodane ?? {})) d.produkt = nowyId(d.produkt);
     l.kupione = naMape(Object.entries(l.kupione), ([id, v]) => [nowyId(id), v]); l.usuniete = l.usuniete.map(nowyId);
+    if (l.poprawki) l.poprawki = naMape(Object.entries(l.poprawki), ([id, v]) => [nowyId(id), v]);
     s.listy.push(l);
   }
   if (!s.osoby.length) s.osoby = structuredClone(lokalny.osoby);

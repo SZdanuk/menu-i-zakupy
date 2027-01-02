@@ -143,3 +143,13 @@ test('zamrożone produkty i autor listy przechodzą przez wspólną bazę bez st
   const a = naDokumenty(s), [l] = zDokumentow(structuredClone(a)).listy; assert.ok(l.zamrozone.length > 5); assert.deepEqual(l, s.listy[0]);
   assert.ok(!JSON.stringify(a, (k, v) => v === undefined ? 'BRAK' : v).includes('BRAK')); // Firestore nie przyjmuje undefined
 });
+
+test('ręczne zmiany ilości: dwa telefony naraz, kasowanie i pierwsze połączenie', () => {
+  const s = L.nowyStan(); s.produkty = { a: { nazwa: 'A', jednostka: 'g' }, b: { nazwa: 'B', jednostka: 'g' } };
+  s.listy = [{ id: 'x1', rodzaj: 'dodatkowa', nazwa: 'X', zmiana: '2027-01-04', kupione: {}, dopisane: [], usuniete: [], poprawki: { a: 50 } }];
+  const stare = naDokumenty(s), n = structuredClone(s); n.listy[0].poprawki = { b: -20 };
+  const [z] = roznice(stare, naDokumenty(n)); assert.deepEqual(z.dane, { poprawki: { b: -20, a: USUN } });
+  assert.deepEqual(zDokumentow(naDokumenty(n)).listy[0].poprawki, { b: -20 });
+  const moj = structuredClone(s); moj.produkty = { moj: { nazwa: 'A', jednostka: 'g' } }; moj.listy = [{ ...moj.listy[0], id: 'y1', poprawki: { moj: 7 } }];
+  assert.deepEqual(polacz(moj, s).listy.find(l => l.id === 'y1').poprawki, { a: 7 });
+});

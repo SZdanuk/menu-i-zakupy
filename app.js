@@ -10,7 +10,7 @@ import * as D from './synchronizacja.js';
 import { konfiguracja } from './firebase-config.js';
 import { AKTUALIZACJA } from './aktualizacja.js';
 
-const KLUCZ = 'menu-i-zakupy', KLUCZ_ANIMACJI = 'menu-i-zakupy-animacje', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_WARIANTU = N.klucze[0], KLUCZ_POZIOMU = N.klucze[1];
+const KLUCZ = 'menu-i-zakupy', KLUCZ_ANIMACJI = 'menu-i-zakupy-animacje', KLUCZ_SZKICU = 'menu-i-zakupy-szkic', KLUCZ_BAZY = 'menu-i-zakupy-baza', KLUCZ_DOMU = 'menu-i-zakupy-dom', KLUCZ_SCHOWKA = 'menu-i-zakupy-schowek:', KLUCZ_KOLORU = 'menu-i-zakupy-kolor', KLUCZ_LOSOWANIA = 'menu-i-zakupy-losowanie', KLUCZ_CZYSZCZENIA = 'menu-i-zakupy-czyszczenie', KLUCZ_TELEFONU = 'menu-i-zakupy-telefon', KLUCZ_DODAWANIA = 'menu-i-zakupy-dodawanie', KLUCZ_IKONEK = 'menu-i-zakupy-ikonki', KLUCZ_WYSYLANIA = 'menu-i-zakupy-wysylanie', KLUCZ_DZWIEKOW = 'menu-i-zakupy-dzwieki', KLUCZ_NOWYCH = 'menu-i-zakupy-nowe-listy', KLUCZ_ZDJECIA = 'menu-i-zakupy-zdjecie', KLUCZ_TEKSTU = 'menu-i-zakupy-tekst', KLUCZ_WARIANTU = N.klucze[0], KLUCZ_POZIOMU = N.klucze[1];
 const DNI = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -101,6 +101,8 @@ function wczytaj() {
   // Bez dobrych danych nie wolno liczyć różnic: brak wszystkiego wyglądałby jak skasowanie i wyczyścił wspólną bazę
   if (!dobre) { try { localStorage.removeItem(KLUCZ_BAZY); } catch { } }
   else try { baza = konfiguracja && JSON.parse(localStorage.getItem(KLUCZ_BAZY)); } catch { }
+  try { dom = localStorage.getItem(KLUCZ_DOMU) ?? ''; } catch { }
+  if (!dom && baza) { dom = D.DOMY[0]; try { localStorage.setItem(KLUCZ_DOMU, dom); } catch { } } // telefon połączony, zanim były osobne domy
   try { szkic = JSON.parse(localStorage.getItem(KLUCZ_SZKICU)); } catch { }
 }
 
@@ -110,7 +112,27 @@ let konto = null;       // e-mail zalogowanej osoby
 let gotowa = false;     // przyszły już dane, można wysyłać różnice
 let plik = null;        // przepisy z repozytorium, czekają na dane z serwera
 let baza = null;        // stan wspólnej bazy, względem którego liczymy różnice
-let opisChmury = '';
+let dom = '';           // miejsce we wspólnej bazie, z którego są dane w telefonie; puste: telefon nie był połączony
+let opisChmury = '', tekstPliku = '';
+// Konto z innego domu: dane poprzedniego odkładamy w telefonie, żeby się nie wymieszały, a po powrocie wracają razem z niewysłanymi zmianami.
+function wybierzDom(nowy) {
+  if (dom === nowy) return true;
+  if (!dom) { dom = nowy; try { localStorage.setItem(KLUCZ_DOMU, dom); } catch { } return true; } // pierwsze połączenie: dane z telefonu dołączą do wspólnych
+  let schowek = null;
+  try { localStorage.setItem(KLUCZ_SCHOWKA + dom, JSON.stringify({ stan: S, baza, szkic })); }
+  catch { stanChmury('W telefonie brakuje miejsca, żeby odłożyć dane poprzedniego domu. Nie łączę, nic się nie zmieniło.'); return false; }
+  try { const x = JSON.parse(localStorage.getItem(KLUCZ_SCHOWKA + nowy)); if (x) schowek = { ...x, stan: L.sprawdzStan(x.stan) }; } catch (e) { console.error(e); }
+  for (const k of [KLUCZ, KLUCZ_BAZY, KLUCZ_SZKICU, KLUCZ_SCHOWKA + nowy]) localStorage.removeItem(k);
+  try { localStorage.setItem(KLUCZ_DOMU, nowy); } catch { }
+  dom = nowy; S = schowek?.stan ?? L.nowyStan(); szkic = schowek?.szkic ?? null; baza = null;
+  if (schowek?.baza) zapamietajBaze(schowek.baza);
+  plik = tekstPliku ? L.sprawdzBaze(JSON.parse(tekstPliku)) : null;
+  telefon.zmiany = []; zapiszTelefon(); // opisy zmian są z tamtego domu
+  Object.assign(widok, { lista: '', archiwum: false, przesuwana: '', edycjaListy: false, fraza: '' });
+  if ($('okno').open) $('okno').close();
+  zapiszWTelefonie(); rysuj(); dymek('Zmieniony dom. Poprzednie dane są odłożone w telefonie.');
+  return true;
+}
 function zapamietajBaze(b) { baza = b; try { localStorage.setItem(KLUCZ_BAZY, JSON.stringify(b)); } catch { } }
 // opisz: zmianę zrobiła osoba, więc druga ma ją zobaczyć (a nie np. nowe przepisy z pliku)
 function wyslij(opisz = true) {
@@ -199,6 +221,7 @@ async function polaczChmure() {
   try {
     chmura = (await import('./chmura.js')).start(konfiguracja, {
       konto(email) { konto = email; gotowa = false; polaczona = false; inne = []; nadane = { co: null, kiedy: 0 }; opisChmury = email ? 'Łączę ze wspólną bazą…' : 'Zaloguj się w Ustawieniach, żeby mieć wspólną listę.'; if (!szkic) rysuj(); },
+      dom: wybierzDom, odciety() { gotowa = false; polaczona = false; },
       dokumenty: odbierz,
       stan({ czekaja, zSerwera }) { polaczona = zSerwera; if (zSerwera) nadaj(); stanChmury(!zSerwera ? 'Brak połączenia. Zmiany wyślą się później.' : czekaja ? 'Wysyłam zmiany…' : 'Wspólna lista jest aktualna.'); },
       blad: stanChmury,
@@ -291,12 +314,7 @@ const zwijka = (id, tytul, tresc, opis = '') => `<div class="karta zwijana"><but
 const listaTygodnia = () => L.przesun(widok.tydzien, 6) >= dzis() ? `<div class="rzad"><button id="lista-tygodnia" data-lista-tygodnia>${znak('koszyk')}Utwórz listę zakupów</button></div>` : '';
 const podpis = l => l.autor ? `<br>${esc(l.autor)}` : ''; // na kafelku autor jest w osobnym wierszu
 const opisListy = l => rodzajListy(l) + (l.autor ? ` · ${l.autor}` : '');
-function rodzajListy(l) {
-  if (l.rodzaj !== 'menu') return 'Lista dodatkowa';
-  if (l.nazwa) return 'Utworzona z menu, ' + L.opisDni(l.od, l.doDnia);
-  const t = L.poniedzialek(l.od), teraz = L.poniedzialek(dzis()), kiedy = { [teraz]: 'ten tydzień', [L.przesun(teraz, 7)]: 'następny tydzień', [L.przesun(teraz, -7)]: 'poprzedni tydzień' }[t];
-  return 'Utworzona z menu' + (kiedy && L.poniedzialek(l.doDnia) === t ? ', ' + kiedy : '');
-}
+const rodzajListy = l => l.rodzaj === 'menu' ? `Utworzona z menu, ${L.opisDni(l.od, l.doDnia)}` : 'Lista dodatkowa';
 const stanChmuryHtml = () => konfiguracja && !probna ? `<p id="chmura" role="status">${esc(opisChmury)}</p>` : '';
 const wsteczDoList = id => `<button class="kw cofnij" id="${id}" data-wstecz aria-label="Wróć">${znak('wstecz')}</button>`;
 function opisZdjecia() {
@@ -1154,7 +1172,8 @@ wczytaj();
 if (!baza || !navigator.onLine) { if (uporzadkujListy()) zapisz(false); }
 else setTimeout(() => { if (!polaczona) dolaczListy(); }, 8000);
 try {
-  plik = L.sprawdzBaze(await (await fetch('dane/przepisy.json')).json());
+  tekstPliku = await (await fetch('dane/przepisy.json')).text();
+  plik = L.sprawdzBaze(JSON.parse(tekstPliku));
   if (!baza) dolaczPlik(); // przy wspólnej bazie dopiero po danych z serwera
 }
 catch (e) { console.error(e); if (!S.przepisy.length) widok.komunikat = 'Nie udało się wczytać przepisów z pliku.'; }

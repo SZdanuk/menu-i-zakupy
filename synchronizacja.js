@@ -2,6 +2,8 @@
 // Zasada: wysyłamy tylko różnice, więc dwie osoby mogą naraz zmieniać różne rzeczy w tym samym tygodniu.
 import { nowyStan, nowyTydzien, nazwaListy, POSILKI, naDate, dataIso, przesun } from './logika.js';
 
+// Miejsca we wspólnej bazie, każde dla osobnego domu. Kto ma dostęp do którego, mówią tylko reguły (firestore.rules).
+export const DOMY = ['dom', 'domy/drugi/dom'];
 export const USUN = Symbol('usuń pole');
 const obiekt = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const naMape = (lista, f) => Object.fromEntries(lista.map(f));

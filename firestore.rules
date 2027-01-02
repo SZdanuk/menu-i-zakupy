@@ -1,10 +1,16 @@
-// Wzór. W konsoli Firebase (Firestore > Reguły) zamień UID_1 i UID_2 na identyfikatory obu kont
+// Wzór. W konsoli Firebase (Firestore > Reguły) zamień UID_1, UID_2 itd. na identyfikatory kont
 // z Authentication > Users. Nie wpisuj tu prawdziwych danych, repozytorium jest publiczne.
+// Każdy dom ma własne miejsce i własną listę kont. To samo konto wpisz tylko w jednym.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{baza}/documents {
+    // pierwszy dom
     match /dom/{dokument} {
       allow read, write: if request.auth != null && request.auth.uid in ['UID_1', 'UID_2'];
+    }
+    // drugi dom (rodzeństwo)
+    match /domy/drugi/dom/{dokument} {
+      allow read, write: if request.auth != null && request.auth.uid in ['UID_3', 'UID_4'];
     }
   }
 }

@@ -10,8 +10,8 @@ trap 'kill $P1 $P2 $(cat "$ROBOCZY/pid") 2>/dev/null' EXIT
 sleep 1
 N=(); for t in kalorie losowanie zakupy ergonomia dzwieki zdjecia nowosci calosc uwagi scenariusze animacje gest; do node "$T/$t.cjs" & N+=($!); done
 if [ -n "$FIREBASE" ]; then
-  cp "$T/firebase.json" "$ROBOCZY/"; sed 's/UID_1/uid-a/;s/UID_2/uid-b/' firestore.rules > "$ROBOCZY/test.rules"
-  (cd "$ROBOCZY" && "$FIREBASE" emulators:exec --project demo-menu "node $T/dwa-telefony.cjs && node $T/uszkodzone.cjs") & N+=($!)
+  cp "$T/firebase.json" "$ROBOCZY/"; sed 's/UID_1/uid-a/;s/UID_2/uid-b/;s/UID_3/uid-d/;s/UID_4/uid-e/' firestore.rules > "$ROBOCZY/test.rules"
+  (cd "$ROBOCZY" && "$FIREBASE" emulators:exec --project demo-menu "node $T/dwa-telefony.cjs && node $T/uszkodzone.cjs && node $T/dwa-domy.cjs") & N+=($!)
 else echo 'Pominięto dwa-telefony (brak FIREBASE)'; fi
 for p in "${N[@]}"; do wait "$p" || W=1; done
 echo "Wynik: $W, zrzuty: $ROBOCZY"; exit $W

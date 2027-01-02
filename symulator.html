@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Symulator: Menu i zakupy</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="ikony/192.png">
+<style>
+@font-face{font-family:Figtree;src:url(czcionki/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Figtree;src:url(czcionki/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;unicode-range:U+0000-00FF,U+02BB-02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{color-scheme:light dark;--tlo:#e9e4df;--karta:#fffdfb;--tekst:#2c1a15;--szary:#6b564e;--linia:#d3c6bd;--akcent:#a92413;--obudowa:#1d1a19}
+@media(prefers-color-scheme:dark){:root{--tlo:#1b1715;--karta:#28211e;--tekst:#f5ece7;--szary:#c9b8af;--linia:#4d403a;--akcent:#ff9a88;--obudowa:#000}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-columns:340px 1fr;background:var(--tlo);color:var(--tekst);font:16px/1.45 Figtree,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--linia);border-radius:12px;background:var(--karta);padding:8px 12px;touch-action:manipulation}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--szary)}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:22px;line-height:1.2}h2{font-size:17px;margin-bottom:8px}
+.szary{color:var(--szary);font-size:14px}
+#panel{overflow:auto;padding:20px;display:grid;gap:22px;align-content:start;background:var(--karta);border-right:1px solid var(--linia)}
+#panel input[type=datetime-local],#panel select{width:100%}
+.rzad{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rzad button{flex:1 1 auto}
+#zadania details{border-top:1px solid var(--linia)}#zadania details:last-child{border-bottom:1px solid var(--linia)}
+#zadania summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
+#zadania p{padding-bottom:12px}#zadania p+p{color:var(--szary)}
+#telefony{display:flex;justify-content:center;align-items:center;gap:28px;padding:16px;overflow:hidden}
+.telefon{display:flex;flex-direction:column;gap:10px;flex:none}
+.pasek{display:flex;align-items:center;gap:8px}.pasek h2{margin:0;flex:1;white-space:nowrap}
+.pasek label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.pasek input{width:22px;height:22px;min-height:0;margin:0;accent-color:#2c7a3f}
+.ekran{position:relative;overflow:hidden;background:var(--obudowa);border-radius:36px;padding:10px}
+.ekran iframe{border:0;background:#fff;display:block;transform-origin:0 0;border-radius:28px}
+.telefon.bez .ekran::after{content:'Bez zasięgu';position:absolute;top:0;left:50%;transform:translateX(-50%);background:#8a1d0f;color:#fff;font-size:14px;font-weight:600;padding:2px 12px;border-radius:0 0 10px 10px;pointer-events:none}
+#zakladki{display:none}
+#blad{padding:24px;grid-column:1/-1}
+@media(max-width:899px){
+  body{display:flex;flex-direction:column}
+  #zakladki{display:flex;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:var(--karta);border-bottom:1px solid var(--linia)}
+  #zakladki button{flex:1;padding:6px}#zakladki [aria-pressed=true]{background:var(--akcent);border-color:var(--akcent);color:var(--karta)}
+  #panel,#telefony{flex:1;border:0}#panel{min-height:0}
+  body:not([data-widok=panel]) #panel,body[data-widok=panel] #telefony,body[data-widok="1"] #t2,body[data-widok="2"] #t1,#rozmiary{display:none}
+  #telefony{padding:0;align-items:stretch;min-height:0}
+  .telefon{width:100%;gap:0}.pasek{padding:2px 10px}.ekran{flex:1;padding:0;border-radius:0}.ekran iframe{width:100%!important;height:100%!important;transform:none!important;border-radius:0}
+}
+</style>
+</head>
+<body data-widok="1">
+<div id="zakladki"><button data-pokaz="1">Telefon 1</button><button data-pokaz="2">Telefon 2</button><button data-pokaz="panel">Sterowanie</button></div>
+<aside id="panel">
+  <div><h1>Symulator</h1><p class="szary" style="margin-top:6px">Dwa udawane telefony z udawaną wspólną bazą. Prawdziwych przepisów, menu i list stąd nie widać i nie da się ich zepsuć. Po zamknięciu tej strony wszystko znika.</p></div>
+  <section><h2><label for="czas">Data i godzina w telefonach</label></h2><input type="datetime-local" id="czas">
+    <div class="rzad"><button data-dni="1">+1 dzień</button><button data-dni="7">+7 dni</button><button id="polnoc">Tuż przed północą</button><button id="teraz">Teraz</button></div></section>
+  <section id="rozmiary"><h2><label for="rozmiar">Wielkość ekranu</label></h2><select id="rozmiar"><option value="375x667">Mały (iPhone SE)</option><option value="390x844" selected>Średni (iPhone 13)</option><option value="430x932">Duży (iPhone Pro Max)</option></select></section>
+  <section id="zadania"><h2>Co sprawdzić</h2>
+    <details><summary>Menu i lista na obu telefonach</summary><p>Na telefonie 1 wylosuj tydzień i utwórz listę zakupów. Na telefonie 2 otwórz Zakupy.</p><p>To samo menu i ta sama lista są na obu, po mniej niż sekundzie.</p></details>
+    <details><summary>Zakupy we dwoje</summary><p>Otwórz tę samą listę na obu telefonach i odhaczaj różne produkty.</p><p>Odhaczenia pojawiają się na drugim telefonie, a produkt zostaje na swoim miejscu.</p></details>
+    <details><summary>Sklep bez zasięgu</summary><p>Wyłącz zasięg w telefonie 1, odhacz kilka produktów i coś dopisz. W telefonie 2 też coś zmień. Włącz zasięg.</p><p>Zmiany z obu telefonów się łączą, nic nie ginie.</p></details>
+    <details><summary>Zamknięcie bez zasięgu</summary><p>Wyłącz zasięg, zmień coś, dotknij „Uruchom ponownie”, a potem włącz zasięg.</p><p>Zmiana jest po ponownym otwarciu i trafia na drugi telefon.</p></details>
+    <details><summary>Północ</summary><p>Ustaw „Tuż przed północą” i poczekaj około pół minuty.</p><p>Dzisiejszy dzień się zmienia, a wczorajszy schodzi na dół tygodnia.</p></details>
+    <details><summary>Stare listy</summary><p>Utwórz listę zakupów i dodaj kilka razy po 7 dni, aż minie miesiąc od jej ostatniego dnia.</p><p>Lista przechodzi do archiwum i można ją przywrócić.</p></details>
+    <details><summary>Na Waszych przepisach</summary><p>W prawdziwej aplikacji zrób kopię zapasową (Ustawienia), a tutaj wczytaj ją w Ustawieniach telefonu 1.</p><p>Symulator ma Wasze dane, a prawdziwa aplikacja się nie zmienia.</p></details>
+  </section>
+  <section><h2>Czego symulator nie pokaże</h2><p class="szary">Logowania do prawdziwej bazy, ikony na ekranie początkowym, otwierania aplikacji bez internetu i aktualizacji. Zachowanie Safari zobaczysz tylko wtedy, gdy otworzysz symulator na iPhonie.</p></section>
+  <button id="od-nowa">Zacznij od nowa</button>
+</aside>
+<main id="telefony"></main>
+<script type="module">
+import { Serwer } from './symulator/serwer.js';
+const $ = id => document.getElementById(id);
+const serwer = new Serwer();
+let przesuniecie = 0; // o ile telefony spieszą się względem prawdziwego zegara
+
+// Wykonuje się w każdym telefonie przed aplikacją: odcina ją od pamięci przeglądarki, w której może leżeć prawdziwa aplikacja
+function przygotuj(w, t) {
+  const p = t.pamiec, ustaw = (o, n, d) => w.Object.defineProperty(o, n, { configurable: true, ...d });
+  const pamiec = { getItem: k => p.get(String(k)) ?? null, setItem: (k, v) => { p.set(String(k), String(v)); }, removeItem: k => { p.delete(String(k)); }, clear: () => p.clear() };
+  ustaw(w, 'localStorage', { value: pamiec }); ustaw(w, 'indexedDB', { value: undefined });
+  delete w.Navigator.prototype.serviceWorker; // nie instaluj niczego w przeglądarce
+  ustaw(w.navigator, 'onLine', { get: () => t.zasieg });
+  w.addEventListener('storage', e => e.stopImmediatePropagation(), true); // zmiany z prawdziwej aplikacji w innej karcie
+  w.telefonSymulatora = t;
+  w.eval(`{const P=Date;window.Date=class Date extends P{constructor(...a){if(a.length)super(...a);else super(P.now()+parent.przesuniecie())}static now(){return P.now()+parent.przesuniecie()}}}`);
+  if (w.localStorage !== pamiec || w.indexedDB || 'serviceWorker' in w.navigator) { w.stop(); throw new Error('Nie udało się odciąć symulatora od prawdziwych danych.'); }
+}
+window.przesuniecie = () => przesuniecie;
+window.przygotujTelefon = (w, nr) => przygotuj(w, serwer.telefony[nr - 1]);
+
+async function zbuduj() {
+  if (!HTMLScriptElement.supports?.('importmap')) throw new Error('Ta przeglądarka jest za stara na symulator. Potrzebny jest iPhone z iOS 16.4 lub nowszym albo aktualna przeglądarka na komputerze.');
+  const r = await fetch('index.html'); if (!r.ok) throw new Error('Nie udało się wczytać aplikacji.');
+  const strona = await r.text(), baza = new URL('./', location.href).href;
+  // CSP: gdyby coś zawiodło, telefon i tak nie połączy się z żadnym innym serwerem
+  const wstep = nr => `<base href="${baza}"><meta http-equiv="Content-Security-Policy" content="connect-src ${location.origin}"><script>parent.przygotujTelefon(window,${nr})<\/script><script type="importmap">{"imports":{"./chmura.js":"./symulator/chmura.js","./firebase-config.js":"./symulator/firebase-config.js"}}<\/script>`;
+  for (const nr of [1, 2]) {
+    const t = serwer.telefon(`Osoba${nr}@symulator.pl`), e = document.createElement('section');
+    e.className = 'telefon'; e.id = 't' + nr;
+    e.innerHTML = `<div class="pasek"><h2>Telefon ${nr}</h2><label><input type="checkbox" checked>Zasięg</label><button>Uruchom ponownie</button></div><div class="ekran"><iframe title="Telefon ${nr}"></iframe></div>`;
+    const ramka = e.querySelector('iframe'), html = strona.replace('<head>', () => '<head>' + wstep(nr));
+    const otworz = () => { t.odbiorca = null; ramka.srcdoc = html; };
+    e.querySelector('input').onchange = z => {
+      e.classList.toggle('bez', !z.target.checked); t.ustawZasieg(z.target.checked);
+      ramka.contentWindow.dispatchEvent(new ramka.contentWindow.Event(t.zasieg ? 'online' : 'offline'));
+    };
+    e.querySelector('button').onclick = otworz;
+    $('telefony').append(e); otworz();
+  }
+  dopasuj();
+}
+
+function dopasuj() {
+  const [w, h] = $('rozmiar').value.split('x').map(Number), m = $('telefony').getBoundingClientRect();
+  const s = Math.max(.3, Math.min(1, (m.height - 32 - 54 - 20) / h, ((m.width - 32 - 28) / 2 - 20) / w));
+  for (const r of document.querySelectorAll('.ekran iframe')) {
+    r.style.cssText = `width:${w}px;height:${h}px;transform:scale(${s})`;
+    const e = r.parentElement, waski = innerWidth < 900;
+    e.style.width = waski ? '' : w * s + 20 + 'px'; e.style.height = waski ? '' : h * s + 20 + 'px';
+  }
+}
+addEventListener('resize', dopasuj); $('rozmiar').onchange = dopasuj;
+
+const wPole = ms => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const pokazCzas = () => { if (document.activeElement !== $('czas')) $('czas').value = wPole(Date.now() + przesuniecie); };
+function ustawCzas(ms) {
+  przesuniecie = ms - Date.now(); $('czas').value = wPole(ms);
+  for (const r of document.querySelectorAll('iframe')) r.contentDocument.dispatchEvent(new r.contentWindow.Event('visibilitychange')); // jak powrót do aplikacji
+}
+const wTelefonach = () => new Date(Date.now() + przesuniecie);
+$('czas').onchange = e => { const ms = new Date(e.target.value).getTime(); if (ms) ustawCzas(ms); };
+for (const b of document.querySelectorAll('[data-dni]')) b.onclick = () => { const d = wTelefonach(); d.setDate(d.getDate() + +b.dataset.dni); ustawCzas(d.getTime()); };
+$('polnoc').onclick = () => { const d = wTelefonach(); d.setHours(23, 59, 45, 0); ustawCzas(d.getTime()); };
+$('teraz').onclick = () => ustawCzas(Date.now());
+pokazCzas(); setInterval(pokazCzas, 5000);
+
+function pokaz(co) { document.body.dataset.widok = co; for (const b of document.querySelectorAll('[data-pokaz]')) b.setAttribute('aria-pressed', b.dataset.pokaz === co); }
+for (const b of document.querySelectorAll('[data-pokaz]')) b.onclick = () => pokaz(b.dataset.pokaz);
+pokaz('1');
+$('od-nowa').onclick = () => { if (confirm('Skasować wszystko, co jest w symulatorze, i zacząć od nowa?')) location.reload(); };
+zbuduj().catch(e => { console.error(e); const p = document.createElement('p'); p.id = 'blad'; p.setAttribute('role', 'alert'); p.textContent = e.message; $('telefony').replaceChildren(p); });
+</script>
+</body>
+</html>
